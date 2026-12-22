@@ -1,3 +1,4 @@
+#include "Recap.h"
 #include <notify.h>
 #include <CoreGraphics/CoreGraphics.h>
 static inline double m01IdleSeconds(void) {

@@ -31,8 +31,9 @@ struct Board:View {
     @State private var revision=0
     @State private var notice=""
     @State private var confirmClear=false
-    let sections=["總覽","夥伴","工作","通知","設定"]
-    let glyph=["square.grid.2x2.fill","pawprint.fill","laptopcomputer","bell.fill","slider.horizontal.3"]
+    @State private var clearWork=false
+    let sections=["總覽","夥伴","工作","通知","設定","工作週報"]
+    let glyph=["square.grid.2x2.fill","pawprint.fill","laptopcomputer","bell.fill","slider.horizontal.3","chart.bar.fill"]
     func refresh(){revision+=1}
     var body:some View {
         HStack(spacing:0){
@@ -42,7 +43,7 @@ struct Board:View {
                         .frame(width:39,height:30).background(.white.opacity(0.14),in:RoundedRectangle(cornerRadius:12))
                     Text("M-01").font(.system(size:23,weight:.heavy,design:.rounded))
                 }.padding(.horizontal,12).padding(.bottom,28)
-                ForEach(0..<5,id:\.self){i in
+                ForEach(0..<sections.count,id:\.self){i in
                     Button{page=i;notice=""} label:{
                         HStack(spacing:13){
                             Image(systemName:glyph[i]).frame(width:21)
@@ -53,7 +54,7 @@ struct Board:View {
                     .foregroundStyle(page==i ? .white:.white.opacity(0.72))
                 }
                 Spacer()
-                Label("桌面夥伴  3.1",systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
+                Label("桌面夥伴  3.2",systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
             }.padding(.top,55).padding(.bottom,25).padding(.horizontal,16).frame(width:174).background(navy).foregroundStyle(.white)
             TimelineView(.periodic(from:.now,by:1)){context in
                 let _=revision
@@ -71,13 +72,47 @@ struct Board:View {
                     else if page==1 {friends}
                     else if page==2 {jobList}
                     else if page==3 {history(false)}
+                    else if page==5 {week(context.date)}
                     else {options}
                     Spacer(minLength:0)
                 }.padding(.horizontal,28).padding(.top,37).padding(.bottom,17)
                     .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading).background(canvas)
             }
         }.font(.system(size:14)).foregroundStyle(navy).tint(accent).frame(width:856,height:594).preferredColorScheme(.light)
+        .alert("清除工作週報與習慣紀錄？",isPresented:$clearWork){Button("清除",role:.destructive){c.workLog.rows=[];c.workLog.save();refresh()};Button("取消",role:.cancel){}}
         .alert("清除最近通知？",isPresented:$confirmClear){Button("清除",role:.destructive){c.journal.clear();refresh()};Button("取消",role:.cancel){}}
+    }
+    func week(_ now:Date)->some View {
+        let runs=c.workLog.recent(now)
+        let start=WorkLog.since(now,7)
+        let totals=WorkLog.totals(runs,from:start)
+        return ScrollView {
+            VStack(alignment:.leading,spacing:15){
+                HStack {
+                    Text("近七天 · "+start.formatted(date:.abbreviated,time:.omitted)+" 至今天").font(.headline)
+                    Spacer()
+                    Button("清除工作紀錄"){clearWork=true}.disabled(c.workLog.rows.isEmpty)
+                }
+                HStack(spacing:12){
+                    ForEach(c.tasks.names,id:\.self){name in
+                        let list=runs.filter{$0.source==name}
+                        VStack(alignment:.leading,spacing:8){
+                            Text(name+" · "+String(list.count)+" 件").font(.headline)
+                            Text(WorkLog.duration(WorkLog.totals(list,from:start).sum)).font(.title).monospacedDigit()
+                            Text(["回覆","中斷","錯誤"].map{kind in kind+" "+String(list.filter{$0.result==kind}.count)}.joined(separator:"   ")).foregroundStyle(muted)
+                        }.frame(maxWidth:.infinity,alignment:.leading).padding().background(.white,in:RoundedRectangle(cornerRadius:14))
+                    }
+                }
+                Text("累計 "+WorkLog.duration(totals.sum)+"     扣除重疊後 "+WorkLog.duration(totals.union)).monospacedDigit().font(.headline)
+                Text("只統計已結束的任務。缺少開始訊號的 "+String(runs.filter{$0.seconds==nil}.count)+" 件只計件數。").font(.caption).foregroundStyle(muted)
+                Divider()
+                Text("跨日記憶").font(.headline)
+                Text(c.workLog.habit(now) ?? "累積兩個工作日後，這裡會顯示常用工具和工作時段。").foregroundStyle(muted)
+                prefToggle("在本機保留近 28 天的任務時間與結果","noWorkLog",true)
+                prefToggle("本機問答與碎念參考角色最近一筆筆記","localNotes")
+                Text("在助理輸入「記住 我喜歡黑咖啡」、「我的記憶」或「清除記憶」。筆記和工作紀錄分開管理。").font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
+            }
+        }
     }
     func countCard(_ n:Int,_ title:String,_ icon:String,_ color:Color)->some View {
         VStack(alignment:.leading,spacing:5){
@@ -214,12 +249,29 @@ struct Board:View {
     func prefToggle(_ title:String,_ key:String,_ inv:Bool=false)->some View {
         Toggle(title,isOn:Binding(get:{prefs.bool(forKey:key) != inv},set:{value in
             prefs.set(value != inv,forKey:key);c.runtime.nextCheck=0
+            if key=="noLocalAI" || key=="noRecap" {
+                c.tasks.listenLocal()
+                if !value {
+                    for p in c.pets {
+                        for i in p.tasks.pending.indices where p.tasks.pending[i].done {
+                            p.tasks.pending[i].waiting=nil
+                            p.tasks.pending[i].recap=""
+                        }
+                    }
+                }
+            }
+            if ["aiChatter","noLocalAI","localNotes","noWorkLog"].contains(key) {
+                for p in c.pets {p.aiRequest=nil;p.aiLine=nil;p.aiStatus=""}
+            }
             refresh()
         })).toggleStyle(.switch).controlSize(.small)
     }
     var briefOptions:some View {
         Group {
             Text("簡報與陪伴").font(.headline)
+            prefToggle("本機 AI · "+(LocalAI.engine ?? "未安裝，使用內建台詞"),"noLocalAI",true)
+            Text("本機模型會讀取回覆開頭，摘要只顯示在桌面氣泡。分享螢幕時可開啟簡報勿擾。").font(.caption).foregroundStyle(muted)
+            prefToggle("智慧關心 · 行程、工作負荷與等待授權","noSmartCare",true)
             prefToggle("完成通知顯示本機摘要","noRecap",true)
             HStack {
                 prefToggle("晨間簡報（每天 8 至 12 時一次）","noMorning",true)
@@ -236,12 +288,12 @@ struct Board:View {
                 Text("簡報標題會在桌面顯示").font(.caption).foregroundStyle(muted)
             }
             Divider()
-            prefToggle("AI 動態碎念（OpenAI，可能產生費用）","aiChatter")
+            prefToggle("本機模型未啟用時使用 OpenAI 碎念（可能產生費用）","aiChatter")
             Text("每隻角色使用自己助理中的金鑰。只傳角色、時段、心情和工作數量。缺少金鑰或連線失敗時使用本機台詞。").font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
             ForEach(c.pets,id:\.role){p in
                 HStack {
                     Button("開啟"+p.bot.friend.name+"助理"){p.show()}
-                    Text(p.chatterKey.isEmpty ? "未填金鑰":prefs.bool(forKey:"aiChatter") ? (p.aiStatus.isEmpty ? "已就緒":p.aiStatus):"使用本機台詞").font(.caption).foregroundStyle(muted)
+                    Text(p.localChatter ? (p.aiStatus.isEmpty ? "本機模型已就緒":p.aiStatus):p.chatterKey.isEmpty ? "未填金鑰":prefs.bool(forKey:"aiChatter") ? (p.aiStatus.isEmpty ? "已就緒":p.aiStatus):"使用本機台詞").font(.caption).foregroundStyle(muted)
                 }
             }
         }

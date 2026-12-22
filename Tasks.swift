@@ -11,7 +11,9 @@ struct Job: Identifiable {
     var start:Double
     var expiry:Double
     var host:String?
+    var started=false
     var warned = false
+    var awaitingSince:Double?
     var edits=0
     var recap=""
     var label:String { source + (id == source ? "" : " · "+id.suffix(5).uppercased()) }
@@ -52,13 +54,15 @@ final class Tasks {
         var source:String? = nil
         var done=false
         var recap=""
+        var waiting:UUID?
+        var fallbackAt=0.0
     }
     var pending = [Notice]()
     func message(_ text:String){pending.append(Notice(text:text))}
     var tokens = [Int32]()
     var enabled = !prefs.bool(forKey:"tasksMuted")
     var active = [String:Job]()
-    var route:((String,String,String?,Int32,[String])->Void)?
+    var route:((String,String,String?,Int32,[String],String?)->Void)?
     var lastDone = false
     var sessionSeen = false
     var lastJob:Job?
@@ -66,7 +70,7 @@ final class Tasks {
     private var legacy = [String:[UUID]]()
     private var richer = [String:[Double]]()
     // Match a pair of legacy and session-aware messages in either arrival order.
-    func ingest(_ source:String,_ suffix:String,id:String?=nil,parent:Int32=0,child:Bool=false,topics:[String]=[]){
+    func ingest(_ source:String,_ suffix:String,id:String?=nil,parent:Int32=0,child:Bool=false,topics:[String]=[],reply:String?=nil){
         guard enabled else{return}
         let key=source+suffix
         richer[key] = richer[key,default:[]].filter{$0>uptime()}
@@ -74,7 +78,7 @@ final class Tasks {
             sessionSeen = true
             if legacy[key,default:[]].isEmpty { richer[key,default:[]].append(uptime()+2) }
             else {legacy[key]?.removeFirst()}
-            if !child {route?(source,suffix,id,parent,topics)}
+            if !child {route?(source,suffix,id,parent,topics,reply)}
         } else if !richer[key,default:[]].isEmpty { richer[key]?.removeFirst() }
         else {
             let id=UUID()
@@ -82,11 +86,36 @@ final class Tasks {
             DispatchQueue.main.asyncAfter(deadline:.now()+0.45){[weak self] in
                 guard let self,let i=self.legacy[key]?.firstIndex(of:id) else{return}
                 self.legacy[key]?.remove(at:i)
-                if self.enabled {self.route?(source,suffix,nil,0,[])}
+                if self.enabled {self.route?(source,suffix,nil,0,[],nil)}
             }
         }
     }
+    private var localListener:DispatchSourceRead?
+    func listenLocal(){
+        localListener?.cancel()
+        localListener=nil
+        guard enabled,!preview,!prefs.bool(forKey:"noRecap"),!prefs.bool(forKey:"noLocalAI"),LocalAI.engine != nil else{return}
+        let fd=m01Recap(LocalAI.folder,nil)
+        guard fd>=0 else{return}
+        let source=DispatchSource.makeReadSource(fileDescriptor:fd,queue:.main)
+        source.setEventHandler{[weak self] in
+            var bytes=[UInt8](repeating:0,count:2048)
+            let n=recv(fd,&bytes,2048,MSG_DONTWAIT)
+            guard n>0,n<2048 else{return}
+            self?.readPacket(String(decoding:bytes.prefix(n),as:UTF8.self))
+        }
+        source.setCancelHandler{close(fd)}
+        source.resume()
+        localListener=source
+    }
+    func readPacket(_ packet:String){
+        let parts=packet.split(separator:"\n",maxSplits:3,omittingEmptySubsequences:false).map(String.init)
+        guard parts.count==4,["codex","claude"].contains(parts[0]),parts[1].count==16,parts[1].allSatisfy({$0.isHexDigit}),
+              let pid=Int32(parts[2]),pid>0 else{return}
+        ingest(parts[0]=="codex" ? "Codex":"Claude Code","",id:parts[1],parent:pid,topics:Topic.labels(parts[3]),reply:parts[3])
+    }
     func listen(test:Bool){
+        if !test {listenLocal()}
         let channel=test ? "local.desktop.m01.sessions.test":"local.desktop.m01.sessions"
         observer=DistributedNotificationCenter.default().addObserver(forName:Notification.Name(channel),object:nil,queue:.main){[weak self] msg in
             guard let self,let s=msg.object as? String,["claude","codex"].contains(s),
@@ -122,13 +151,14 @@ final class Tasks {
         var job = active[key] ?? Job(id:key,source:source,phase:.start,start:time,expiry:time+3600,host:host)
         job.expiry=time+3600
         if let host {job.host=host}
+        if suffix != ".ask" {job.awaitingSince=nil}
         switch suffix {
-        case ".start": job.phase = .start; job.start=time;job.warned=false;job.edits=0
+        case ".start": job.phase = .start; job.start=time;job.started=true;job.warned=false;job.edits=0
         case ".edit": job.phase = .edit;job.edits+=1
         case ".resume":
             guard active[key] != nil else{return job}
             job.phase = .start
-        case ".ask": job.phase = .ask
+        case ".ask": job.phase = .ask;job.awaitingSince=time
         case ".error",".interrupt":
             let failed = suffix == ".error"
             job.phase = failed ? .error : .interrupt
@@ -160,6 +190,12 @@ final class Tasks {
     }
     func phase(_ t:Double)->(String,Phase)? {focus(t).map{($0.source,$0.phase)}}
     func care(_ t:Double,minutes:Int,friend:Friend)->String? {
+        if !prefs.bool(forKey:"noSmartCare"),let job=running.first(where:{
+            $0.phase == .ask && $0.expiry>t && t-($0.awaitingSince ?? t)>=120
+        }){
+            active[job.id]?.awaitingSince=nil
+            return job.label+" 已等你確認兩分鐘，方便時看看授權內容。"
+        }
         guard minutes>0,let job=running.first(where:{
             !$0.warned && $0.phase != .ask && t-$0.start>=Double(minutes*60) && $0.expiry>t
         }) else{return nil}
@@ -169,6 +205,7 @@ final class Tasks {
     }
     func take(_ f:Friend = .robot)->String? {
         guard enabled,!pending.isEmpty else{return nil}
+        if pending[0].waiting != nil && uptime()<pending[0].fallbackAt {return nil}
         let first = pending.removeFirst()
         lastDone = first.done
         if !lastDone {return first.text}
@@ -212,6 +249,7 @@ extension Controller {
             c.tasks.pending.removeAll()
             c.tasks.active.removeAll()
         }
+        tasks.listenLocal()
         item.state = tasks.enabled ? .on : .off
         UserDefaults.standard.set(!tasks.enabled,forKey:"tasksMuted")
     }

@@ -65,7 +65,14 @@ final class Life {
         if !freshWeather.isEmpty {lines.append(freshWeather)}
         return lines
     }
-    func check(_ t:Double,_ f:Friend)->String? {
+    static func breakLine(_ f:Friend,count:Int,hour:Int)->String {
+        if !prefs.bool(forKey:"noSmartCare"){
+            if count>0 {return "已經忙了 50 分鐘，還有 "+String(count)+" 件任務在跑。我來盯著，先起來走走吧。"}
+            if hour>=22 || hour<6 {return "夜深了，已經連續工作 50 分鐘，考慮收工休息嗎？"}
+        }
+        return ["工作一段時間了，喝水、活動一下吧。","陪我伸個懶腰，再喝口水喵。","先休息一下，喝口水吧。","中場休息！補水，動一動。"][f.rawValue]
+    }
+    func check(_ t:Double,_ f:Friend,_ count:@autoclosure ()->Int)->String? {
         if preview {return nil}
         if t>=next {
             next = t+30
@@ -74,7 +81,7 @@ final class Life {
             else if last>0 {active += t-last}
             last = t
             if active>=3000 && !prefs.bool(forKey:"noBreak") {
-                messages.append(["工作一段時間了，喝水、活動一下吧。","陪我伸個懶腰，再喝口水喵。","先休息一下，喝口水吧。","中場休息！補水，動一動。"][f.rawValue])
+                messages.append(Self.breakLine(f,count:count(),hour:Calendar.current.component(.hour,from:Date())))
                 active = 0
             }
             if let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),

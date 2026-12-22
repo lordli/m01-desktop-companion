@@ -8,6 +8,51 @@ private final class ChatterPreview:Controller {
     }
 }
 extension Controller {
+    func testWorkLog(){
+        precondition(preview)
+        let now=Date()
+        let start=WorkLog.since(now,7)
+        let first=WorkLog.Run(source:"Codex",end:start.addingTimeInterval(90),seconds:120,result:"回覆")
+        let second=WorkLog.Run(source:"Claude Code",end:start.addingTimeInterval(150),seconds:90,result:"回覆")
+        let unknown=WorkLog.Run(source:"Codex",end:now,seconds:nil,result:"中斷")
+        let old=WorkLog.Run(source:"Codex",end:start.addingTimeInterval(-100),seconds:30,result:"錯誤")
+        workLog.rows=[second,first,unknown,old]
+        workLog.save()
+        let recent=WorkLog.load().recent(now)
+        let totals=WorkLog.totals(recent,from:start)
+        precondition(recent.count==3 && totals.sum==180 && totals.union==150)
+        precondition(workLog.habit(now)?.contains("常用")==true)
+        let sample=Tasks()
+        sample.enabled=true
+        let packet="claude\n0123456789abcdef\n111\n修正按鈕錯誤"
+        var calls=0
+        sample.route={source,suffix,id,_,_,text in
+            precondition(source=="Claude Code" && suffix.isEmpty && id=="0123456789abcdef" && text=="修正按鈕錯誤")
+            calls+=1
+        }
+        sample.readPacket("invalid")
+        let dir="/private/tmp/m01-"+UUID().uuidString
+        precondition(mkdir(dir,0o700)==0)
+        let fd=m01Recap(dir,nil)
+        precondition(fd>=0 && m01Recap(dir,packet)==0)
+        var buf=[UInt8](repeating:0,count:2048)
+        let n=recv(fd,&buf,2048,MSG_DONTWAIT)
+        close(fd)
+        unlink(dir+"/recap.sock")
+        rmdir(dir)
+        precondition(n==packet.utf8.count)
+        sample.readPacket(String(decoding:buf.prefix(n),as:UTF8.self))
+        sample.ingest("Claude Code","")
+        precondition(calls==1)
+        let job=sample.receive("Codex",".ask",10,id:"ask")
+        precondition(meetingAdvice([job]).contains("授權") && meetingAdvice([]).isEmpty)
+        precondition(sample.care(129,minutes:15,friend:.robot)==nil)
+        precondition(sample.care(130,minutes:15,friend:.robot)?.contains("授權")==true)
+        precondition(sample.care(140,minutes:15,friend:.robot)==nil)
+        precondition(Life.breakLine(.cat,count:2,hour:8).contains("2 件"))
+        precondition(Life.breakLine(.cat,count:0,hour:23).contains("夜深"))
+        print("PASS private relay, overlap, cutoff, persistence, habits and contextual care")
+    }
     func testBriefing(){
         precondition(preview)
         precondition(Topic.validated(["測試","PRIVATE"])==["測試"])
@@ -31,6 +76,9 @@ extension Controller {
         words.stringValue=compact
         words.sizeToFit()
         precondition(words.frame.height>48 && words.frame.width<500)
+        precondition(Controller.spokenLine("對主人說：「喵星來了～」",prompt:"早晨")=="喵星來了～")
+        precondition(Controller.spokenLine("進行中 2 件，今天收到 3 則回覆。",prompt:"早晨").isEmpty)
+        precondition(Controller.spokenLine("早晨，主人正在忙工作",prompt:"早晨，主人正在忙工作。").isEmpty)
         precondition(Controller.shortLine("  嘿\n 一起加油  ")=="嘿 一起加油")
         precondition(Controller.shortLine(String(repeating:"字",count:40)).count==33)
         let mock=ChatterPreview()
@@ -160,6 +208,7 @@ extension Controller {
     }
     func testCompanion(){
         precondition(preview)
+        testWorkLog()
         testPresence()
         let t=uptime()
         let a=Tasks()
@@ -174,7 +223,7 @@ extension Controller {
         precondition(a.running.isEmpty && a.phase(t+18)==nil)
         var seen=0
         a.enabled=true
-        a.route={_,_,_,_,_ in seen+=1}
+        a.route={_,_,_,_,_,_ in seen+=1}
         a.ingest("Codex",".start")
         a.ingest("Codex",".start",id:"test")
         a.ingest("Codex","",id:"test")
@@ -232,7 +281,7 @@ extension Controller {
         guard let bitmap=view.bitmapImageRepForCachingDisplay(in:view.bounds) else{fatalError("No bitmap")}
         view.cacheDisplay(in:view.bounds,to:bitmap)
         try! bitmap.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:FileManager.default.currentDirectoryPath+"/Dashboard.png"))
-        for page in 1...4 {
+        for page in 1...5 {
             let v=NSHostingView(rootView:Board(c:self,page:page))
             runtime.dashboard!.win.contentView=v
             v.layoutSubtreeIfNeeded()

@@ -1,4 +1,4 @@
-// Small standalone hook. Never persist or forward prompt, cwd, tool input, or reply.
+// Never broadcast or persist reply text.
 import Foundation
 import CryptoKit
 
@@ -15,6 +15,12 @@ func relay() {
     let id = SHA256.hash(data: Data(event.session_id.utf8)).prefix(8).map { String(format:"%02x",$0) }.joined()
     let channel = args.contains("--test") ? "local.desktop.m01.sessions.test" : "local.desktop.m01.sessions"
     let labels=args[2]=="done" && event.agent_id==nil ? Topic.labels(event.last_assistant_message ?? ""):[]
+    if args[2]=="done",event.agent_id==nil,!args.contains("--test"),
+       let reply=event.last_assistant_message,!reply.isEmpty {
+        let snippet=String(decoding:reply.utf8.prefix(1250),as:UTF8.self)
+        let packet=args[1]+"\n"+id+"\n"+String(getppid())+"\n"+snippet
+        if m01Recap(NSHomeDirectory()+"/Library/Application Support/M-01",packet)==0 {return}
+    }
     DistributedNotificationCenter.default().postNotificationName(Notification.Name(channel),object:args[1],
         userInfo:["topics":labels,"session":id,"event":args[2],"child":event.agent_id != nil,"parent":Int(getppid())], deliverImmediately:true)
 }
