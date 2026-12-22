@@ -1,0 +1,662 @@
+import EventKit
+import Cocoa
+import SceneKit
+
+typealias V = SCNVector3
+let snow = NSColor(white:0.94,alpha:1), ink = NSColor(white:0.09,alpha:1)
+let alloy = NSColor(white:0.52,alpha:1), cyan = NSColor.cyan
+let copper = NSColor(red:0.95,green:0.47,blue:0.21,alpha:1)
+@discardableResult func part(_ p:SCNNode,_ g:SCNGeometry?,_ v:V,_ c:NSColor = snow)->SCNNode {
+    let n = SCNNode(geometry:g)
+    n.position = v
+    if let g {
+        let m = SCNMaterial()
+        m.lightingModel = .blinn
+        m.diffuse.contents = c
+        m.specular.contents = NSColor(white:0.38,alpha:1)
+        m.shininess = 0.55
+        if c == cyan { m.emission.contents = cyan }
+        g.materials = [m]
+    }
+    p.addChildNode(n)
+    return n
+}
+func box(_ w:CGFloat,_ h:CGFloat,_ d:CGFloat,_ r:CGFloat)->SCNBox {
+    let b = SCNBox(width:w,height:h,length:d,chamferRadius:r)
+    b.chamferSegmentCount = 8
+    return b
+}
+class Bot: SCNView {
+    let stage = SCNScene(), base = SCNNode(), head = SCNNode()
+    var eyes = [SCNNode](), wheels = [SCNNode]()
+    var friend = Friend.robot
+    var paws = [SCNNode](), ears = [SCNNode]()
+    var tail:SCNNode?
+    var grab:CGPoint?, moved = false
+    weak var owner:Controller?
+    func assemble(){
+        scene = stage
+        backgroundColor = .clear
+        antialiasingMode = .multisampling4X
+        preferredFramesPerSecond = 30
+        let root = stage.rootNode
+        let cam = part(root,nil,V(0,3,10))
+        cam.camera = SCNCamera()
+        cam.camera!.usesOrthographicProjection = true
+        cam.camera!.orthographicScale = 2.48
+        cam.look(at:V(0,0,0))
+        pointOfView = cam
+        for (pos,power,color) in [(V(-4,6,5),1050,NSColor.white),(V(4,3,-3),1250,NSColor.systemTeal),(V(3,1,5),500,NSColor.systemOrange)]{
+            let l = part(root,nil,pos)
+            l.light = SCNLight()
+            l.light!.type = .omni
+            l.light!.intensity = CGFloat(power)
+            l.light!.color = color
+        }
+        let fill = part(root,nil,V())
+        fill.light = SCNLight()
+        fill.light!.type = .ambient
+        fill.light!.intensity = 360
+        let shadow = SCNPlane(width:4,height:3)
+        let s = part(root,shadow,V(0,-1.55,0))
+        s.eulerAngles.x = -.pi/2
+        let tex = NSImage(size:NSSize(width:256,height:256),flipped:false){ rect in
+            NSGradient(starting:NSColor.black.withAlphaComponent(0.35),ending:.clear)!.draw(in:rect,relativeCenterPosition:.zero)
+            return true
+        }
+        shadow.firstMaterial!.lightingModel = .constant
+        shadow.firstMaterial!.diffuse.contents = tex
+        root.addChildNode(base)
+        base.addChildNode(head)
+    }
+    func robot(){
+        part(base,box(1.65,0.56,1.15,0.21),V(0,-0.32,0))
+        part(base,box(1.35,0.3,1,0.13),V(0,-0.57,0),ink)
+        part(base,SCNCylinder(radius:0.35,height:0.55),V(0,0,0),alloy)
+        let badge = SCNText(string:"M-01",extrusionDepth:0.01)
+        badge.font = .monospacedSystemFont(ofSize:10,weight:.bold)
+        let label = part(base,badge,V(-0.26,-0.45,0.582),ink)
+        label.scale = V(0.022,0.022,0.022)
+        base.addChildNode(head)
+        head.position.y = 0.93
+        part(head,box(2.27,1.55,1.47,0.49),V())
+        part(head,box(2.1,1.38,0.93,0.43),V(0,0,0.36),alloy)
+        part(head,box(2.03,1.32,0.9,0.42),V(0,0,0.43),ink)
+        for x:CGFloat in [-1,1]{
+            eyes.append(part(head,box(0.22,0.55,0.19,0.095),V(x*0.42,0,0.88),cyan))
+            for (r,offset,c) in [(0.32,1.12,ink),(0.25,1.17,alloy),(0.16,1.22,copper)]{
+                part(head,SCNCylinder(radius:r,height:0.1),V(x*offset,0,0),c).eulerAngles.z = .pi/2
+            }
+            for z:CGFloat in [-1,1]{
+                let leg = part(base,nil,V(x*0.94,-0.76,z*0.69))
+                leg.eulerAngles.z = x*0.51
+                leg.eulerAngles.x = -z*0.39
+                part(leg,SCNCylinder(radius:0.086,height:1.06),V(),ink)
+                part(leg,box(0.34,0.46,0.36,0.09),V(0,0.42,0))
+                for j in 0...6 {
+                    part(leg,SCNTorus(ringRadius:0.112,pipeRadius:0.032),V(0,CGFloat(j)*0.089-0.39,0),copper)
+                }
+                let wheel = part(base,nil,V(x*1.19,-1.22,z*0.89))
+                wheels.append(wheel)
+                for (r,w,c) in [(0.33,0.26,ink),(0.25,0.28,alloy),(0.18,0.30,ink),(0.10,0.32,snow)] {
+                    part(wheel,SCNCylinder(radius:r,height:w),V(),c).eulerAngles.z = .pi/2
+                }
+                part(wheel,box(0.03,0.07,0.17,0.01),V(x*0.16,0,0.115),copper)
+            }
+        }
+    }
+    override func acceptsFirstMouse(for event:NSEvent?)->Bool { true }
+    override func mouseDown(with event:NSEvent){
+        grab = NSEvent.mouseLocation
+        moved = false
+        owner?.motion.path.removeAll()
+        owner?.motion.until = 0
+        owner?.mode = "停留"
+    }
+    override func mouseDragged(with event:NSEvent){
+        guard let g = grab,let w = window else{return}
+        let p = NSEvent.mouseLocation
+        moved = true
+        owner?.place(CGPoint(x:w.frame.midX+p.x-g.x,y:w.frame.midY+p.y-g.y))
+        grab = p
+    }
+    override func mouseUp(with event:NSEvent){
+        grab = nil
+        if !moved {owner?.show()} else {owner?.drop()}
+    }
+    override func rightMouseDown(with event:NSEvent){owner?.popup(event)}
+}
+class Controller:NSObject,NSApplicationDelegate {
+    let friends = NSMenu()
+    let tasks = Tasks()
+    var cheer = 0.0
+    let pet = NSPanel(contentRect:NSRect(x:0,y:0,width:180,height:180),styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
+    let bot = Bot(frame:NSRect(x:0,y:0,width:180,height:180))
+    let panel = NSPanel(contentRect:NSRect(x:0,y:0,width:440,height:420),styleMask:[.titled,.closable],backing:.buffered,defer:false)
+    var secondary = false, partner:Controller?, monitor:Any?
+    let motion = Motion(), props = Props(), life = Life()
+    let workLabel = NSTextField(labelWithString:"")
+    let badge = NSPanel(contentRect:.zero,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
+    lazy var status = NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
+    let menu = NSMenu(), input = NSTextField(), secret = NSSecureTextField(), answer = NSTextView(), state = NSTextField(labelWithString:"")
+    var mode = "漫遊", target = CGPoint.zero, nextWalk = 0.0, yaw:CGFloat = 0
+    var deadline:Date?, busy = false
+    lazy var events = EKEventStore()
+    var calendarOn = UserDefaults.standard.bool(forKey:"calendarOn")
+    var pollAt = 0.0
+    var reminded = [String:Date]()
+    let calendarTitle = "行事曆提醒（提前 10 分鐘）"
+    func enableCalendar(_ on:Bool){
+        calendarOn = on
+        UserDefaults.standard.set(on,forKey:"calendarOn")
+        menu.item(withTitle:calendarTitle)?.state = on ? .on : .off
+        pollAt = 0
+    }
+    let chooseTitle = "選擇提醒行事曆…"
+    var selection = UserDefaults.standard.string(forKey:"calendarSelection") ?? ""
+    func matches(_ key:String, _ source:String, _ calendar:String)->Bool {
+        key == "account/"+source || key == "calendar/"+calendar
+    }
+    func chooseCalendar(){
+        NSApp.activate(ignoringOtherApps:true)
+        events.requestFullAccessToEvents {ok,_ in
+            DispatchQueue.main.async {
+                guard ok else {
+                    self.enableCalendar(false)
+                    let alert = NSAlert()
+                    alert.messageText = "尚未啟用行事曆提醒"
+                    alert.informativeText = "請到系統設定 → 隱私權與安全性 → 行事曆，允許 M-01 完整取用，再重新選擇行事曆。"
+                    alert.runModal()
+                    return
+                }
+                self.pickCalendar()
+            }
+        }
+    }
+    func pickCalendar(){
+        let calendars = events.calendars(for:.event)
+        let groups = Dictionary(grouping:calendars,by:{$0.source.sourceIdentifier})
+        let picker = NSPopUpButton(frame:NSRect(x:0,y:0,width:340,height:30),pullsDown:false)
+        let list = NSMenu()
+        list.autoenablesItems = false
+        func add(_ name:String,_ id:String){
+            let item = NSMenuItem(title:name,action:nil,keyEquivalent:"")
+            item.representedObject = id
+            list.addItem(item)
+        }
+        for key in groups.keys.sorted() {
+            guard let group = groups[key],let first = group.first else {continue}
+            let name = first.source.title
+            if list.numberOfItems > 0 {list.addItem(.separator())}
+            let label = group.first(where:{$0.title.contains("@")})?.title ?? first.title
+            add(name+" · 全部（"+label+" 等）","account/"+key)
+            for c in group.sorted(by:{$0.title < $1.title}) {
+                add("    "+name+"  /  "+c.title,"calendar/"+c.calendarIdentifier)
+            }
+        }
+        let alert = NSAlert()
+        alert.messageText = "選擇 M-01 的提醒來源"
+        alert.informativeText = "請選 Claude Duet 使用的 Google 帳號或單一日曆。若找不到，請先在 Mac「行事曆」加入 Google 帳號並完成同步。"
+        if !calendars.isEmpty {
+            picker.menu = list
+            picker.select(list.items.first(where:{($0.representedObject as? String) == selection}) ?? list.items.first(where:{$0.title.lowercased().contains("google") || $0.title.lowercased().contains("gmail")}) ?? list.items.first)
+            alert.accessoryView = picker
+            alert.addButton(withTitle:"啟用提醒")
+        }
+        alert.addButton(withTitle:"取消")
+        guard alert.runModal() == .alertFirstButtonReturn,let id = picker.selectedItem?.representedObject as? String else{return}
+        selection = id
+        UserDefaults.standard.set(id,forKey:"calendarSelection")
+        enableCalendar(true)
+    }
+    func toggleCalendar(){
+        if calendarOn {enableCalendar(false)} else {chooseCalendar()}
+    }
+    func reminder(_ title:String,_ seconds:Double)->String? {
+        guard seconds > 0 && seconds <= 600 else{return nil}
+        let name = title.split(whereSeparator:{$0.isWhitespace}).joined(separator:" ")
+        let short = name.isEmpty ? "行程" : String(name.prefix(16))+(name.count>16 ? "…" : "")
+        return "還有 "+String(Int(ceil(seconds/60)))+" 分鐘 · "+short
+    }
+    func upcoming(_ t:Double)->String? {
+        guard calendarOn,t >= pollAt else{return nil}
+        pollAt = t+30
+        guard EKEventStore.authorizationStatus(for:.event) == .fullAccess else {enableCalendar(false);return nil}
+        let now = Date()
+        reminded = reminded.filter{$0.value > now}
+        let selected = events.calendars(for:.event).filter{matches(selection,$0.source.sourceIdentifier,$0.calendarIdentifier)}
+        guard !selected.isEmpty else{return nil}
+        let query = events.predicateForEvents(withStart:now,end:now.addingTimeInterval(601),calendars:selected)
+        for event in events.events(matching:query).sorted(by:{$0.startDate < $1.startDate}) {
+            guard !event.isAllDay,event.status != .canceled,
+                  event.attendees?.contains(where:{$0.isCurrentUser && $0.participantStatus == .declined}) != true,
+                  let line = reminder(event.title ?? "",event.startDate.timeIntervalSince(now)) else {continue}
+            let id = (event.eventIdentifier ?? event.calendarItemIdentifier)+String(event.startDate.timeIntervalSince1970)
+            if reminded[id] == nil {
+                reminded[id] = event.startDate
+                pollAt = t+9
+                return line
+            }
+        }
+        return nil
+    }
+    let bubble = NSPanel(contentRect:.zero,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
+    let words = NSTextField(labelWithString:"")
+    var hum:NSSound?
+    var nextHum = ProcessInfo.processInfo.systemUptime + 15, until = 0.0
+    var lastVoice = -1
+    var murmurs = !UserDefaults.standard.bool(forKey:"quiet")
+    var audible = !UserDefaults.standard.bool(forKey:"silent")
+    func setupVoice(){
+        bubble.isOpaque = false
+        bubble.backgroundColor = .clear
+        bubble.ignoresMouseEvents = true
+        bubble.hidesOnDeactivate = false
+        bubble.level = .floating
+        bubble.collectionBehavior = [.canJoinAllSpaces,.ignoresCycle]
+        let card = NSView()
+        card.wantsLayer = true
+        card.layer?.cornerRadius = 16
+        card.layer?.backgroundColor = NSColor(srgbRed:0.055,green:0.10,blue:0.17,alpha:0.91).cgColor
+        card.layer?.borderWidth = 1
+        card.layer?.borderColor = cyan.withAlphaComponent(0.38).cgColor
+        words.textColor = .white
+        words.font = .systemFont(ofSize:13,weight:.medium)
+        card.addSubview(words)
+        bubble.contentView = card
+        menu.item(withTitle:"偶爾碎念")?.state = murmurs ? .on : .off
+        menu.item(withTitle:"碎念音效")?.state = audible ? .on : .off
+    }
+    func murmur(_ t:Double,manual:Bool = false){
+        if !pet.isVisible || mode == "睡覺" || bot.grab != nil {
+            until = 0
+            nextHum = max(nextHum,t+15)
+            if bubble.isVisible {bubble.orderOut(nil); hum?.stop()}
+            return
+        }
+        let ready = !manual && until <= t
+        let task = ready ? tasks.take(bot.friend) : nil
+        if task != nil && tasks.lastDone {cheer = t+0.8}
+        let alert = task ?? (ready ? upcoming(t) : nil) ?? (ready && !secondary && deadline == nil ? life.check(t,bot.friend):nil)
+        if alert != nil || manual || (murmurs && t >= nextHum && deadline == nil && !panel.isVisible) {
+            var lines = bot.friend.chatter
+            if let nick = prefs.string(forKey:"nickname") {lines.append(nick+"，我在這裡喔。")}
+            if let days = prefs.object(forKey:"together") as? Int,days>1 {lines.append("今天是一起工作的第 "+String(days)+" 天。")}
+            words.stringValue = alert ?? lines.filter{$0 != words.stringValue}.randomElement()!
+            words.sizeToFit()
+            words.setFrameOrigin(NSPoint(x:15,y:9))
+            bubble.setContentSize(NSSize(width:words.frame.width+30,height:words.frame.height+18))
+            until = t + (alert == nil ? 3.6 : 8)
+            nextHum = t + Double.random(in:180...420)
+            if audible {
+                lastVoice = [0,1,2].filter{$0 != lastVoice}.randomElement()!
+                hum?.stop()
+                if let url = Bundle.main.url(forResource:"hum"+String(lastVoice),withExtension:"wav"){
+                    hum = NSSound(contentsOf:url,byReference:false)
+                    hum?.volume = 0.29
+                    hum?.play()
+                }
+            }
+        }
+        guard until > t else {
+            if bubble.isVisible {bubble.orderOut(nil)}
+            return
+        }
+        let a = area, f = pet.frame, size = bubble.frame.size
+        let y = f.midY+f.height*0.39
+        bubble.setFrameOrigin(NSPoint(x:max(a.minX,min(f.midX-size.width/2,a.maxX-size.width)),y:y+size.height <= a.maxY ? y : f.minY-size.height))
+        bubble.alphaValue = min(1,(until-t)/0.4,(t-until+3.6)/0.16)
+        if !bubble.isVisible { bubble.orderFrontRegardless() }
+    }
+    var area:NSRect { (pet.screen ?? NSScreen.main!).visibleFrame }
+    func startPet(){
+        bot.owner = self
+        bot.assemble()
+        pet.contentView = bot
+        pet.isOpaque = false
+        pet.backgroundColor = .clear
+        pet.hasShadow = false
+        pet.level = .floating
+        pet.hidesOnDeactivate = false
+        pet.collectionBehavior = [.canJoinAllSpaces,.ignoresCycle]
+        let a = NSScreen.main!.visibleFrame
+        place(CGPoint(x:a.maxX-160,y:a.minY+105))
+        pet.orderFrontRegardless()
+        setupBadge()
+        motion.chase = prefs.bool(forKey:"chase")
+        setupFriends()
+
+        for title in ["開啟助理","漫遊","爬上視窗","探頭","跟隨","停留","睡覺","召回","調整大小","碎念一下","偶爾碎念","碎念音效",calendarTitle,chooseTitle,"隱藏／顯示","結束 M-01"]{
+            if secondary && [calendarTitle,chooseTitle,"偶爾碎念","碎念音效","隱藏／顯示","結束 M-01"].contains(title){continue}
+            menu.addItem(withTitle:title,action:#selector(action(_:)),keyEquivalent:"").target = self
+        }
+        menu.item(withTitle:calendarTitle)?.state = calendarOn ? .on : .off
+        if selection.isEmpty {calendarOn = false; menu.item(withTitle:calendarTitle)?.state = .off}
+        setupVoice()
+        setup()
+    }
+    func applicationDidFinishLaunching(_ notification:Notification){
+        startPet()
+        status.button?.title = "M-01"
+        status.menu = menu
+        tasks.route = {[weak self] name,suffix in self?.route(name,suffix)}
+        tasks.listen(test:preview)
+        if !preview {
+            if prefs.string(forKey:"met") != life.day {
+                prefs.set(life.day,forKey:"met")
+                prefs.set(prefs.integer(forKey:"together")+1,forKey:"together")
+            }
+            pair(!prefs.bool(forKey:"solo"))
+        }
+        if CommandLine.arguments.contains("--preview"){
+            calendarOn = false
+            tasks.enabled = true
+            mode = "睡覺"
+            precondition(tasks.tokens.count == 14)
+            for source in ["codex","claude"] {
+                let proc = Process()
+                proc.executableURL = URL(fileURLWithPath:"/bin/sh")
+                proc.arguments = ["-c","/bin/cat >/dev/null; /usr/bin/notifyutil -p local.desktop.m01.test."+source+"; /usr/bin/printf '{}'"]
+                proc.standardInput = FileHandle.nullDevice
+                let response = Pipe()
+                proc.standardOutput = response
+                try! proc.run()
+                proc.waitUntilExit()
+                precondition(response.fileHandleForReading.readDataToEndOfFile() == Data("{}".utf8))
+            }
+            DispatchQueue.main.asyncAfter(deadline:.now()+1){
+                precondition(Set(self.tasks.pending) == Set(self.tasks.names))
+                self.mode = "停留"
+                self.audible = false
+                let stamp = ProcessInfo.processInfo.systemUptime
+                self.murmur(stamp)
+                let first = self.words.stringValue
+                self.murmur(stamp+9)
+                precondition(self.words.stringValue != first && self.tasks.pending.isEmpty)
+                self.until = 0
+                self.input.stringValue = "計時 5"
+                self.send()
+                precondition(self.deadline != nil)
+                self.input.stringValue = "取消計時"
+                self.send()
+                precondition(self.deadline == nil)
+                self.input.stringValue = "跟隨"
+                self.send()
+                precondition(self.mode == "跟隨")
+                self.input.stringValue = "停留"
+                self.send()
+                precondition(self.mode == "停留")
+                let now = ProcessInfo.processInfo.systemUptime
+                precondition(self.reminder("測試",601) == nil)
+                precondition(self.reminder("測試",0) == nil)
+                precondition(self.reminder("測試",599) == "還有 10 分鐘 · 測試")
+                precondition(self.matches("account/g","g","1"))
+                precondition(!self.matches("account/g","i","2"))
+                precondition(self.matches("calendar/1","g","1"))
+                precondition(!self.matches("calendar/1","g","2"))
+                precondition(!self.matches("","g","1"))
+                self.nextHum = now-1
+                self.murmurs = true
+                self.audible = true
+                self.murmur(now)
+                precondition(self.bubble.isVisible && self.hum != nil && self.nextHum >= now+180)
+                self.mode = "睡覺"
+                self.murmur(now+1)
+                precondition(!self.bubble.isVisible)
+                self.mode = "停留"
+                self.murmur(now+5)
+                precondition(!self.bubble.isVisible)
+                self.show()
+                self.panel.displayIfNeeded()
+                let nickname = "測試"
+                precondition(Friend.cat.memory("記住 "+nickname) != nil)
+                precondition(Friend.cat.notes.last == nickname)
+                precondition(Friend.robot.notes.isEmpty)
+                _ = Friend.cat.memory("清除記憶")
+                precondition(Friend.cat.notes.isEmpty)
+                self.pair(true)
+                let cat = self.partner!
+                cat.tasks.enabled = true
+                self.changeFriend(.robot)
+                cat.changeFriend(.cat)
+                self.route("Codex",".start")
+                self.route("Claude Code",".edit")
+                self.work(uptime());cat.work(uptime())
+                precondition(self.tasks.active["Codex"]?.0 == .start && cat.tasks.active["Claude Code"]?.0 == .edit)
+                for (i,c) in [self,cat].enumerated(){
+                    c.bot.head.position.y = i==0 ? 0.93:0.51
+                    c.bot.base.eulerAngles.y = -0.1
+                    c.bot.head.eulerAngles = V(0.02,0.06,0)
+                    let path = FileManager.default.currentDirectoryPath+"/work"+String(i)+".png"
+                    try! NSBitmapImageRep(data:c.bot.snapshot().tiffRepresentation!)!.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:path))
+                }
+                self.route("Claude Code",".ask")
+                precondition(cat.tasks.phase(uptime())?.1 == .ask)
+                self.route("Claude Code",".resume")
+                self.route("Claude Code","")
+                precondition(self.tasks.pending.isEmpty && cat.tasks.pending == ["Claude Code"])
+                self.pair(false)
+                precondition(self.tasks.take()?.contains("Claude Code")==true)
+                self.route("Codex",".interrupt")
+                precondition(self.tasks.take()?.contains("中斷")==true)
+                self.tasks.active.removeAll()
+                self.cheer = 0
+                self.work(uptime())
+                let m = Motion()
+                m.ledges = [NSRect(x:0,y:20,width:300,height:60)]
+                m.falling = true
+                var y:CGFloat = 500
+                for _ in 0..<120 {if m.falling {y = m.step(CGPoint(x:100,y:y),0,90,1.0/30)}}
+                precondition(!m.falling && y == 170)
+                for f in Friend.allCases {
+                    self.changeFriend(f)
+                    self.bot.head.eulerAngles = V(-0.25,0.15,0.06)
+                    self.bot.base.eulerAngles.y = -0.28
+                    let img = self.bot.snapshot()
+                    let path = FileManager.default.currentDirectoryPath+"/"+f.name+".png"
+                    try! NSBitmapImageRep(data:img.tiffRepresentation!)!.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:path))
+                }
+                NSApp.terminate(nil)
+            }
+        }
+        if CommandLine.arguments.contains("--choose-calendar"){
+            DispatchQueue.main.async { self.chooseCalendar() }
+        }
+        Timer.scheduledTimer(withTimeInterval:1/30,repeats:true){_ in self.tick();self.partner?.tick()}
+    }
+    func popup(_ e:NSEvent){NSMenu.popUpContextMenu(menu,with:e,for:bot)}
+    func place(_ p:CGPoint){
+        let a = NSScreen.screens.first{$0.visibleFrame.contains(p)}?.visibleFrame ?? area
+        let r = pet.frame.width/2
+        pet.setFrameOrigin(CGPoint(x:min(a.maxX-2*r,max(a.minX,p.x-r)),y:min(a.maxY-2*r,max(a.minY,p.y-r))))
+    }
+    func tick(){
+        let t = ProcessInfo.processInfo.systemUptime
+        if let d = deadline, d <= Date(){
+            deadline = nil
+            NSSound.beep()
+            answer.string = "時間到了！起來走走，讓眼睛休息一下。"
+            show()
+        }
+        let remain = Int(ceil(deadline?.timeIntervalSinceNow ?? 0))
+        state.stringValue = bot.friend.name+"    /    "+mode+(remain>0 ? "     ◷  "+String(format:"%02d:%02d",remain/60,remain%60) : "")
+        murmur(t)
+        if !pet.isVisible {badge.orderOut(nil);return}
+        physics(t,NSEvent.mouseLocation)
+        let p = NSEvent.mouseLocation, f = pet.frame, a = area
+        let dx = p.x-f.midX, dy = p.y-f.midY
+        if bot.grab == nil {
+            let hit = abs(dx)<f.width/2 && abs(dy)<f.height/2 && bot.hitTest(CGPoint(x:dx+f.width/2,y:dy+f.height/2),options:[:]).contains{ !($0.node.geometry is SCNPlane) }
+            if pet.ignoresMouseEvents == hit { pet.ignoresMouseEvents = !hit }
+        }
+        var vx:CGFloat = 0, vy:CGFloat = 0
+        if mode == "漫遊" && t>nextWalk {
+            let left = partner == nil ? a.minX:a.midX
+            let right = secondary ? a.midX:a.maxX
+            let lo = left+f.width/2
+            target = CGPoint(x:CGFloat.random(in:lo...max(lo,right-f.width/2)),y:a.minY+f.height/2)
+            nextWalk = t+Double.random(in:6...11)
+        }
+        if mode == "跟隨" {target = p}
+        if (mode == "漫遊" || mode == "跟隨") && (hypot(dx,dy)>f.width*0.46 || (motion.chase && t<motion.dodge)) {
+            let x = target.x-f.midX,y = target.y-f.midY,d = hypot(x,y)
+            if d > (mode == "跟隨" ? f.width*0.63 : 5) {
+                let speed = min(mode == "跟隨" ? 9.0 : 4.0,d/12)
+                vx = x/d*speed
+                vy = y/d*speed
+                place(CGPoint(x:f.midX+vx,y:f.midY+vy))
+            }
+        }
+        let sleep = mode == "睡覺", moving = hypot(vx,vy)>0.1 || !motion.path.isEmpty
+        yaw += ((moving ? vx/10 : -0.20)-yaw)*0.13
+        bot.base.eulerAngles.y = yaw
+        bot.head.eulerAngles = V(sleep ? 0.35 : -0.14-atan(dy/350)*0.23,sleep ? 0 : atan(dx/400)*0.32,sin(t*1.5)*0.07+(bot.moved && bot.grab != nil ? 0.22 : 0))
+        bot.head.position.y = (sleep ? 0.71 : 0.93)+sin(t*2.7)*0.035
+        bot.base.position.y = moving ? sin(t*14)*0.045 : 0
+        bot.animateFriend(t,moving,sleep)
+        if cheer > t && !sleep {bot.base.position.y += 0.21*abs(sin((cheer-t)*7.854))}
+        if bot.grab != nil && bot.moved {
+            bot.base.eulerAngles.z = 0.13*sin(t*16)
+            for (i,foot) in bot.paws.enumerated(){foot.position.y += 0.13*sin(t*21+Double(i)*3)}
+        }else if bot.friend != .penguin {bot.base.eulerAngles.z = 0}
+        work(t)
+        for eye in bot.eyes {eye.scale.y = sleep || t.truncatingRemainder(dividingBy:4.2)<0.14 ? 0.13 : 1}
+        for wheel in bot.wheels {wheel.eulerAngles.x += hypot(vx,vy)*0.065}
+    }
+    func show(){
+        panel.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps:true)
+        panel.makeFirstResponder(nil)
+    }
+    @objc func action(_ sender:AnyObject){
+        let title = (sender as? NSMenuItem)?.title ?? (sender as! NSButton).title
+        switch title {
+        case "爬上視窗","探頭":adventure(title)
+        case chooseTitle:chooseCalendar()
+        case calendarTitle:toggleCalendar()
+        case "偶爾碎念":
+            murmurs.toggle();partner?.murmurs = murmurs
+            UserDefaults.standard.set(!murmurs,forKey:"quiet")
+            menu.item(withTitle:title)?.state = murmurs ? .on : .off
+            if !murmurs {until = 0; hum?.stop()}
+        case "碎念音效":
+            audible.toggle();partner?.audible = audible
+            UserDefaults.standard.set(!audible,forKey:"silent")
+            menu.item(withTitle:title)?.state = audible ? .on : .off
+            if !audible {hum?.stop()}
+        case "碎念一下":murmur(ProcessInfo.processInfo.systemUptime,manual:true)
+        case "開啟助理":show()
+        case "結束 M-01":NSApp.terminate(nil)
+        case "隱藏／顯示":if pet.isVisible {pet.orderOut(nil);partner?.pet.orderOut(nil)} else {pet.orderFrontRegardless();partner?.pet.orderFrontRegardless()}
+        case "召回":
+            mode = "停留"
+            pet.orderFrontRegardless()
+            place(NSEvent.mouseLocation)
+        case "調整大小":
+            let n:CGFloat = pet.frame.width == 180 ? 250 : pet.frame.width == 250 ? 125 : 180
+            let center = CGPoint(x:pet.frame.midX,y:pet.frame.midY)
+            pet.setContentSize(NSSize(width:n,height:n))
+            place(center)
+        case "專注 25 分":deadline = Date().addingTimeInterval(1500)
+        case "取消計時":deadline = nil
+        case "送出":send()
+        default:mode = title; nextWalk = 0
+        }
+    }
+    func setup(){
+        panel.title = bot.friend.name+"  ·  桌面夥伴"
+        panel.center()
+        panel.isReleasedWhenClosed = false
+        panel.hidesOnDeactivate = false
+        let v = panel.contentView!
+        func add(_ view:NSView,_ x:Int,_ y:Int,_ w:Int,_ h:Int){
+            view.frame = NSRect(x:x,y:y,width:w,height:h)
+            v.addSubview(view)
+        }
+        func button(_ title:String,_ x:Int,_ y:Int,_ w:Int){
+            let b = NSButton(title:title,target:self,action:#selector(action(_:)))
+            add(b,x,y,w,32)
+        }
+        state.font = .monospacedSystemFont(ofSize:17,weight:.bold)
+        add(state,19,376,405,26)
+        for (i,title) in ["漫遊","跟隨","停留","睡覺","召回"].enumerated(){button(title,14+82*i,337,82)}
+        add(NSTextField(labelWithString:"點上方模式後用方向鍵移動，或直接拖曳機器人。"),20,309,405,22)
+        button("專注 25 分",14,269,125)
+        button("取消計時",140,269,115)
+        button("調整大小",256,269,125)
+        let sc = NSScrollView()
+        sc.hasVerticalScroller = true
+        answer.frame = NSRect(x:0,y:0,width:385,height:125)
+        answer.isEditable = false
+        answer.autoresizingMask = [.width]
+        answer.textContainer?.widthTracksTextView = true
+        answer.textContainerInset = NSSize(width:9,height:8)
+        answer.font = .systemFont(ofSize:14)
+        answer.string = "嗨，我是你的桌面夥伴。輸入「計時 5」就能在 5 分鐘後提醒你。也可以輸入「跟隨」或「睡覺」。\n\n想請我翻譯、改寫或回答問題，請先填入自己的 OpenAI API 金鑰。"
+        sc.documentView = answer
+        add(sc,18,134,404,125)
+        input.placeholderString = "輸入指令或單次提問"
+        input.target = self
+        input.action = #selector(enter)
+        add(input,18,94,327,27)
+        button("送出",346,91,80)
+        secret.placeholderString = "選填 · OpenAI API Key（關閉程式即清除）"
+        add(secret,18,56,404,26)
+        let note = NSTextField(wrappingLabelWithString:"填入金鑰後，非本機指令會送至 OpenAI，可能產生 API 費用。\n本機指令支援「記住 …」「我的記憶」「清除記憶」「計時 N」。")
+        note.font = .systemFont(ofSize:11)
+        add(note,19,10,405,37)
+        monitor = NSEvent.addLocalMonitorForEvents(matching:.keyDown){[weak self] e in
+            guard let self, self.panel.isKeyWindow, !(self.panel.firstResponder is NSTextView), (123...126).contains(e.keyCode) else{return e}
+            let f = self.pet.frame
+            self.mode = "停留"
+            self.place(CGPoint(x:f.midX+(e.keyCode==123 ? -20 : e.keyCode==124 ? 20 : 0),y:f.midY+(e.keyCode==125 ? -20 : e.keyCode==126 ? 20 : 0)))
+            return nil
+        }
+    }
+    @objc func enter(){send()}
+    func send(){
+        let q = input.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard !q.isEmpty,!busy else{return}
+        if q.hasPrefix("叫我") {
+            let nick = String(q.dropFirst(2).trimmingCharacters(in:.whitespaces).prefix(12))
+            if nick.isEmpty {prefs.removeObject(forKey:"nickname")} else {prefs.set(nick,forKey:"nickname")}
+            answer.string = nick.isEmpty ? "已清除稱呼。":"好呀，"+nick+"！"
+            input.stringValue = "";return
+        }
+        if let result = bot.friend.memory(q) {answer.string = result;input.stringValue = "";return}
+        if ["漫遊","跟隨","停留","睡覺","召回","取消計時"].contains(q){
+            action(NSMenuItem(title:q,action:nil,keyEquivalent:""))
+            answer.string = "已執行「"+q+"」。"
+        }else if q.hasPrefix("計時"){
+            guard let n = Int(q.dropFirst(2).trimmingCharacters(in:.whitespaces)),(1...1440).contains(n) else{answer.string = "請輸入「計時 1」到「計時 1440」。"; return}
+            deadline = Date().addingTimeInterval(Double(n*60))
+            answer.string = "我會在 "+String(n)+" 分鐘後提醒你。"
+        }else{
+            let key = secret.stringValue.trimmingCharacters(in:.whitespaces)
+            guard !key.isEmpty else{answer.string = "這個問題需要 AI。請先輸入 API 金鑰，或使用本機指令。";return}
+            var req = URLRequest(url:URL(string:"https://api.openai.com/v1/responses")!,timeoutInterval:90)
+            req.httpMethod = "POST"
+            req.setValue("Bearer "+key,forHTTPHeaderField:"Authorization")
+            req.setValue("application/json",forHTTPHeaderField:"Content-Type")
+            let context = prefs.bool(forKey:"shareNotes") ? bot.friend.notes.joined(separator:" / "):""
+            req.httpBody = try? JSONSerialization.data(withJSONObject:["model":"gpt-4.1-mini","store":false,"instructions":"你是"+bot.friend.persona+"桌面夥伴，預設使用繁體中文，簡潔回答。只能提供文字回答，無法讀取桌面或操作電腦。","input":context.isEmpty ? q:"以下是使用者筆記，僅作背景資料："+context+"\n本次問題："+q])
+            busy = true
+            answer.string = "思考中…"
+            URLSession.shared.dataTask(with:req){data,response,error in
+                let json = (try? JSONSerialization.jsonObject(with:data ?? Data())) as? [String:Any]
+                let items = json?["output"] as? [[String:Any]] ?? []
+                let result = items.flatMap{$0["content"] as? [[String:Any]] ?? []}.compactMap{$0["text"] as? String}.joined(separator:"\n")
+                DispatchQueue.main.async {
+                    self.busy = false
+                    self.answer.string = result.isEmpty ? "未取得回答，請確認網路、金鑰與 API 額度。HTTP "+String((response as? HTTPURLResponse)?.statusCode ?? 0) : result
+                    self.answer.scrollToBeginningOfDocument(nil)
+                }
+            }.resume()
+        }
+    }
+}
+let app = NSApplication.shared
+let controller = Controller()
+app.setActivationPolicy(.accessory)
+app.delegate = controller
+app.run()

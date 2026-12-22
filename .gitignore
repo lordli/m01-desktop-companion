@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+.build/
+M-01.app/
+.m01-test.*/
+.claude-m01-test.*/
