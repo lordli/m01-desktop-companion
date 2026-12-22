@@ -53,7 +53,7 @@ struct Board:View {
                     .foregroundStyle(page==i ? .white:.white.opacity(0.72))
                 }
                 Spacer()
-                Label("桌面夥伴  3.0",systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
+                Label("桌面夥伴  3.1",systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
             }.padding(.top,55).padding(.bottom,25).padding(.horizontal,16).frame(width:174).background(navy).foregroundStyle(.white)
             TimelineView(.periodic(from:.now,by:1)){context in
                 let _=revision
@@ -126,7 +126,7 @@ struct Board:View {
                 ForEach(rows){r in
                     HStack{
                         Text(r.date.formatted(date:Calendar.current.isDateInToday(r.date) ? .omitted:.numeric,time:.shortened)).monospacedDigit().font(.system(size:12)).foregroundStyle(muted)
-                        Text(r.title).fontWeight(.medium)
+                        Text(r.title).fontWeight(.medium).lineLimit(2).help(r.title)
                         Spacer()
                         Text(r.kind).foregroundStyle(r.kind=="錯誤" ? Color.red:accent)
                     }.frame(height:42)
@@ -217,6 +217,35 @@ struct Board:View {
             refresh()
         })).toggleStyle(.switch).controlSize(.small)
     }
+    var briefOptions:some View {
+        Group {
+            Text("簡報與陪伴").font(.headline)
+            prefToggle("完成通知顯示本機摘要","noRecap",true)
+            HStack {
+                prefToggle("晨間簡報（每天 8 至 12 時一次）","noMorning",true)
+                Button("現在查看"){c.showBrief()}
+            }
+            Toggle("加入今天到期與逾期的 Apple 提醒事項",isOn:Binding(get:{prefs.bool(forKey:"morningTodos")},set:{on in
+                c.enableTodos(on);refresh()
+            })).toggleStyle(.switch).controlSize(.small).disabled(preview)
+            HStack {
+                Button("天氣城市…"){
+                    if let item=c.menu.item(withTitle:"桌面互動與提醒")?.submenu?.item(withTag:7){c.extra(item)}
+                }
+                Button("選擇行事曆…"){c.chooseCalendar()}
+                Text("簡報標題會在桌面顯示").font(.caption).foregroundStyle(muted)
+            }
+            Divider()
+            prefToggle("AI 動態碎念（OpenAI，可能產生費用）","aiChatter")
+            Text("每隻角色使用自己助理中的金鑰。只傳角色、時段、心情和工作數量。缺少金鑰或連線失敗時使用本機台詞。").font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
+            ForEach(c.pets,id:\.role){p in
+                HStack {
+                    Button("開啟"+p.bot.friend.name+"助理"){p.show()}
+                    Text(p.chatterKey.isEmpty ? "未填金鑰":prefs.bool(forKey:"aiChatter") ? (p.aiStatus.isEmpty ? "已就緒":p.aiStatus):"使用本機台詞").font(.caption).foregroundStyle(muted)
+                }
+            }
+        }
+    }
     var options:some View {
         ScrollView {
             VStack(alignment:.leading,spacing:15){
@@ -245,6 +274,8 @@ struct Board:View {
                 if !notice.isEmpty {Text(notice).foregroundStyle(.red).font(.caption)}
                 if SMAppService.mainApp.status != .enabled {Button("開啟系統登入項目設定"){SMAppService.openSystemSettingsLoginItems()}}
                 Text("主角更新頻率  "+String(c.runtime.fps)+" FPS  ·  "+(c.runtime.battery ? "電池":"外接電源")).font(.caption).foregroundStyle(muted)
+                Divider()
+                briefOptions
                 Divider()
                 Text("通知與聲音").font(.headline)
                 menuToggle("任務完成通知")

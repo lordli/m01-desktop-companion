@@ -1,7 +1,53 @@
 import Cocoa
 import SwiftUI
+private final class ChatterPreview:Controller {
+    var response="陪你喝杯茶。"
+    override func askAI(_ key:String,_ prompt:String,instructions:String,timeout:Double,completion:@escaping(String,Int)->Void){
+        precondition(preview && key=="fixture" && !prompt.contains("PRIVATE"))
+        completion(response,response.isEmpty ? 503:200)
+    }
+}
 extension Controller {
+    func testBriefing(){
+        precondition(preview)
+        precondition(Topic.validated(["測試","PRIVATE"])==["測試"])
+        precondition(Topic.labels("Tests failed").first=="遇到阻礙")
+        precondition(Topic.labels("PRIVATE-123").isEmpty)
+        let sample=Tasks()
+        sample.enabled=true
+        sample.receive("Claude Code",".start",10,id:"first")
+        sample.receive("Claude Code",".edit",11,id:"first")
+        sample.receive("Claude Code","",76,id:"first",topics:["文件"])
+        let recap=sample.take()!
+        precondition(recap.contains("文件") && recap.contains("編輯請求 1 次") && recap.contains("01:06"))
+        precondition(!Controller.morningDue(hour:7,alreadyShown:false))
+        precondition(Controller.morningDue(hour:8,alreadyShown:false))
+        precondition(!Controller.morningDue(hour:9,alreadyShown:true))
+        precondition(!Controller.morningDue(hour:12,alreadyShown:false))
+        let compact=Controller.brief(weather:"臺北 23°C",agenda:["09:00 晨會","午餐"],todos:["繳費"],compact:true)
+        precondition(compact.contains("晨會") && compact.contains("繳費") && !compact.contains("午餐"))
+        let full=Controller.brief(weather:"",agenda:["晨會","午餐"],todos:nil,compact:false)
+        precondition(full.contains("午餐") && full.contains("未啟用"))
+        words.stringValue=compact
+        words.sizeToFit()
+        precondition(words.frame.height>48 && words.frame.width<500)
+        precondition(Controller.shortLine("  嘿\n 一起加油  ")=="嘿 一起加油")
+        precondition(Controller.shortLine(String(repeating:"字",count:40)).count==33)
+        let mock=ChatterPreview()
+        mock.secret.stringValue="fixture"
+        prefs.set(true,forKey:"aiChatter")
+        mock.tasks.receive("Codex",".start",uptime(),id:"PRIVATE")
+        mock.generateLine()
+        precondition(mock.aiLine=="陪你喝杯茶。" && mock.aiRequest==nil)
+        mock.response=""
+        mock.generateLine()
+        precondition(mock.aiLine=="" && mock.aiStatus.contains("503"))
+        prefs.removeObject(forKey:"aiChatter")
+        print("PASS AI chatter with simulated success and service error")
+        print("PASS relay topics, private text exclusion, elapsed time, morning window and multiline brief")
+    }
     func testPresence(){
+        testBriefing()
         precondition(preview)
         let now=Date(), t=uptime()
         for minutes in [30,60,120] {
@@ -128,7 +174,7 @@ extension Controller {
         precondition(a.running.isEmpty && a.phase(t+18)==nil)
         var seen=0
         a.enabled=true
-        a.route={_,_,_,_ in seen+=1}
+        a.route={_,_,_,_,_ in seen+=1}
         a.ingest("Codex",".start")
         a.ingest("Codex",".start",id:"test")
         a.ingest("Codex","",id:"test")

@@ -39,6 +39,9 @@ final class Life {
         let b = today ? prefs.integer(forKey:"count.Claude Code"):0
         return "今天收到 Codex \(a) 則、Claude Code \(b) 則回覆。"
     }
+    var nextBrief=uptime()+15
+    var prepared:(day:String,time:Double,todos:[String]?)?
+    var freshWeather:String {Date().timeIntervalSince(weatherAt)<5400 ? weather:""}
     var weatherAt=Date.distantPast
     func contextLines(hour:Int,jobs:[Job],replies:Int)->[String] {
         var lines=[String]()
@@ -59,7 +62,7 @@ final class Life {
         case 18..<22:lines.append("晚上好，記得留點時間給自己。")
         default:lines.append("夜深了，我陪你把手邊的事收個尾吧。")
         }
-        if !weather.isEmpty && Date().timeIntervalSince(weatherAt)<5400 {lines.append(weather)}
+        if !freshWeather.isEmpty {lines.append(freshWeather)}
         return lines
     }
     func check(_ t:Double,_ f:Friend)->String? {
@@ -165,7 +168,7 @@ final class Life {
 }
 extension Controller {
     func setupExtras(){
-        for title in ["雙寵物模式","Claude 夥伴","桌面互動與提醒","今日摘要","測試工作動畫"] {
+        for title in ["雙寵物模式","Claude 夥伴","桌面互動與提醒","今日摘要","晨間簡報","測試工作動畫"] {
             menu.addItem(withTitle:title,action:#selector(extra(_:)),keyEquivalent:"").target = self
         }
         let sub = NSMenu()
@@ -181,18 +184,13 @@ extension Controller {
         let on = item.state != .on
         switch item.title {
         case "雙寵物模式":pair(on);prefs.set(!on,forKey:"solo");return
+        case "晨間簡報":showBrief();return
         case "今日摘要":
             show()
             var lines = ["已陪伴你 "+String(prefs.integer(forKey:"together"))+" 個啟動日",life.summary,life.weather,life.lastWorkout].filter{!$0.isEmpty}
-            if calendarOn && EKEventStore.authorizationStatus(for:.event) == .fullAccess {
-                let selected = events.calendars(for:.event).filter{matches(selection,$0.source.sourceIdentifier,$0.calendarIdentifier)}
-                if !selected.isEmpty {
-                    let now = Date(), end = Calendar.current.dateInterval(of:.day,for:now)!.end
-                    let query = events.predicateForEvents(withStart:now,end:end,calendars:selected)
-                    let upcoming = events.events(matching:query).filter{!$0.isAllDay && $0.startDate>now && $0.status != .canceled && $0.attendees?.contains(where:{$0.isCurrentUser && $0.participantStatus == .declined}) != true}.sorted{$0.startDate<$1.startDate}
-                    lines.append(upcoming.isEmpty ? "今天沒有接下來的行程。":"接下來的行程")
-                    for e in upcoming.prefix(8) {lines.append(e.startDate.formatted(date:.omitted,time:.shortened)+"  "+(e.title ?? "行程"))}
-                }
+            if let rows=agenda(Date()) {
+                lines.append(rows.isEmpty ? "今天沒有接下來的行程。":"接下來的行程")
+                lines+=rows.prefix(8)
             }
             answer.string = lines.joined(separator:"\n");return
         case "測試工作動畫":

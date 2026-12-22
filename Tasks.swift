@@ -12,6 +12,8 @@ struct Job: Identifiable {
     var expiry:Double
     var host:String?
     var warned = false
+    var edits=0
+    var recap=""
     var label:String { source + (id == source ? "" : " · "+id.suffix(5).uppercased()) }
     var running:Bool { phase != .interrupt && phase != .error }
     func elapsed(_ t:Double)->String {
@@ -49,13 +51,14 @@ final class Tasks {
         let text:String
         var source:String? = nil
         var done=false
+        var recap=""
     }
     var pending = [Notice]()
     func message(_ text:String){pending.append(Notice(text:text))}
     var tokens = [Int32]()
     var enabled = !prefs.bool(forKey:"tasksMuted")
     var active = [String:Job]()
-    var route:((String,String,String?,Int32)->Void)?
+    var route:((String,String,String?,Int32,[String])->Void)?
     var lastDone = false
     var sessionSeen = false
     var lastJob:Job?
@@ -63,7 +66,7 @@ final class Tasks {
     private var legacy = [String:[UUID]]()
     private var richer = [String:[Double]]()
     // Match a pair of legacy and session-aware messages in either arrival order.
-    func ingest(_ source:String,_ suffix:String,id:String?=nil,parent:Int32=0,child:Bool=false){
+    func ingest(_ source:String,_ suffix:String,id:String?=nil,parent:Int32=0,child:Bool=false,topics:[String]=[]){
         guard enabled else{return}
         let key=source+suffix
         richer[key] = richer[key,default:[]].filter{$0>uptime()}
@@ -71,7 +74,7 @@ final class Tasks {
             sessionSeen = true
             if legacy[key,default:[]].isEmpty { richer[key,default:[]].append(uptime()+2) }
             else {legacy[key]?.removeFirst()}
-            if !child {route?(source,suffix,id,parent)}
+            if !child {route?(source,suffix,id,parent,topics)}
         } else if !richer[key,default:[]].isEmpty { richer[key]?.removeFirst() }
         else {
             let id=UUID()
@@ -79,7 +82,7 @@ final class Tasks {
             DispatchQueue.main.asyncAfter(deadline:.now()+0.45){[weak self] in
                 guard let self,let i=self.legacy[key]?.firstIndex(of:id) else{return}
                 self.legacy[key]?.remove(at:i)
-                if self.enabled {self.route?(source,suffix,nil,0)}
+                if self.enabled {self.route?(source,suffix,nil,0,[])}
             }
         }
     }
@@ -89,7 +92,7 @@ final class Tasks {
             guard let self,let s=msg.object as? String,["claude","codex"].contains(s),
                 let data=msg.userInfo,let id=data["session"] as? String,id.count==16,id.allSatisfy({$0.isHexDigit}),
                 let e=data["event"] as? String,["done","start","edit","ask","resume","error","interrupt"].contains(e) else{return}
-            self.ingest(s=="codex" ? "Codex":"Claude Code",e=="done" ? "":"."+e,id:id,parent:(data["parent"] as? NSNumber)?.int32Value ?? 0,child:data["child"] as? Bool ?? false)
+            self.ingest(s=="codex" ? "Codex":"Claude Code",e=="done" ? "":"."+e,id:id,parent:(data["parent"] as? NSNumber)?.int32Value ?? 0,child:data["child"] as? Bool ?? false,topics:Topic.validated(data["topics"]))
         }
         for (i,source) in ["codex","claude"].enumerated(){
             for suffix in ["",".start",".ask",".resume",".interrupt",".error",".edit"] {
@@ -104,7 +107,7 @@ final class Tasks {
         }
     }
     var running:[Job] {active.values.filter{$0.running}.sorted{$0.start<$1.start}}
-    @discardableResult func receive(_ source:String,_ suffix:String,_ time:Double,id:String?=nil,host:String?=nil)->Job {
+    @discardableResult func receive(_ source:String,_ suffix:String,_ time:Double,id:String?=nil,host:String?=nil,topics:[String]=[])->Job {
         var key = id.map{source+"-"+$0} ?? source
         // During gradual migration, bridge an anonymous legacy turn only if unambiguous.
         let same = running.filter{$0.source==source}
@@ -120,8 +123,8 @@ final class Tasks {
         job.expiry=time+3600
         if let host {job.host=host}
         switch suffix {
-        case ".start": job.phase = .start; job.start=time;job.warned=false
-        case ".edit": job.phase = .edit
+        case ".start": job.phase = .start; job.start=time;job.warned=false;job.edits=0
+        case ".edit": job.phase = .edit;job.edits+=1
         case ".resume":
             guard active[key] != nil else{return job}
             job.phase = .start
@@ -132,8 +135,15 @@ final class Tasks {
             job.expiry=time+8
             pending.append(Notice(text:job.label+(failed ? " 發生錯誤，請查看。" : " 已中斷。"),source:source))
         default:
+            if !prefs.bool(forKey:"noRecap") {
+                var parts=[String]()
+                if !topics.isEmpty {parts.append("提到"+topics.joined(separator:"、"))}
+                if job.edits>0 {parts.append("編輯請求 "+String(job.edits)+" 次")}
+                if active[key] != nil {parts.append(job.elapsed(time))}
+                job.recap=parts.joined(separator:" · ")
+            }
             active[key]=nil
-            pending.append(Notice(text:job.label,source:source,done:true))
+            pending.append(Notice(text:job.label,source:source,done:true,recap:job.recap))
             lastJob=job
             return job
         }
@@ -163,7 +173,7 @@ final class Tasks {
         lastDone = first.done
         if !lastDone {return first.text}
         let voice = [" 回覆好了，請查收！"," 回好了喵，換你啦。"," 有回覆囉，慢慢看。"," 回覆到站，輪到你了！"][f.rawValue]
-        return first.text + voice
+        return first.text + voice + (first.recap.isEmpty ? "":"\n"+first.recap)
     }
     deinit { if let observer {DistributedNotificationCenter.default().removeObserver(observer)}; for token in tokens {notify_cancel(token)} }
 }

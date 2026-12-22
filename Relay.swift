@@ -5,6 +5,7 @@ import CryptoKit
 struct Envelope: Decodable {
     let session_id: String
     let agent_id: String?
+    let last_assistant_message:String?
 }
 func relay() {
     let args = CommandLine.arguments
@@ -13,8 +14,8 @@ func relay() {
           !event.session_id.isEmpty else { return }
     let id = SHA256.hash(data: Data(event.session_id.utf8)).prefix(8).map { String(format:"%02x",$0) }.joined()
     let channel = args.contains("--test") ? "local.desktop.m01.sessions.test" : "local.desktop.m01.sessions"
+    let labels=args[2]=="done" && event.agent_id==nil ? Topic.labels(event.last_assistant_message ?? ""):[]
     DistributedNotificationCenter.default().postNotificationName(Notification.Name(channel),object:args[1],
-        userInfo:["session":id,"event":args[2],"child":event.agent_id != nil,"parent":Int(getppid())], deliverImmediately:true)
+        userInfo:["topics":labels,"session":id,"event":args[2],"child":event.agent_id != nil,"parent":Int(getppid())], deliverImmediately:true)
 }
-relay()
-print("{}")
+@main struct Relay {static func main(){relay();print("{}")}}

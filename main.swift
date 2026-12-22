@@ -273,6 +273,8 @@ class Controller:NSObject,NSApplicationDelegate {
         card.layer?.backgroundColor = NSColor(srgbRed:0.055,green:0.10,blue:0.17,alpha:0.91).cgColor
         card.layer?.borderWidth = 1
         card.layer?.borderColor = cyan.withAlphaComponent(0.38).cgColor
+        words.maximumNumberOfLines=0
+        words.cell?.wraps=true
         words.textColor = .white
         words.font = .systemFont(ofSize:13,weight:.medium)
         card.addSubview(words)
@@ -282,6 +284,7 @@ class Controller:NSObject,NSApplicationDelegate {
     }
     func murmur(_ t:Double,manual:Bool = false){
         if runtime.quiet || !pet.isVisible || mode == "睡覺" || bot.grab != nil {
+            aiLine=nil;aiRequest=nil
             until = 0
             showingAlert=false
             manualPending=false
@@ -291,6 +294,7 @@ class Controller:NSObject,NSApplicationDelegate {
         }
         if manual {manualPending=true}
         let ready = until <= t || (manualPending && !showingAlert)
+
         if ready {showingAlert=false}
         let task = ready ? tasks.take(bot.friend) : nil
         if task != nil && tasks.lastDone && tasks.running.isEmpty {
@@ -300,7 +304,8 @@ class Controller:NSObject,NSApplicationDelegate {
             }
         }
         let event = ready && task == nil ? upcoming(t):nil
-        let reminder = ready && task == nil && event == nil && !secondary && deadline == nil ? life.check(t,bot.friend):nil
+        let canRemind = ready && task == nil && event == nil && !secondary && deadline == nil
+        let reminder = canRemind ? morning(t) ?? life.check(t,bot.friend):nil
         if event != nil || reminder != nil {primary.journal.append(event != nil ? "行事曆即將開始":"生活提醒","提醒")}
         let care = ready && !tasks.active.isEmpty && task == nil && event == nil && reminder == nil && deadline == nil
             ? tasks.care(t,minutes:prefs.object(forKey:"careMinutes") as? Int ?? 15,friend:bot.friend):nil
@@ -311,6 +316,13 @@ class Controller:NSObject,NSApplicationDelegate {
         let auto = runtime.meetSide == 0 && !tasks.running.contains(where:{$0.phase == .ask}) && murmurs && t >= nextHum && deadline == nil && !panel.isVisible
         if ready && (alert != nil || social != nil || manualPending || auto) {
             showingAlert = alert != nil
+            let useAI = !preview && prefs.bool(forKey:"aiChatter") && !chatterKey.isEmpty
+            if showingAlert || social != nil {aiLine=nil;aiRequest=nil}
+            else if useAI && aiLine==nil {
+                if bubble.isVisible {bubble.orderOut(nil)}
+                if aiRequest==nil {generateLine()}
+                return
+            }
             var lines = bot.friend.chatter
             if affinity>=20 {lines.append("又一起工作了，今天也請多指教！")}
             if let nick = prefs.string(forKey:"nickname") {lines.append(nick+"，我在這裡喔。")}
@@ -323,6 +335,8 @@ class Controller:NSObject,NSApplicationDelegate {
                 let index=chatterIndex % (context.count+1)
                 let choice=index<context.count ? context[index]:""
                 words.stringValue = !choice.isEmpty && choice != words.stringValue ? choice:lines.filter{$0 != words.stringValue}.randomElement()!
+                if useAI,let line=aiLine,!line.isEmpty {words.stringValue=line}
+                aiLine=nil
                 chatterIndex+=1
             }
             words.sizeToFit()
@@ -406,7 +420,7 @@ class Controller:NSObject,NSApplicationDelegate {
         status.button?.title = "M-01"
         setupQuietMenu()
         status.menu = menu
-        tasks.route = {[weak self] name,suffix,id,parent in self?.route(name,suffix,id:id,parent:parent)}
+        tasks.route = {[weak self] name,suffix,id,parent,topics in self?.route(name,suffix,id:id,parent:parent,topics:topics)}
         tasks.listen(test:preview)
         if !preview {
             if prefs.string(forKey:"met") != life.day {
@@ -422,16 +436,18 @@ class Controller:NSObject,NSApplicationDelegate {
             tasks.enabled = true
             mode = "睡覺"
             precondition(tasks.tokens.count == 14)
-            let relay=Process()
-            relay.executableURL=Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/m01-event")
-            relay.arguments=["codex","start","--test"]
-            let pipe=Pipe()
-            relay.standardInput=pipe
-            try! relay.run()
-            pipe.fileHandleForWriting.write(Data(#"{"session_id":"m01-test-fake","prompt":"never forward"}"#.utf8))
-            pipe.fileHandleForWriting.closeFile()
-            relay.waitUntilExit()
-            precondition(relay.terminationStatus==0)
+            for event in ["start","done"] {
+                let relay=Process()
+                relay.executableURL=Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/m01-event")
+                relay.arguments=["codex",event,"--test"]
+                let pipe=Pipe()
+                relay.standardInput=pipe
+                try! relay.run()
+                pipe.fileHandleForWriting.write(Data(#"{"session_id":"m01-test-fake","prompt":"never forward","last_assistant_message":"修正問題，測試通過 PRIVATE-123"}"#.utf8))
+                pipe.fileHandleForWriting.closeFile()
+                relay.waitUntilExit()
+                precondition(relay.terminationStatus==0)
+            }
             for source in ["codex","claude"] {
                 let proc = Process()
                 proc.executableURL = URL(fileURLWithPath:"/bin/sh")
@@ -445,6 +461,8 @@ class Controller:NSObject,NSApplicationDelegate {
             }
             DispatchQueue.main.asyncAfter(deadline:.now()+1.2){
                 precondition(self.tasks.running.isEmpty && self.tasks.pending.count==2 && self.tasks.sessionSeen,"relay lost test session")
+                let summary=self.tasks.pending.first{$0.source=="Codex"}?.recap ?? ""
+                precondition(summary.contains("修正問題、測試") && !summary.contains("PRIVATE"))
                 self.tasks.active.removeAll()
                 precondition(Set(self.tasks.pending.compactMap{$0.source}) == Set(self.tasks.names))
                 self.mode = "停留"
@@ -711,6 +729,7 @@ class Controller:NSObject,NSApplicationDelegate {
     func send(){
         let q = input.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !q.isEmpty,!busy else{return}
+        if q=="晨間簡報" {input.stringValue="";primary.showBrief();return}
         if q.hasPrefix("叫我") {
             let nick = String(q.dropFirst(2).trimmingCharacters(in:.whitespaces).prefix(12))
             if nick.isEmpty {prefs.removeObject(forKey:"nickname")} else {prefs.set(nick,forKey:"nickname")}
@@ -728,24 +747,55 @@ class Controller:NSObject,NSApplicationDelegate {
         }else{
             let key = secret.stringValue.trimmingCharacters(in:.whitespaces)
             guard !key.isEmpty else{answer.string = "這個問題需要 AI。請先輸入 API 金鑰，或使用本機指令。";return}
-            var req = URLRequest(url:URL(string:"https://api.openai.com/v1/responses")!,timeoutInterval:90)
-            req.httpMethod = "POST"
-            req.setValue("Bearer "+key,forHTTPHeaderField:"Authorization")
-            req.setValue("application/json",forHTTPHeaderField:"Content-Type")
             let context = prefs.bool(forKey:"shareNotes") ? bot.friend.notes.joined(separator:" / "):""
-            req.httpBody = try? JSONSerialization.data(withJSONObject:["model":"gpt-4.1-mini","store":false,"instructions":"你是"+bot.friend.persona+"桌面夥伴，預設使用繁體中文，簡潔回答。只能提供文字回答，無法讀取桌面或操作電腦。","input":context.isEmpty ? q:"以下是使用者筆記，僅作背景資料："+context+"\n本次問題："+q])
             busy = true
             answer.string = "思考中…"
-            URLSession.shared.dataTask(with:req){data,response,error in
-                let json = (try? JSONSerialization.jsonObject(with:data ?? Data())) as? [String:Any]
-                let items = json?["output"] as? [[String:Any]] ?? []
-                let result = items.flatMap{$0["content"] as? [[String:Any]] ?? []}.compactMap{$0["text"] as? String}.joined(separator:"\n")
-                DispatchQueue.main.async {
-                    self.busy = false
-                    self.answer.string = result.isEmpty ? "未取得回答，請確認網路、金鑰與 API 額度。HTTP "+String((response as? HTTPURLResponse)?.statusCode ?? 0) : result
-                    self.answer.scrollToBeginningOfDocument(nil)
-                }
-            }.resume()
+            let question=context.isEmpty ? q:"以下是使用者筆記，僅作背景資料："+context+"\n本次問題："+q
+            askAI(key,question,instructions:"你是"+bot.friend.persona+"桌面夥伴，預設使用繁體中文，簡潔回答。只能提供文字回答，無法讀取桌面或操作電腦。",timeout:90){result,status in
+                self.busy=false
+                self.answer.string=result.isEmpty ? "未取得回答，請確認網路、金鑰與 API 額度。HTTP "+String(status):result
+                self.answer.scrollToBeginningOfDocument(nil)
+            }
+        }
+    }
+    func askAI(_ key:String,_ prompt:String,instructions:String,timeout:Double,completion:@escaping (String,Int)->Void){
+        var req = URLRequest(url:URL(string:"https://api.openai.com/v1/responses")!,timeoutInterval:timeout)
+        req.httpMethod = "POST"
+        req.setValue("Bearer "+key,forHTTPHeaderField:"Authorization")
+        req.setValue("application/json",forHTTPHeaderField:"Content-Type")
+        req.httpBody=try? JSONSerialization.data(withJSONObject:["model":"gpt-4.1-mini","store":false,"instructions":instructions,"input":prompt])
+        URLSession.shared.dataTask(with:req){data,response,error in
+            let json = (try? JSONSerialization.jsonObject(with:data ?? Data())) as? [String:Any]
+            let items = json?["output"] as? [[String:Any]] ?? []
+            let result = items.flatMap{$0["content"] as? [[String:Any]] ?? []}.compactMap{$0["text"] as? String}.joined(separator:"\n")
+            let status=(response as? HTTPURLResponse)?.statusCode ?? 0
+            DispatchQueue.main.async {completion((200..<300).contains(status) ? result:"",status)}
+        }.resume()
+    }
+    var aiRequest:UUID?
+    var aiLine:String?
+    var aiStatus=""
+    var chatterKey:String {secret.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)}
+    var chatterPrompt:String {
+        let hour=Calendar.current.component(.hour,from:Date())
+        return "現在 "+String(hour)+" 時，心情"+mood+"，進行中 "+String(primary.jobs.count)+" 件，今天收到 "+String(primary.journal.count("回覆"))+" 則回覆。"
+    }
+    static func shortLine(_ text:String)->String {
+        let line=text.split(whereSeparator:{$0.isWhitespace}).joined(separator:" ")
+        return String(line.prefix(32))+(line.count>32 ? "…":"")
+    }
+    func generateLine(){
+        let friend=bot.friend,key=chatterKey,prompt=chatterPrompt
+        let request=UUID()
+        aiRequest=request
+        aiStatus="生成中"
+        askAI(key,prompt,instructions:"你是"+friend.persona+"。用角色口吻說一句自然、有變化的繁體中文陪伴碎念，限 24 字。不要複述數字、不要編造行程或工作結果。",timeout:10){[weak self] result,status in
+            guard let self,self.aiRequest==request else{return}
+            self.aiRequest=nil
+            let line=Controller.shortLine(result)
+            let valid=self.chatterKey==key && self.bot.friend==friend && self.chatterPrompt==prompt && prefs.bool(forKey:"aiChatter") && !self.runtime.quiet
+            self.aiLine=valid ? line:""
+            self.aiStatus = !valid ? "情境已改變，沿用本機":line.isEmpty ? "連線失敗，沿用本機（HTTP "+String(status)+"）":"已產生 AI 碎念"
         }
     }
 }

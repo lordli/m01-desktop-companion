@@ -98,15 +98,15 @@ final class Props {
 }
 extension Controller {
     var friendKey:String {secondary ? "friendClaude":"friend"}
-    func route(_ name:String,_ suffix:String,id:String?=nil,parent:Int32=0){
+    func route(_ name:String,_ suffix:String,id:String?=nil,parent:Int32=0,topics:[String]=[]){
         let c = (name == "Claude Code" ? partner : nil) ?? self
-        let job = c.tasks.receive(name,suffix,uptime(),id:id,host:hostApp(parent))
+        let job = c.tasks.receive(name,suffix,uptime(),id:id,host:hostApp(parent),topics:topics)
         c.play.engaged=uptime()
         if !c.showingAlert && (suffix==".ask" || suffix==".start") {c.until=0}
         if !preview {
             if suffix.isEmpty {life.record(name)}
             if let kind=[".start":"開始",".ask":"等待授權",".error":"錯誤",".interrupt":"中斷","":"回覆"][suffix] {
-                journal.append(job.label,kind)
+                journal.append(job.label+(job.recap.isEmpty ? "":"  "+job.recap),kind)
                 if ["中斷","錯誤","回覆"].contains(kind) {journal.add(kind)}
             }
             if c.runtime.quiet {c.tasks.pending.removeAll()}
