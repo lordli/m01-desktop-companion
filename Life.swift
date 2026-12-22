@@ -175,12 +175,12 @@ extension Controller {
             guard tasks.enabled else{return}
             for n in tasks.names {
                 let c = n == "Claude Code" ? partner ?? self:self
-                if c.tasks.active[n] != nil {continue}
+                if c.tasks.running.contains(where:{$0.source==n}) {continue}
                 c.pet.orderFrontRegardless()
                 if c.mode == "睡覺" {c.mode = "停留"}
-                c.tasks.active[n] = (.edit,uptime()+5)
+                c.tasks.active[n] = Job(id:n,source:n,phase:.edit,start:uptime(),expiry:uptime()+5)
                 DispatchQueue.main.asyncAfter(deadline:.now()+4){[weak c] in
-                    guard let c,let x = c.tasks.active[n],x.1 <= uptime()+2,x.0 == .edit else{return}
+                    guard let c,let x = c.tasks.active[n],x.expiry <= uptime()+2,x.phase == .edit else{return}
                     c.tasks.receive(n,"",uptime()); c.until = 0
                 }
             }

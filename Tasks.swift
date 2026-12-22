@@ -4,48 +4,141 @@ import Darwin
 enum Phase:String {
     case start = "處理中", edit = "編輯中", ask = "等你確認", error = "出錯", interrupt = "已中斷"
 }
+struct Job: Identifiable {
+    var id:String
+    var source:String
+    var phase:Phase
+    var start:Double
+    var expiry:Double
+    var host:String?
+    var warned = false
+    var label:String { source + (id == source ? "" : " · "+id.suffix(5).uppercased()) }
+    var running:Bool { phase != .interrupt && phase != .error }
+    func elapsed(_ t:Double)->String {
+        let n = max(0,Int(t-start))
+        return String(format:"%02d:%02d",n/60,n%60)
+    }
+}
+struct Entry:Identifiable,Codable {
+    var id = UUID()
+    var date = Date()
+    var title:String
+    var kind:String
+}
+final class Journal {
+    var rows:[Entry] = (prefs.data(forKey:"journal").flatMap {try? JSONDecoder().decode([Entry].self,from:$0)}) ?? []
+    func append(_ title:String, _ kind:String) {
+        rows.insert(Entry(title:title,kind:kind),at:0)
+        if rows.count>100 {rows.removeLast()}
+        prefs.set(try? JSONEncoder().encode(rows),forKey:"journal")
+    }
+    func clear(){rows=[];prefs.removeObject(forKey:"journal")}
+    func count(_ kind:String)->Int {
+        let k="daily."+kind
+        return prefs.string(forKey:k+".date") == dateKey ? prefs.integer(forKey:k):0
+    }
+    var dateKey:String {String(Int(Calendar.current.startOfDay(for:Date()).timeIntervalSince1970))}
+    func add(_ kind:String) {
+        let n = count(kind)+1, k="daily."+kind
+        prefs.set(n,forKey:k);prefs.set(dateKey,forKey:k+".date")
+    }
+}
 final class Tasks {
     let names = ["Codex","Claude Code"]
     var pending = [String]()
     var tokens = [Int32]()
-    var enabled = !UserDefaults.standard.bool(forKey:"tasksMuted")
-    var active = [String:(Phase,Double)]()
-    var route:((String,String)->Void)?
+    var enabled = !prefs.bool(forKey:"tasksMuted")
+    var active = [String:Job]()
+    var route:((String,String,String?,Int32)->Void)?
     var lastDone = false
+    var sessionSeen = false
+    var lastJob:Job?
+    private var observer:NSObjectProtocol?
+    private var legacy = [String:[UUID]]()
+    private var richer = [String:[Double]]()
+    // Match a pair of legacy and session-aware messages in either arrival order.
+    func ingest(_ source:String,_ suffix:String,id:String?=nil,parent:Int32=0,child:Bool=false){
+        guard enabled else{return}
+        let key=source+suffix
+        richer[key] = richer[key,default:[]].filter{$0>uptime()}
+        if let id {
+            sessionSeen = true
+            if legacy[key,default:[]].isEmpty { richer[key,default:[]].append(uptime()+2) }
+            else {legacy[key]?.removeFirst()}
+            if !child {route?(source,suffix,id,parent)}
+        } else if !richer[key,default:[]].isEmpty { richer[key]?.removeFirst() }
+        else {
+            let id=UUID()
+            legacy[key,default:[]].append(id)
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.45){[weak self] in
+                guard let self,let i=self.legacy[key]?.firstIndex(of:id) else{return}
+                self.legacy[key]?.remove(at:i)
+                if self.enabled {self.route?(source,suffix,nil,0)}
+            }
+        }
+    }
     func listen(test:Bool){
+        let channel=test ? "local.desktop.m01.sessions.test":"local.desktop.m01.sessions"
+        observer=DistributedNotificationCenter.default().addObserver(forName:Notification.Name(channel),object:nil,queue:.main){[weak self] msg in
+            guard let self,let s=msg.object as? String,["claude","codex"].contains(s),
+                let data=msg.userInfo,let id=data["session"] as? String,id.count==16,id.allSatisfy({$0.isHexDigit}),
+                let e=data["event"] as? String,["done","start","edit","ask","resume","error","interrupt"].contains(e) else{return}
+            self.ingest(s=="codex" ? "Codex":"Claude Code",e=="done" ? "":"."+e,id:id,parent:(data["parent"] as? NSNumber)?.int32Value ?? 0,child:data["child"] as? Bool ?? false)
+        }
         for (i,source) in ["codex","claude"].enumerated(){
             for suffix in ["",".start",".ask",".resume",".interrupt",".error",".edit"] {
                 var token:Int32 = 0
                 let key = "local.desktop.m01."+(test ? "test." : "")+source+suffix
                 let result = notify_register_dispatch(key,&token,.main){[weak self] _ in
-                    guard let self,self.enabled else{return}
-                    self.route?(self.names[i],suffix)
+                    guard let self else{return}
+                    self.ingest(self.names[i],suffix)
                 }
                 if result == 0 {tokens.append(token)}
             }
         }
     }
-    func receive(_ source:String,_ suffix:String,_ time:Double) {
-        let prev = active[source]?.0
+    var running:[Job] {active.values.filter{$0.running}.sorted{$0.start<$1.start}}
+    @discardableResult func receive(_ source:String,_ suffix:String,_ time:Double,id:String?=nil,host:String?=nil)->Job {
+        var key = id.map{source+"-"+$0} ?? source
+        // During gradual migration, bridge an anonymous legacy turn only if unambiguous.
+        let same = running.filter{$0.source==source}
+        if same.count==1 && suffix != ".start" {
+            if id==nil {key=same[0].id}
+            else if same[0].id==source && active[key]==nil {
+                var migrated=active.removeValue(forKey:source)!
+                migrated.id=key
+                active[key]=migrated
+            }
+        }
+        var job = active[key] ?? Job(id:key,source:source,phase:.start,start:time,expiry:time+3600,host:host)
+        job.expiry=time+3600
+        if let host {job.host=host}
         switch suffix {
-        case ".start": active[source] = (.start,time+3600)
-        case ".edit": active[source] = (.edit,time+3600)
+        case ".start": job.phase = .start; job.start=time;job.warned=false
+        case ".edit": job.phase = .edit
         case ".resume":
-            if let prev { active[source] = (prev == .ask ? .start : prev,time+3600) }
-        case ".ask": active[source] = (.ask,time+900)
+            guard active[key] != nil else{return job}
+            job.phase = .start
+        case ".ask": job.phase = .ask
         case ".error",".interrupt":
             let failed = suffix == ".error"
-            active[source] = (failed ? .error : .interrupt,time+8)
+            job.phase = failed ? .error : .interrupt
+            job.expiry=time+8
             pending.append(source+(failed ? " 發生錯誤，請查看。" : " 已中斷。"))
         default:
-            active[source] = nil
+            active[key]=nil
             pending.append(source)
+            lastJob=job
+            return job
         }
+        active[key]=job
+        lastJob=job
+        return job
     }
     func phase(_ t:Double)->(String,Phase)? {
-        active = active.filter{$0.value.1>t}
+        active = active.filter{$0.value.expiry>t}
         for p in [Phase.ask,.error,.interrupt,.edit,.start] {
-            if let n = names.first(where:{active[$0]?.0 == p}) {return (n,p)}
+            if let j=active.values.first(where:{$0.phase==p}) {return (j.source,p)}
         }
         return nil
     }
@@ -59,7 +152,7 @@ final class Tasks {
         let voice = [" 回覆好了，請查收！"," 回好了喵，換你啦。"," 有回覆囉，慢慢看。"," 回覆到站，輪到你了！"][f.rawValue]
         return first + (count == 1 ? voice : " 有 "+String(count)+" 則新回覆！")
     }
-    deinit { for token in tokens {notify_cancel(token)} }
+    deinit { if let observer {DistributedNotificationCenter.default().removeObserver(observer)}; for token in tokens {notify_cancel(token)} }
 }
 extension Controller {
     func setupFriends(){

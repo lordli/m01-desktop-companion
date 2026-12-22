@@ -122,11 +122,13 @@ class Bot: SCNView {
     }
     override func mouseUp(with event:NSEvent){
         grab = nil
-        if !moved {owner?.show()} else {owner?.drop()}
+        if !moved {owner?.click(event.clickCount)} else {owner?.drop()}
     }
     override func rightMouseDown(with event:NSEvent){owner?.popup(event)}
 }
 class Controller:NSObject,NSApplicationDelegate {
+    weak var leader:Controller?
+    let runtime = Runtime(), journal = Journal()
     let friends = NSMenu()
     let tasks = Tasks()
     var cheer = 0.0
@@ -268,7 +270,7 @@ class Controller:NSObject,NSApplicationDelegate {
         menu.item(withTitle:"碎念音效")?.state = audible ? .on : .off
     }
     func murmur(_ t:Double,manual:Bool = false){
-        if !pet.isVisible || mode == "睡覺" || bot.grab != nil {
+        if runtime.quiet || !pet.isVisible || mode == "睡覺" || bot.grab != nil {
             until = 0
             nextHum = max(nextHum,t+15)
             if bubble.isVisible {bubble.orderOut(nil); hum?.stop()}
@@ -276,24 +278,35 @@ class Controller:NSObject,NSApplicationDelegate {
         }
         let ready = !manual && until <= t
         let task = ready ? tasks.take(bot.friend) : nil
-        if task != nil && tasks.lastDone {cheer = t+0.8}
-        let alert = task ?? (ready ? upcoming(t) : nil) ?? (ready && !secondary && deadline == nil ? life.check(t,bot.friend):nil)
-        if alert != nil || manual || (murmurs && t >= nextHum && deadline == nil && !panel.isVisible) {
+        if task != nil && tasks.lastDone && tasks.running.isEmpty {
+            cheer = t+0.8
+            if let other=primary.partner,primary.jobs.isEmpty,other.mode != "睡覺",primary.mode != "睡覺" {
+                primary.cheer=cheer;other.cheer=cheer
+            }
+        }
+        let event = ready && task == nil ? upcoming(t):nil
+        let reminder = ready && task == nil && event == nil && !secondary && deadline == nil ? life.check(t,bot.friend):nil
+        if event != nil || reminder != nil {primary.journal.append(event != nil ? "行事曆即將開始":"生活提醒","提醒")}
+        let social = ready && tasks.running.isEmpty ? runtime.socialLine:nil
+        if social != nil {runtime.socialLine=nil}
+        let alert = task ?? event ?? reminder ?? social
+        if alert != nil || manual || (tasks.running.isEmpty && runtime.meetSide == 0 && murmurs && t >= nextHum && deadline == nil && !panel.isVisible) {
             var lines = bot.friend.chatter
+            if affinity>=20 {lines.append("又一起工作了，今天也請多指教！")}
             if let nick = prefs.string(forKey:"nickname") {lines.append(nick+"，我在這裡喔。")}
             if let days = prefs.object(forKey:"together") as? Int,days>1 {lines.append("今天是一起工作的第 "+String(days)+" 天。")}
             words.stringValue = alert ?? lines.filter{$0 != words.stringValue}.randomElement()!
             words.sizeToFit()
             words.setFrameOrigin(NSPoint(x:15,y:9))
             bubble.setContentSize(NSSize(width:words.frame.width+30,height:words.frame.height+18))
-            until = t + (alert == nil ? 3.6 : 8)
-            nextHum = t + Double.random(in:180...420)
+            until = t + (alert == nil || social != nil ? 3.6 : 8)
+            nextHum = t + runtime.interval * Double.random(in:0.82...1.22)
             if audible {
                 lastVoice = [0,1,2].filter{$0 != lastVoice}.randomElement()!
                 hum?.stop()
                 if let url = Bundle.main.url(forResource:"hum"+String(lastVoice),withExtension:"wav"){
                     hum = NSSound(contentsOf:url,byReference:false)
-                    hum?.volume = 0.29
+                    hum?.volume = Float(prefs.object(forKey:"voiceLevel") as? Double ?? 0.29)
                     hum?.play()
                 }
             }
@@ -305,7 +318,7 @@ class Controller:NSObject,NSApplicationDelegate {
         let a = area, f = pet.frame, size = bubble.frame.size
         let y = f.midY+f.height*0.39
         bubble.setFrameOrigin(NSPoint(x:max(a.minX,min(f.midX-size.width/2,a.maxX-size.width)),y:y+size.height <= a.maxY ? y : f.minY-size.height))
-        bubble.alphaValue = min(1,(until-t)/0.4,(t-until+3.6)/0.16)
+        bubble.alphaValue = min(1,(until-t)/0.4)
         if !bubble.isVisible { bubble.orderFrontRegardless() }
     }
     var area:NSRect { (pet.screen ?? NSScreen.main!).visibleFrame }
@@ -324,6 +337,9 @@ class Controller:NSObject,NSApplicationDelegate {
         pet.orderFrontRegardless()
         setupBadge()
         motion.chase = prefs.bool(forKey:"chase")
+        menu.addItem(withTitle:"控制中心",action:#selector(openDashboard),keyEquivalent:"").target=self
+        menu.addItem(withTitle:"摸摸頭",action:#selector(pat),keyEquivalent:"").target=self
+        if !secondary {menu.addItem(withTitle:"一起玩",action:#selector(meetNow),keyEquivalent:"").target=self}
         setupFriends()
 
         for title in ["開啟助理","漫遊","爬上視窗","探頭","跟隨","停留","睡覺","召回","調整大小","碎念一下","偶爾碎念","碎念音效",calendarTitle,chooseTitle,"隱藏／顯示","結束 M-01"]{
@@ -339,7 +355,7 @@ class Controller:NSObject,NSApplicationDelegate {
         startPet()
         status.button?.title = "M-01"
         status.menu = menu
-        tasks.route = {[weak self] name,suffix in self?.route(name,suffix)}
+        tasks.route = {[weak self] name,suffix,id,parent in self?.route(name,suffix,id:id,parent:parent)}
         tasks.listen(test:preview)
         if !preview {
             if prefs.string(forKey:"met") != life.day {
@@ -364,7 +380,19 @@ class Controller:NSObject,NSApplicationDelegate {
                 proc.waitUntilExit()
                 precondition(response.fileHandleForReading.readDataToEndOfFile() == Data("{}".utf8))
             }
-            DispatchQueue.main.asyncAfter(deadline:.now()+1){
+            let relay=Process()
+            relay.executableURL=Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/m01-event")
+            relay.arguments=["codex","start","--test"]
+            let pipe=Pipe()
+            relay.standardInput=pipe
+            try! relay.run()
+            pipe.fileHandleForWriting.write(Data(#"{"session_id":"m01-test-fake","prompt":"never forward"}"#.utf8))
+            pipe.fileHandleForWriting.closeFile()
+            relay.waitUntilExit()
+            precondition(relay.terminationStatus==0)
+            DispatchQueue.main.asyncAfter(deadline:.now()+1.2){
+                precondition(self.tasks.running.isEmpty && self.tasks.pending.count==2 && self.tasks.sessionSeen,"relay lost test session")
+                self.tasks.active.removeAll()
                 precondition(Set(self.tasks.pending) == Set(self.tasks.names))
                 self.mode = "停留"
                 self.audible = false
@@ -399,7 +427,7 @@ class Controller:NSObject,NSApplicationDelegate {
                 self.murmurs = true
                 self.audible = true
                 self.murmur(now)
-                precondition(self.bubble.isVisible && self.hum != nil && self.nextHum >= now+180)
+                precondition(self.bubble.isVisible && self.hum != nil && self.nextHum >= now+140)
                 self.mode = "睡覺"
                 self.murmur(now+1)
                 precondition(!self.bubble.isVisible)
@@ -422,7 +450,7 @@ class Controller:NSObject,NSApplicationDelegate {
                 self.route("Codex",".start")
                 self.route("Claude Code",".edit")
                 self.work(uptime());cat.work(uptime())
-                precondition(self.tasks.active["Codex"]?.0 == .start && cat.tasks.active["Claude Code"]?.0 == .edit)
+                precondition(self.tasks.active["Codex"]?.phase == .start && cat.tasks.active["Claude Code"]?.phase == .edit)
                 for (i,c) in [self,cat].enumerated(){
                     c.bot.head.position.y = i==0 ? 0.93:0.51
                     c.bot.base.eulerAngles.y = -0.1
@@ -456,13 +484,15 @@ class Controller:NSObject,NSApplicationDelegate {
                     let path = FileManager.default.currentDirectoryPath+"/"+f.name+".png"
                     try! NSBitmapImageRep(data:img.tiffRepresentation!)!.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:path))
                 }
+                self.testCompanion()
                 NSApp.terminate(nil)
             }
         }
         if CommandLine.arguments.contains("--choose-calendar"){
             DispatchQueue.main.async { self.chooseCalendar() }
         }
-        Timer.scheduledTimer(withTimeInterval:1/30,repeats:true){_ in self.tick();self.partner?.tick()}
+        if CommandLine.arguments.contains("--dashboard") && !preview {openDashboard()}
+        pump()
     }
     func popup(_ e:NSEvent){NSMenu.popUpContextMenu(menu,with:e,for:bot)}
     func place(_ p:CGPoint){
@@ -474,14 +504,15 @@ class Controller:NSObject,NSApplicationDelegate {
         let t = ProcessInfo.processInfo.systemUptime
         if let d = deadline, d <= Date(){
             deadline = nil
-            NSSound.beep()
+            if !runtime.quiet {NSSound.beep()}
             answer.string = "時間到了！起來走走，讓眼睛休息一下。"
-            show()
+            if !runtime.quiet {show()}
         }
         let remain = Int(ceil(deadline?.timeIntervalSinceNow ?? 0))
-        state.stringValue = bot.friend.name+"    /    "+mode+(remain>0 ? "     ◷  "+String(format:"%02d:%02d",remain/60,remain%60) : "")
+        if panel.isVisible {state.stringValue = bot.friend.name+"    /    "+mode+(remain>0 ? "     ◷  "+String(format:"%02d:%02d",remain/60,remain%60) : "")
+        }
         murmur(t)
-        if !pet.isVisible {badge.orderOut(nil);return}
+        if !pet.isVisible {if badge.isVisible {badge.orderOut(nil)};return}
         physics(t,NSEvent.mouseLocation)
         let p = NSEvent.mouseLocation, f = pet.frame, a = area
         let dx = p.x-f.midX, dy = p.y-f.midY
@@ -501,24 +532,27 @@ class Controller:NSObject,NSApplicationDelegate {
         if (mode == "漫遊" || mode == "跟隨") && (hypot(dx,dy)>f.width*0.46 || (motion.chase && t<motion.dodge)) {
             let x = target.x-f.midX,y = target.y-f.midY,d = hypot(x,y)
             if d > (mode == "跟隨" ? f.width*0.63 : 5) {
-                let speed = min(mode == "跟隨" ? 9.0 : 4.0,d/12)
+                let speed = min(d,min(mode == "跟隨" ? 9.0 : 4.0,d/12)*30*runtime.lastFrameTime)
                 vx = x/d*speed
                 vy = y/d*speed
                 place(CGPoint(x:f.midX+vx,y:f.midY+vy))
             }
         }
         let sleep = mode == "睡覺", moving = hypot(vx,vy)>0.1 || !motion.path.isEmpty
+        runtime.motion = moving
         yaw += ((moving ? vx/10 : -0.20)-yaw)*0.13
         bot.base.eulerAngles.y = yaw
         bot.head.eulerAngles = V(sleep ? 0.35 : -0.14-atan(dy/350)*0.23,sleep ? 0 : atan(dx/400)*0.32,sin(t*1.5)*0.07+(bot.moved && bot.grab != nil ? 0.22 : 0))
         bot.head.position.y = (sleep ? 0.71 : 0.93)+sin(t*2.7)*0.035
         bot.base.position.y = moving ? sin(t*14)*0.045 : 0
         bot.animateFriend(t,moving,sleep)
-        if cheer > t && !sleep {bot.base.position.y += 0.21*abs(sin((cheer-t)*7.854))}
+        if cheer > t && !sleep && tasks.running.isEmpty {bot.base.position.y += 0.21*abs(sin((cheer-t)*7.854))}
         if bot.grab != nil && bot.moved {
             bot.base.eulerAngles.z = 0.13*sin(t*16)
             for (i,foot) in bot.paws.enumerated(){foot.position.y += 0.13*sin(t*21+Double(i)*3)}
         }else if bot.friend != .penguin {bot.base.eulerAngles.z = 0}
+        if runtime.meetSide != 0 && !moving {bot.head.eulerAngles.y = -runtime.meetSide*0.61}
+        if runtime.delighted>t && !sleep {bot.head.eulerAngles.z += 0.15*sin(t*7)}
         work(t)
         for eye in bot.eyes {eye.scale.y = sleep || t.truncatingRemainder(dividingBy:4.2)<0.14 ? 0.13 : 1}
         for wheel in bot.wheels {wheel.eulerAngles.x += hypot(vx,vy)*0.065}
@@ -547,10 +581,13 @@ class Controller:NSObject,NSApplicationDelegate {
         case "碎念一下":murmur(ProcessInfo.processInfo.systemUptime,manual:true)
         case "開啟助理":show()
         case "結束 M-01":NSApp.terminate(nil)
-        case "隱藏／顯示":if pet.isVisible {pet.orderOut(nil);partner?.pet.orderOut(nil)} else {pet.orderFrontRegardless();partner?.pet.orderFrontRegardless()}
+        case "隱藏／顯示":
+            let hide=pet.isVisible
+            for c in pets {c.runtime.manuallyHidden=hide;if hide {c.pet.orderOut(nil)} else {c.pet.orderFrontRegardless()}}
         case "召回":
             mode = "停留"
             pet.orderFrontRegardless()
+            runtime.manuallyHidden=false
             place(NSEvent.mouseLocation)
         case "調整大小":
             let n:CGFloat = pet.frame.width == 180 ? 250 : pet.frame.width == 250 ? 125 : 180

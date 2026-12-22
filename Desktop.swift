@@ -98,28 +98,39 @@ final class Props {
 }
 extension Controller {
     var friendKey:String {secondary ? "friendClaude":"friend"}
-    func route(_ name:String,_ suffix:String){
+    func route(_ name:String,_ suffix:String,id:String?=nil,parent:Int32=0){
         let c = (name == "Claude Code" ? partner : nil) ?? self
-        c.tasks.receive(name,suffix,uptime())
-        if suffix.isEmpty && !preview && name != "測試任務" {life.record(name)}
-        if suffix == ".ask" {c.until = 0}
+        let job = c.tasks.receive(name,suffix,uptime(),id:id,host:hostApp(parent))
+        if suffix==".ask" || suffix==".start" {c.until=0}
+        if !preview {
+            if suffix.isEmpty {life.record(name)}
+            if let kind=[".start":"開始",".ask":"等待授權",".error":"錯誤",".interrupt":"中斷","":"回覆"][suffix] {
+                journal.append(job.label,kind)
+                if ["中斷","錯誤","回覆"].contains(kind) {journal.add(kind)}
+            }
+            if c.runtime.quiet {c.tasks.pending.removeAll()}
+        }
     }
     func pair(_ on:Bool){
         if on,partner == nil {
             let c = Controller()
-            c.secondary = true
+            c.secondary = true; c.leader = self
             c.tasks.enabled = tasks.enabled
             c.calendarOn = false
             partner = c
             c.startPet()
             if c.bot.friend == bot.friend {c.changeFriend(bot.friend == .cat ? .robot:.cat)}
             c.place(CGPoint(x:area.minX+155,y:area.minY+100))
-            c.tasks.active["Claude Code"] = tasks.active.removeValue(forKey:"Claude Code")
+            c.tasks.active = tasks.active.filter{$0.value.source=="Claude Code"}
+            tasks.active = tasks.active.filter{$0.value.source != "Claude Code"}
+            if tasks.lastJob?.source=="Claude Code" {c.tasks.lastJob=tasks.lastJob;tasks.lastJob=nil}
+            c.nextHum = uptime()+70
+            if !pet.isVisible {c.pet.orderOut(nil);c.runtime.manuallyHidden=runtime.manuallyHidden}
             c.tasks.pending = tasks.pending.filter{$0.hasPrefix("Claude Code")}
             tasks.pending.removeAll{$0.hasPrefix("Claude Code")}
             menu.item(withTitle:"Claude 夥伴")?.submenu = c.menu
         } else if !on,let c = partner {
-            tasks.active["Claude Code"] = c.tasks.active["Claude Code"]
+            endMeeting(uptime());tasks.active.merge(c.tasks.active){a,_ in a}
             tasks.pending += c.tasks.pending
             c.badge.orderOut(nil);c.pet.orderOut(nil);c.panel.orderOut(nil);c.bubble.orderOut(nil)
             menu.item(withTitle:"Claude 夥伴")?.submenu = nil
@@ -163,7 +174,8 @@ extension Controller {
     }
     func work(_ t:Double){
         let current = tasks.phase(t)
-        let line = current.map{$0.0+" · "+$0.1.rawValue} ?? ""
+        let count=tasks.running.count
+        let line = current.map{$0.0+" · "+$0.1.rawValue+(count>1 ? " × "+String(count):"")} ?? ""
         if line != workLabel.stringValue {
             workLabel.stringValue = line
             workLabel.sizeToFit()
@@ -171,7 +183,7 @@ extension Controller {
             badge.setContentSize(NSSize(width:workLabel.frame.width+18,height:workLabel.frame.height+8))
         }
         let f = pet.frame
-        let visible = pet.isVisible && mode != "睡覺" && bot.grab == nil
+        let visible = !runtime.quiet && pet.isVisible && mode != "睡覺" && bot.grab == nil
         if current != nil && visible && !bubble.isVisible {
             let a = area, w = badge.frame.width
             badge.setFrameOrigin(CGPoint(x:min(a.maxX-w,max(a.minX,f.midX-w/2)),y:f.maxY+30<a.maxY ? f.maxY:f.minY-29))

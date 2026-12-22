@@ -1,4 +1,44 @@
-# M-01 桌面夥伴
+# M-01 桌面夥伴 2.0
+
+住在 Mac 桌面上的四個 3D 角色，會在 Codex 或 Claude Code 工作、等待授權和回覆時改變動作。
+
+[40 秒介紹影片](M-01-Companion.mp4) · [夥伴設定預覽](Docs/Friends.png) · [影片製作說明](Film/README.md)
+
+![控制中心顯示測試用的兩個工作階段](Docs/Overview.png)
+
+## 安裝與執行
+
+在 Apple Silicon Mac 上使用 macOS 14 以上版本、Apple 命令列開發工具及 Python 3。在專案目錄建置，檢查掛鉤程式後再執行安裝。想單純使用桌面寵物，可以略過兩個 Python 安裝步驟。
+
+```bash
+bash build.sh
+python3 hooks.py install
+python3 install-sessions.py install
+open M-01.app --args --dashboard
+```
+
+- 到 Codex CLI 的 `/hooks` 個別檢視並信任 M-01 的項目。原有的六條指令包含 `local.desktop.m01.codex`，2.0 新增的六條包含 `m01-event` 和 `codex`。只需核准確認過的項目。使用 Claude Code 時另開新工作階段，檢查 `/hooks`。Claude Code 的中斷事件需要 2.1.335 以上。
+- 只移除多任務整合時，執行 `python3 install-sessions.py remove`。移除全部整合時，再執行 `python3 hooks.py remove`。前者移除指令後仍保留本機輔助執行檔，位置為 `~/Library/Application Support/M-01/m01-event`，它不是常駐服務。
+- 程式碼版本可由 `m01-v1` 或 `m01-v2.0` 標籤取得。Git 追蹤原始碼和影片素材，不含產生的 .app、私人偏好設定、金鑰或測試紀錄。
+
+## 控制中心
+
+從選單列的 M-01 或寵物右鍵選單開啟「控制中心」。上圖為測試資料。
+
+| 頁面 | 操作 |
+|---|---|
+| 總覽 | 看執行數及今天已回覆、中斷、錯誤次數。回覆不等於工作成果已驗收。 |
+| 夥伴 | 切換單雙模式與角色、摸摸頭、測試動畫或邀請一起玩。雙寵物漫遊時會走近、互相轉頭、跳躍和輪流聊天。忙碌、計時、睡覺和勿擾時暫停自動互動。親密度依角色儲存，上限 100，互動計分有 5 秒冷卻時間。 |
+| 工作 | 看工作階段短代號、狀態及時間，點「切換」或雙擊寵物啟用來源 App。可分別指定 Terminal、桌面 App 或已安裝的支援工具。只定位到 App，不能指定分頁或對話。 |
+| 通知 | 本機保留最近 100 筆狀態、時間和短代號。可以清除清單，今日計數獨立保留。 |
+| 設定 | 調整音量、碎念頻率、通知、簡報勿擾、省電、全螢幕隱藏和登入時啟動。登入功能預設關閉，啟用時依 macOS 要求核准。若移動 App 或更換簽章，請重新確認系統登入項目。 |
+
+- 每個來源的每個 session 分開計時，同一對話不拆分子代理。若未收到結束訊號，經過 30 分鐘會提醒，最後一次事件後 1 小時清除狀態。切換單雙模式時會重新分配工作。舊掛鉤缺少工作識別，因此同一來源僅有一筆狀態。
+- 輔助程式從標準輸入取得工作階段 ID 並縮短雜湊，透過本機通知傳送代號、事件、來源、子代理標記和程序編號，不把提問、工具輸入、資料夾路徑或回覆傳給寵物。系統本機通知只能用於提示，不是安全或稽核紀錄。
+- 更新頻率以活動 30、待機 10、睡覺 2 FPS 為目標，省電或電池供電時活動 20、待機 6 FPS。隱藏後只保留低頻狀態檢查。全螢幕偵測使用前景視窗範圍近似判斷，不擷取畫面。簡報勿擾保留通知紀錄，暫停氣泡與音效。
+
+## 基本操作
+
 
 在 Apple Silicon Mac 上雙擊 M-01.app。選單列的 M-01 可召回、隱藏或結束程式。若找不到機器人，先把游標移到目標位置，再透過助理按「召回」或使用選單列。召回會移至游標附近。
 
@@ -13,11 +53,11 @@
 
 在專案目錄執行 `bash build.sh`。使用 Swift、AppKit 和 SceneKit。建置腳本以暫時的檔案對應處理這台 Mac 的 SwiftBridging 模組重複問題。App 僅作本機 ad hoc 簽署。
 
-執行 `./M-01.app/Contents/MacOS/M-01 --preview` 可測試本機指令並輸出 M-01.png 後退出。
+執行 `bash test.sh` 可驗證掛鉤分流、計時、角色記憶、互動、物理與控制中心渲染。測試會開啟視窗，圖片輸出到 .build/test。
 
 ## 偶爾碎念
 
-預設啟動約 15 秒後首次碎念，之後隨機間隔 3 到 7 分鐘。睡覺、隱藏或拖曳時保持安靜，計時中或助理面板開啟時暫停自動碎念。右鍵可選「碎念一下」試聽，關閉「碎念音效」只留氣泡，關閉「偶爾碎念」則停用自動碎念。兩個開關會記住設定。音效由建置時的 Python 3 腳本 voice.py 合成，不需要網路。
+預設啟動約 15 秒後首次碎念，之後預設約每 3 分鐘一次，可調整。睡覺、隱藏或拖曳時保持安靜，計時中或助理面板開啟時暫停自動碎念。右鍵可選「碎念一下」試聽，關閉「碎念音效」只留氣泡，關閉「偶爾碎念」則停用自動碎念。兩個開關會記住設定。音效由建置時的 Python 3 腳本 voice.py 合成，不需要網路。
 
 ## 行事曆提醒（預設關閉）
 
@@ -31,9 +71,9 @@
 
 ## 任務完成通知
 
-使用者層級的 Codex 與 Claude Code Stop 掛鉤會在一輪回覆結束時發出本機訊號。它不檢查結果是否成功，也不讀取 Claude Duet、一般聊天或遠端雲端任務。程式只接收來源，不保存任務內容。App 必須在執行中，隱藏或睡眠期間的訊號等恢復後再顯示。通知共用「碎念音效」，可以獨立關閉「任務完成通知」。右鍵「測試任務通知」只測桌面顯示。
+使用者層級的 Codex 與 Claude Code Stop 掛鉤會在一輪回覆結束時發出本機訊號。它不檢查結果是否成功，也不讀取 Claude Duet、一般聊天或遠端雲端任務。程式不保存任務內容。App 必須在執行中，隱藏或睡眠期間的訊號等恢復後再顯示。通知共用「碎念音效」，可以獨立關閉「任務完成通知」。右鍵「測試任務通知」只測桌面顯示。
 
-- 已安裝於 ~/.codex/hooks.json 和 ~/.claude/settings.json。若換機，可在專案目錄執行 `python3 hooks.py install`。用 `python3 hooks.py remove` 只移除本專案加入的通知。
+- 已安裝於 ~/.codex/hooks.json 和 ~/.claude/settings.json。若換機，可在專案目錄執行 `python3 hooks.py install`。卸載步驟請見上方安裝說明。
 - 在終端機執行 `codex`，輸入 `/hooks`，檢視並信任 Stop 中含 `local.desktop.m01.codex` 的項目。啟動新的本機工作階段，必要時重開 Codex。Claude Code 開新工作階段後可用 `/hooks` 檢查 Stop 的 `local.desktop.m01.claude`。
 - 兩個工具各請它回覆一次簡短文字就能驗證。預覽測試會在隔離的測試頻道傳送相同格式的訊號，檢查回傳 JSON、氣泡順序並生成四個 PNG。
 
@@ -42,8 +82,8 @@
 預設右側由 M-01 顯示 Codex，左側由橘子顯示 Claude Code。已選過其他角色時保留主角。右鍵點各自的角色可切換造型或控制，選單列 M-01 → Claude 夥伴也能控制第二隻。關閉「雙寵物模式」會把事件合併給主角，第二隻的暫時計時與金鑰會結束。兩隻不共用文字助理金鑰。選單列的「測試工作動畫」使用模擬事件，不計入摘要。
 
 * 在 Codex CLI 的 /hooks 檢查 ~/.codex/hooks.json 內含 local.desktop.m01.codex 的新增項目並逐一信任。Claude Code 開新工作階段後用 /hooks 核對。新增五個共用事件，另有 Claude Code 的 StopFailure。原本的 Stop 不變。
-* UserPromptSubmit 戴帽打字，符合編輯工具名稱的 PreToolUse 顯示編輯中，PermissionRequest 亮起驚嘆號，PostToolUse 恢復工作。Stop 收到回覆後跳躍撒花，Interrupt 顯示中斷，Claude Code StopFailure 顯示錯誤。只呈現來源傳來的事件，無法判定實際思考內容、成果或授權決定。沒有結束事件時，工作狀態最長保留一小時，等待授權最長 15 分鐘。
-* 每個來源顯示最近狀態，多個同來源會話會合併。App 關閉時不補收。舊工作階段可能要重開。若目前的 Codex 版本不支援某事件，可以停用對應掛鉤。詳見 [Codex](https://learn.chatgpt.com/docs/hooks) 與 [Claude Code](https://code.claude.com/docs/en/hooks)。
+* UserPromptSubmit 戴帽打字，符合編輯工具名稱的 PreToolUse 顯示編輯中，PermissionRequest 亮起驚嘆號，PostToolUse 恢復工作。Stop 收到回覆後跳躍撒花，Interrupt 顯示中斷，Claude Code StopFailure 顯示錯誤。只呈現來源傳來的事件，無法判定實際思考內容、成果或授權決定。沒有結束事件時，工作狀態最長保留一小時。
+* 只有舊掛鉤時，多個同來源會話會合併。App 關閉時不補收。舊工作階段可能要重開。若目前的 Codex 版本不支援某事件，可以停用對應掛鉤。詳見 [Codex](https://learn.chatgpt.com/docs/hooks) 與 [Claude Code](https://code.claude.com/docs/en/hooks)。
 
 ## 桌面互動
 
