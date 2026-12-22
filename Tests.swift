@@ -141,6 +141,14 @@ extension Controller {
         precondition(frameRate(t)<=10)
         pair(true)
         let b=partner!
+        for c in pets {
+            precondition(c.pet.frame.size == NSSize(width:125,height:125))
+            for width:CGFloat in [180,250,125] {
+                c.action(c.menu.item(withTitle:"調整大小")!)
+                precondition(c.pet.frame.size == NSSize(width:width,height:width) && c.bot.frame.size == c.pet.frame.size)
+            }
+        }
+        print("PASS both pets default to 125 and cycle through 180, 250, 125")
         for c in pets {c.pet.orderOut(nil);c.runtime.manuallyHidden=true}
         precondition(m01RegisterRecall { controller.recallPets() })
         var event:EventRef?

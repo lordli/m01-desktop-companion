@@ -138,8 +138,9 @@ class Controller:NSObject,NSApplicationDelegate {
     let friends = NSMenu()
     let tasks = Tasks()
     var cheer = 0.0
-    let pet = NSPanel(contentRect:NSRect(x:0,y:0,width:180,height:180),styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
-    let bot = Bot(frame:NSRect(x:0,y:0,width:180,height:180))
+    static let smallFrame = NSRect(x:0,y:0,width:125,height:125)
+    let pet = NSPanel(contentRect:Controller.smallFrame,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
+    let bot = Bot(frame:Controller.smallFrame)
     let panel = NSPanel(contentRect:NSRect(x:0,y:0,width:440,height:420),styleMask:[.titled,.closable],backing:.buffered,defer:false)
     var secondary = false, partner:Controller?, monitor:Any?
     let play=Playground()
@@ -646,7 +647,7 @@ class Controller:NSObject,NSApplicationDelegate {
             runtime.manuallyHidden=false
             place(NSEvent.mouseLocation)
         case "調整大小":
-            let n:CGFloat = pet.frame.width == 180 ? 250 : pet.frame.width == 250 ? 125 : 180
+            let n:CGFloat = pet.frame.width == 180 ? 250 : pet.frame.width == 250 ? Controller.smallFrame.width : 180
             let center = CGPoint(x:pet.frame.midX,y:pet.frame.midY)
             pet.setContentSize(NSSize(width:n,height:n))
             place(center)
