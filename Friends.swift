@@ -30,7 +30,7 @@ extension Bot {
         friend = f
         base.childNodes.forEach{$0.removeFromParentNode()}
         head.childNodes.forEach{$0.removeFromParentNode()}
-        eyes.removeAll(); wheels.removeAll(); paws.removeAll(); ears.removeAll()
+        arms.removeAll(); eyes.removeAll(); wheels.removeAll(); paws.removeAll(); ears.removeAll()
         tail = nil
         head.position.y = 0.93; base.eulerAngles.z = 0
         if f == .robot {robot();return}
@@ -88,7 +88,9 @@ extension Bot {
             let foot = part(base,nil,V(x*0.43,-1.32,0.28))
             paws.append(foot)
             oval(foot,V(),V(0.36,0.21,0.5),bird ? orange : cream)
-            let arm = oval(base,V(x*0.82,-0.68,0.12),V(0.235,0.48,0.29),coat)
+            let arm=part(base,nil,V(x*0.69,-0.29,0.18))
+            oval(arm,V(0,-0.39,0),V(0.235,0.48,0.29),coat)
+            arms.append(arm)
             arm.eulerAngles.z = x*0.35
         }
         oval(head,V(0,-0.135,1.005),bird ? V(0.24,0.125,0.19):V(0.104,0.074,0.066),bird ? orange:rgb(0x783c45))

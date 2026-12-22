@@ -34,17 +34,11 @@ extension Controller {
     var jobs:[Job] {pets.flatMap{$0.tasks.running}.sorted{$0.start<$1.start}}
     var role:String {secondary ? "Claude Code":"Codex"}
     var affinity:Int {prefs.integer(forKey:"bond."+bot.friend.name)}
-    var mood:String {
-        if mode=="睡覺" {return "好夢中"}
-        if tasks.running.contains(where:{$0.phase == .ask}) {return "等你確認"}
-        if !tasks.running.isEmpty {return "專心"}
-        if cheer>uptime() || runtime.delighted>uptime() {return "開心"}
-        if runtime.meetSide != 0 {return "玩心大開"}
-        return affinity>=60 ? "安心":affinity>=20 ? "親近":"好奇"
-    }
+    var mood:String {feeling(uptime())}
     func bond(_ delta:Int) {
         if uptime()-runtime.contact<5 {return}
         runtime.contact=uptime()
+        play.engaged=runtime.contact
         runtime.delighted=uptime()+5
         prefs.set(min(100,affinity+delta),forKey:"bond."+bot.friend.name)
     }
@@ -54,7 +48,7 @@ extension Controller {
         cheer=uptime()+0.8
         if tasks.running.isEmpty && tasks.pending.isEmpty && !runtime.quiet {
             runtime.socialLine=["電量補滿了，謝謝！","呼嚕…再摸一下。","最喜歡你摸摸我的耳朵。","一起搖擺吧！"][bot.friend.rawValue]
-            until=0
+            if !showingAlert {until=0}
         }
     }
     func click(_ count:Int){
@@ -70,12 +64,12 @@ extension Controller {
         let chosen=prefs.string(forKey:"jump."+name)
         let bundle = chosen ?? (source==nil ? job?.host:nil) ?? (name=="Codex" ? "com.openai.codex":"com.anthropic.claudefordesktop")
         guard apps[bundle] != nil,let url=NSWorkspace.shared.urlForApplication(withBundleIdentifier:bundle) else {
-            tasks.pending.append("找不到 "+name+"，請在控制中心設定。");return
+            tasks.message("找不到 "+name+"，請在控制中心設定。");return
         }
         let config=NSWorkspace.OpenConfiguration()
         config.activates=true
         NSWorkspace.shared.openApplication(at:url,configuration:config){[weak self] _,error in
-            if error != nil {DispatchQueue.main.async {self?.tasks.pending.append("無法切換至 "+name)}}
+            if error != nil {DispatchQueue.main.async {self?.tasks.message("無法切換至 "+name)}}
         }
     }
     @objc func openDashboard(){
@@ -85,58 +79,119 @@ extension Controller {
     }
     @objc func meetNow(){
         let c=primary
-        guard let p=c.partner else{c.tasks.pending.append("打開雙寵物模式就能一起玩。");return}
-        guard !prefs.bool(forKey:"noSocial") else {c.tasks.pending.append("先在控制中心開啟夥伴互動。");return}
+        guard let p=c.partner else{c.tasks.message("打開雙寵物模式就能一起玩。");return}
+        guard !prefs.bool(forKey:"noSocial") else {c.tasks.message("先在控制中心開啟夥伴互動。");return}
         guard c.jobs.isEmpty && c.pet.isVisible && p.pet.isVisible && c.pet.screen==p.pet.screen else{
-            c.tasks.pending.append("等兩隻都在同一個桌面休息時再試吧。");return
+            c.tasks.message("等兩隻都在同一個桌面休息時再試吧。");return
         }
-        c.pets.forEach{$0.mode="漫遊";$0.motion.falling=false;$0.motion.path=[];$0.until=0}
+        c.pets.forEach{$0.mode="漫遊";$0.motion.falling=false;$0.motion.path=[];if !$0.showingAlert {$0.until=0}}
+        if c.play.requested==nil {c.play.requested=Duo.allCases.randomElement()}
         c.runtime.nextMeeting=0
         c.meeting(uptime())
     }
     func endMeeting(_ t:Double){
         for c in pets {c.runtime.meetSide=0;c.runtime.socialLine=nil;c.nextWalk=t+1}
+        play.requested=nil
         runtime.metAt=0;runtime.nextMeeting=t+Double.random(in:120...245)
     }
     func meeting(_ t:Double) {
         guard let other=partner else{return}
         let allow = !runtime.quiet && !prefs.bool(forKey:"noSocial") && pet.screen==other.pet.screen &&
-            pets.allSatisfy{$0.pet.isVisible && $0.mode=="漫遊" && $0.bot.grab==nil && $0.tasks.running.isEmpty && $0.deadline==nil && $0.tasks.pending.isEmpty}
+            pets.allSatisfy{$0.pet.isVisible && $0.mode=="漫遊" && $0.bot.grab==nil && $0.tasks.active.isEmpty && $0.deadline==nil && $0.tasks.pending.isEmpty}
         if !allow {if runtime.meetSide != 0 {endMeeting(t)};return}
         if runtime.meetSide==0 {
             if t<runtime.nextMeeting || until>t || other.until>t {return}
+            if play.requested==nil && pets.contains(where:{$0.play.action != nil}) {return}
+            play.game=play.requested ?? Duo.allCases[prefs.integer(forKey:"dialogIndex") % Duo.allCases.count]
+            play.requested=nil
+            for c in pets {c.play.action=nil;c.play.engaged=t}
             runtime.meetSide = pet.frame.midX>=other.pet.frame.midX ? 1:-1
             other.runtime.meetSide = -runtime.meetSide
             runtime.dialogStep=0;runtime.lastMeeting=t
         }
-        let gap=max(166,(pet.frame.width+other.pet.frame.width)*0.48)
+        let elapsed=runtime.metAt==0 ? 0:t-runtime.metAt
+        let chase=play.game == .chase
+        let travel=chase ? min(185,area.width*0.19)*sin(elapsed*1.13):0
+        let radius=max(pet.frame.width,other.pet.frame.width)/2
         for c in pets {
-            c.target=CGPoint(x:area.midX+c.runtime.meetSide*gap,y:area.minY+c.pet.frame.height/2)
+            let w=c.pet.frame.width
+            let gap=play.game == .five ? w*0.397 : chase ? radius+20:radius+38
+            let y=play.game == .five ? radius:w/2
+            c.target=CGPoint(x:area.midX+travel+c.runtime.meetSide*gap,y:area.minY+y)
             c.nextWalk=t+2
         }
         if runtime.metAt==0 {
             if t-runtime.lastMeeting>14 {endMeeting(t);return}
             guard pets.allSatisfy({hypot($0.pet.frame.midX-$0.target.x,$0.pet.frame.midY-$0.target.y)<13}) else{return}
             runtime.metAt=t
-            for c in pets {c.bond(1);c.cheer=t+0.8}
+            for c in pets {c.bond(1);if play.game != .rest {c.cheer=t+0.8}}
         }
         let dt=t-runtime.metAt
-        let lines = [["巡邏結束，要散步嗎？","我先去鍵盤佔位。"],["今天也一起加油！","先擊個掌吧！"],["你在聽什麼？","風扇的節拍呀。"]]
-        let i=prefs.integer(forKey:"dialogIndex")%lines.count
         if runtime.dialogStep==0 {
-            if murmurs {runtime.socialLine=lines[i][0]}
+            if murmurs {runtime.socialLine=bot.friend.banter(play.game,false)}
             runtime.dialogStep=1
         }
         if dt>3.65 && runtime.dialogStep==1 {
-            if murmurs {other.runtime.socialLine=lines[i][1]}
-            for c in pets {c.cheer=t+0.8}
+            if murmurs {other.runtime.socialLine=other.bot.friend.banter(play.game,true)}
+            if play.game == .chat {for c in pets {c.cheer=t+0.8}}
             runtime.dialogStep=2
         }
-        if dt>7.5 {prefs.set(i+1,forKey:"dialogIndex");endMeeting(t)}
+        if dt>=play.game.duration {
+            prefs.set((prefs.integer(forKey:"dialogIndex")+1)%Duo.allCases.count,forKey:"dialogIndex")
+            endMeeting(t)
+        }
+    }
+    static let quietChoices = [("關閉",0),("30 分鐘",30),("1 小時",60),("2 小時",120),("直到手動關閉",-1)]
+    var quietTitle:String {
+        guard prefs.bool(forKey:"quietMode") else{return "簡報勿擾"}
+        guard let end=prefs.object(forKey:"quietEnd") as? Date else{return "🌙 勿擾中 · 手動關閉"}
+        return "🌙 勿擾至 "+end.formatted(date:.omitted,time:.shortened)
+    }
+    func setupQuietMenu(){
+        quietItem.title=quietTitle
+        menu.insertItem(quietItem,at:1)
+        let choices=NSMenu()
+        quietItem.submenu=choices
+        for (title,minutes) in Controller.quietChoices {
+            let option=choices.addItem(withTitle:title,action:#selector(chooseQuiet(_:)),keyEquivalent:"")
+            option.target=self
+            option.tag=minutes
+        }
+        updateQuiet(Date())
+    }
+    @objc func chooseQuiet(_ item:NSMenuItem){setQuiet(item.tag)}
+    func setQuiet(_ minutes:Int,now:Date=Date()){
+        prefs.set(minutes != 0,forKey:"quietMode")
+        prefs.set(minutes>0 ? now.addingTimeInterval(Double(minutes)*60):nil,forKey:"quietEnd")
+        updateQuiet(now)
+    }
+    func updateQuiet(_ now:Date){
+        if let end=prefs.object(forKey:"quietEnd") as? Date,end<=now {
+            prefs.set(false,forKey:"quietMode")
+            prefs.removeObject(forKey:"quietEnd")
+        }
+        let on=prefs.bool(forKey:"quietMode")
+        let title=on ? "M-01 🌙":"M-01"
+        if status.button?.title != title {status.button?.title=title}
+        let label=quietTitle
+        status.button?.toolTip=label
+        quietItem.title=label
+        for c in pets where c.runtime.muted != on {
+            c.runtime.muted=on
+            if on {
+                c.hum?.stop()
+                c.until=0
+                c.tasks.pending.removeAll()
+                c.runtime.socialLine=nil
+                c.bubble.orderOut(nil)
+                c.badge.orderOut(nil)
+            }else {c.nextHum=uptime()+15}
+        }
     }
     func syncEnvironment(_ t:Double) {
         guard t>=runtime.nextCheck else{return}
         runtime.nextCheck=t+2
+        updateQuiet(Date())
         var battery=false
         if let info=IOPSCopyPowerSourcesInfo()?.takeRetainedValue(){
             battery=IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue() as String? == "Battery Power"
@@ -156,15 +211,9 @@ extension Controller {
         for c in pets {
             _ = c.tasks.phase(t)
             c.runtime.battery=battery
-            c.runtime.muted=prefs.bool(forKey:"quietMode")
             if c.runtime.automaticHide != full {
                 c.runtime.automaticHide=full
                 if full {c.pet.orderOut(nil)} else if !c.runtime.manuallyHidden {c.pet.orderFrontRegardless()}
-            }
-            for j in c.tasks.running where t-j.start>1800 && !j.warned {
-                c.tasks.active[j.id]?.warned=true
-                journal.append(j.label+" 已執行 30 分鐘","提醒")
-                if !c.runtime.quiet {c.tasks.pending.append(j.label+" 已執行 30 分鐘。")}
             }
         }
     }
@@ -172,7 +221,7 @@ extension Controller {
         if !pet.isVisible {return 1}
         if mode=="睡覺" {return 2}
         let saver=prefs.bool(forKey:"eco") || runtime.battery
-        if bot.grab != nil || motion.falling || !motion.path.isEmpty || runtime.motion || runtime.meetSide != 0 || !tasks.running.isEmpty || cheer>t || motion.until>t {return saver ? 20:30}
+        if play.action != nil || bot.grab != nil || motion.falling || !motion.path.isEmpty || runtime.motion || runtime.meetSide != 0 || !tasks.running.isEmpty || cheer>t || motion.until>t {return saver ? 20:30}
         return saver ? 6:10
     }
     func pump(){

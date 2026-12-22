@@ -31,6 +31,7 @@ class Bot: SCNView {
     var eyes = [SCNNode](), wheels = [SCNNode]()
     var friend = Friend.robot
     var paws = [SCNNode](), ears = [SCNNode]()
+    var arms=[SCNNode]()
     var tail:SCNNode?
     var grab:CGPoint?, moved = false
     weak var owner:Controller?
@@ -83,6 +84,11 @@ class Bot: SCNView {
         part(head,box(2.1,1.38,0.93,0.43),V(0,0,0.36),alloy)
         part(head,box(2.03,1.32,0.9,0.42),V(0,0,0.43),ink)
         for x:CGFloat in [-1,1]{
+            let arm=part(base,nil,V(x*0.78,-0.27,0.35))
+            part(arm,box(0.22,0.73,0.22,0.09),V(0,-0.37,0),alloy)
+            part(arm,SCNSphere(radius:0.22),V(0,-0.78,0),copper)
+            arm.isHidden=true
+            arms.append(arm)
             eyes.append(part(head,box(0.22,0.55,0.19,0.095),V(x*0.42,0,0.88),cyan))
             for (r,offset,c) in [(0.32,1.12,ink),(0.25,1.17,alloy),(0.16,1.22,copper)]{
                 part(head,SCNCylinder(radius:r,height:0.1),V(x*offset,0,0),c).eulerAngles.z = .pi/2
@@ -136,9 +142,11 @@ class Controller:NSObject,NSApplicationDelegate {
     let bot = Bot(frame:NSRect(x:0,y:0,width:180,height:180))
     let panel = NSPanel(contentRect:NSRect(x:0,y:0,width:440,height:420),styleMask:[.titled,.closable],backing:.buffered,defer:false)
     var secondary = false, partner:Controller?, monitor:Any?
+    let play=Playground()
     let motion = Motion(), props = Props(), life = Life()
     let workLabel = NSTextField(labelWithString:"")
     let badge = NSPanel(contentRect:.zero,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
+    let quietItem=NSMenuItem()
     lazy var status = NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
     let menu = NSMenu(), input = NSTextField(), secret = NSSecureTextField(), answer = NSTextView(), state = NSTextField(labelWithString:"")
     var mode = "漫遊", target = CGPoint.zero, nextWalk = 0.0, yaw:CGFloat = 0
@@ -246,6 +254,8 @@ class Controller:NSObject,NSApplicationDelegate {
     let words = NSTextField(labelWithString:"")
     var hum:NSSound?
     var nextHum = ProcessInfo.processInfo.systemUptime + 15, until = 0.0
+    var showingAlert=false,manualPending=false
+    var chatterIndex=0
     var lastVoice = -1
     var murmurs = !UserDefaults.standard.bool(forKey:"quiet")
     var audible = !UserDefaults.standard.bool(forKey:"silent")
@@ -272,11 +282,15 @@ class Controller:NSObject,NSApplicationDelegate {
     func murmur(_ t:Double,manual:Bool = false){
         if runtime.quiet || !pet.isVisible || mode == "睡覺" || bot.grab != nil {
             until = 0
+            showingAlert=false
+            manualPending=false
             nextHum = max(nextHum,t+15)
             if bubble.isVisible {bubble.orderOut(nil); hum?.stop()}
             return
         }
-        let ready = !manual && until <= t
+        if manual {manualPending=true}
+        let ready = until <= t || (manualPending && !showingAlert)
+        if ready {showingAlert=false}
         let task = ready ? tasks.take(bot.friend) : nil
         if task != nil && tasks.lastDone && tasks.running.isEmpty {
             cheer = t+0.8
@@ -287,19 +301,33 @@ class Controller:NSObject,NSApplicationDelegate {
         let event = ready && task == nil ? upcoming(t):nil
         let reminder = ready && task == nil && event == nil && !secondary && deadline == nil ? life.check(t,bot.friend):nil
         if event != nil || reminder != nil {primary.journal.append(event != nil ? "行事曆即將開始":"生活提醒","提醒")}
-        let social = ready && tasks.running.isEmpty ? runtime.socialLine:nil
+        let care = ready && !tasks.active.isEmpty && task == nil && event == nil && reminder == nil && deadline == nil
+            ? tasks.care(t,minutes:prefs.object(forKey:"careMinutes") as? Int ?? 15,friend:bot.friend):nil
+        if let care {primary.journal.append(care,"提醒")}
+        let alert = task ?? event ?? reminder ?? care
+        let social = ready && alert == nil && tasks.running.isEmpty ? runtime.socialLine:nil
         if social != nil {runtime.socialLine=nil}
-        let alert = task ?? event ?? reminder ?? social
-        if alert != nil || manual || (tasks.running.isEmpty && runtime.meetSide == 0 && murmurs && t >= nextHum && deadline == nil && !panel.isVisible) {
+        let auto = runtime.meetSide == 0 && !tasks.running.contains(where:{$0.phase == .ask}) && murmurs && t >= nextHum && deadline == nil && !panel.isVisible
+        if ready && (alert != nil || social != nil || manualPending || auto) {
+            showingAlert = alert != nil
             var lines = bot.friend.chatter
             if affinity>=20 {lines.append("又一起工作了，今天也請多指教！")}
             if let nick = prefs.string(forKey:"nickname") {lines.append(nick+"，我在這裡喔。")}
             if let days = prefs.object(forKey:"together") as? Int,days>1 {lines.append("今天是一起工作的第 "+String(days)+" 天。")}
-            words.stringValue = alert ?? lines.filter{$0 != words.stringValue}.randomElement()!
+            if let message=alert ?? social {
+                words.stringValue=message
+            }else {
+                manualPending=false
+                let context=primary.life.contextLines(hour:Calendar.current.component(.hour,from:Date()),jobs:primary.jobs,replies:primary.journal.count("回覆"))
+                let index=chatterIndex % (context.count+1)
+                let choice=index<context.count ? context[index]:""
+                words.stringValue = !choice.isEmpty && choice != words.stringValue ? choice:lines.filter{$0 != words.stringValue}.randomElement()!
+                chatterIndex+=1
+            }
             words.sizeToFit()
             words.setFrameOrigin(NSPoint(x:15,y:9))
             bubble.setContentSize(NSSize(width:words.frame.width+30,height:words.frame.height+18))
-            until = t + (alert == nil || social != nil ? 3.6 : 8)
+            until = t + (showingAlert ? 8 : 3.6)
             nextHum = t + runtime.interval * Double.random(in:0.82...1.22)
             if audible {
                 lastVoice = [0,1,2].filter{$0 != lastVoice}.randomElement()!
@@ -340,6 +368,7 @@ class Controller:NSObject,NSApplicationDelegate {
         menu.addItem(withTitle:"控制中心",action:#selector(openDashboard),keyEquivalent:"").target=self
         menu.addItem(withTitle:"摸摸頭",action:#selector(pat),keyEquivalent:"").target=self
         if !secondary {menu.addItem(withTitle:"一起玩",action:#selector(meetNow),keyEquivalent:"").target=self}
+        setupPlay()
         setupFriends()
 
         for title in ["開啟助理","漫遊","爬上視窗","探頭","跟隨","停留","睡覺","召回","調整大小","碎念一下","偶爾碎念","碎念音效",calendarTitle,chooseTitle,"隱藏／顯示","結束 M-01"]{
@@ -351,9 +380,30 @@ class Controller:NSObject,NSApplicationDelegate {
         setupVoice()
         setup()
     }
+    func recallPets(){
+        let point=NSEvent.mouseLocation
+        let screen=NSScreen.screens.first{$0.visibleFrame.contains(point)}?.visibleFrame ?? area
+        let gap=partner.map{(pet.frame.width+$0.pet.frame.width)/2+12} ?? 0
+        let left=max(screen.minX+pet.frame.width/2,min(point.x-gap/2,screen.maxX-gap-(partner ?? self).pet.frame.width/2))
+        endMeeting(uptime())
+        for (i,c) in pets.enumerated(){
+            c.runtime.manuallyHidden=false
+            c.mode="停留"
+            c.motion.path=[]
+            c.motion.falling=false
+            c.place(CGPoint(x:left+CGFloat(i)*gap,y:point.y))
+            c.pet.orderFrontRegardless()
+        }
+    }
+    func applicationShouldHandleReopen(_ sender:NSApplication,hasVisibleWindows flag:Bool)->Bool {
+        recallPets()
+        return false
+    }
+    var recallEnabled=false
     func applicationDidFinishLaunching(_ notification:Notification){
         startPet()
         status.button?.title = "M-01"
+        setupQuietMenu()
         status.menu = menu
         tasks.route = {[weak self] name,suffix,id,parent in self?.route(name,suffix,id:id,parent:parent)}
         tasks.listen(test:preview)
@@ -363,12 +413,24 @@ class Controller:NSObject,NSApplicationDelegate {
                 prefs.set(prefs.integer(forKey:"together")+1,forKey:"together")
             }
             pair(!prefs.bool(forKey:"solo"))
+            recallEnabled=m01RegisterRecall { controller.recallPets() }
+            if recallEnabled {menu.insertItem(withTitle:"召回全部  ⌃⌥⌘M",action:#selector(action(_:)),keyEquivalent:"",at:1).target=self}
         }
         if CommandLine.arguments.contains("--preview"){
             calendarOn = false
             tasks.enabled = true
             mode = "睡覺"
             precondition(tasks.tokens.count == 14)
+            let relay=Process()
+            relay.executableURL=Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/m01-event")
+            relay.arguments=["codex","start","--test"]
+            let pipe=Pipe()
+            relay.standardInput=pipe
+            try! relay.run()
+            pipe.fileHandleForWriting.write(Data(#"{"session_id":"m01-test-fake","prompt":"never forward"}"#.utf8))
+            pipe.fileHandleForWriting.closeFile()
+            relay.waitUntilExit()
+            precondition(relay.terminationStatus==0)
             for source in ["codex","claude"] {
                 let proc = Process()
                 proc.executableURL = URL(fileURLWithPath:"/bin/sh")
@@ -380,20 +442,10 @@ class Controller:NSObject,NSApplicationDelegate {
                 proc.waitUntilExit()
                 precondition(response.fileHandleForReading.readDataToEndOfFile() == Data("{}".utf8))
             }
-            let relay=Process()
-            relay.executableURL=Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/m01-event")
-            relay.arguments=["codex","start","--test"]
-            let pipe=Pipe()
-            relay.standardInput=pipe
-            try! relay.run()
-            pipe.fileHandleForWriting.write(Data(#"{"session_id":"m01-test-fake","prompt":"never forward"}"#.utf8))
-            pipe.fileHandleForWriting.closeFile()
-            relay.waitUntilExit()
-            precondition(relay.terminationStatus==0)
             DispatchQueue.main.asyncAfter(deadline:.now()+1.2){
                 precondition(self.tasks.running.isEmpty && self.tasks.pending.count==2 && self.tasks.sessionSeen,"relay lost test session")
                 self.tasks.active.removeAll()
-                precondition(Set(self.tasks.pending) == Set(self.tasks.names))
+                precondition(Set(self.tasks.pending.compactMap{$0.source}) == Set(self.tasks.names))
                 self.mode = "停留"
                 self.audible = false
                 let stamp = ProcessInfo.processInfo.systemUptime
@@ -462,7 +514,7 @@ class Controller:NSObject,NSApplicationDelegate {
                 precondition(cat.tasks.phase(uptime())?.1 == .ask)
                 self.route("Claude Code",".resume")
                 self.route("Claude Code","")
-                precondition(self.tasks.pending.isEmpty && cat.tasks.pending == ["Claude Code"])
+                precondition(self.tasks.pending.isEmpty && cat.tasks.pending.map{$0.text} == ["Claude Code"])
                 self.pair(false)
                 precondition(self.tasks.take()?.contains("Claude Code")==true)
                 self.route("Codex",".interrupt")
@@ -514,6 +566,7 @@ class Controller:NSObject,NSApplicationDelegate {
         murmur(t)
         if !pet.isVisible {if badge.isVisible {badge.orderOut(nil)};return}
         physics(t,NSEvent.mouseLocation)
+        planPlay(t)
         let p = NSEvent.mouseLocation, f = pet.frame, a = area
         let dx = p.x-f.midX, dy = p.y-f.midY
         if bot.grab == nil {
@@ -529,10 +582,11 @@ class Controller:NSObject,NSApplicationDelegate {
             nextWalk = t+Double.random(in:6...11)
         }
         if mode == "跟隨" {target = p}
-        if (mode == "漫遊" || mode == "跟隨") && (hypot(dx,dy)>f.width*0.46 || (motion.chase && t<motion.dodge)) {
+        if (mode == "漫遊" || mode == "跟隨") && (runtime.meetSide != 0 || hypot(dx,dy)>f.width*0.46 || (motion.chase && t<motion.dodge)) {
             let x = target.x-f.midX,y = target.y-f.midY,d = hypot(x,y)
             if d > (mode == "跟隨" ? f.width*0.63 : 5) {
-                let speed = min(d,min(mode == "跟隨" ? 9.0 : 4.0,d/12)*30*runtime.lastFrameTime)
+                let limit = runtime.meetSide != 0 ? 10.0 : (mode == "跟隨" ? 9.0 : 4.0*bot.friend.pace)
+                let speed = min(d,min(limit,d/9)*30*runtime.lastFrameTime)
                 vx = x/d*speed
                 vy = y/d*speed
                 place(CGPoint(x:f.midX+vx,y:f.midY+vy))
@@ -555,6 +609,7 @@ class Controller:NSObject,NSApplicationDelegate {
         if runtime.delighted>t && !sleep {bot.head.eulerAngles.z += 0.15*sin(t*7)}
         work(t)
         for eye in bot.eyes {eye.scale.y = sleep || t.truncatingRemainder(dividingBy:4.2)<0.14 ? 0.13 : 1}
+        animatePlay(t)
         for wheel in bot.wheels {wheel.eulerAngles.x += hypot(vx,vy)*0.065}
     }
     func show(){
@@ -572,7 +627,7 @@ class Controller:NSObject,NSApplicationDelegate {
             murmurs.toggle();partner?.murmurs = murmurs
             UserDefaults.standard.set(!murmurs,forKey:"quiet")
             menu.item(withTitle:title)?.state = murmurs ? .on : .off
-            if !murmurs {until = 0; hum?.stop()}
+            if !murmurs && !showingAlert {until = 0; hum?.stop()}
         case "碎念音效":
             audible.toggle();partner?.audible = audible
             UserDefaults.standard.set(!audible,forKey:"silent")
@@ -584,6 +639,7 @@ class Controller:NSObject,NSApplicationDelegate {
         case "隱藏／顯示":
             let hide=pet.isVisible
             for c in pets {c.runtime.manuallyHidden=hide;if hide {c.pet.orderOut(nil)} else {c.pet.orderFrontRegardless()}}
+        case "召回全部  ⌃⌥⌘M":recallPets()
         case "召回":
             mode = "停留"
             pet.orderFrontRegardless()

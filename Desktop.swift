@@ -101,7 +101,8 @@ extension Controller {
     func route(_ name:String,_ suffix:String,id:String?=nil,parent:Int32=0){
         let c = (name == "Claude Code" ? partner : nil) ?? self
         let job = c.tasks.receive(name,suffix,uptime(),id:id,host:hostApp(parent))
-        if suffix==".ask" || suffix==".start" {c.until=0}
+        c.play.engaged=uptime()
+        if !c.showingAlert && (suffix==".ask" || suffix==".start") {c.until=0}
         if !preview {
             if suffix.isEmpty {life.record(name)}
             if let kind=[".start":"開始",".ask":"等待授權",".error":"錯誤",".interrupt":"中斷","":"回覆"][suffix] {
@@ -115,6 +116,7 @@ extension Controller {
         if on,partner == nil {
             let c = Controller()
             c.secondary = true; c.leader = self
+            c.runtime.muted=runtime.muted
             c.tasks.enabled = tasks.enabled
             c.calendarOn = false
             partner = c
@@ -126,8 +128,8 @@ extension Controller {
             if tasks.lastJob?.source=="Claude Code" {c.tasks.lastJob=tasks.lastJob;tasks.lastJob=nil}
             c.nextHum = uptime()+70
             if !pet.isVisible {c.pet.orderOut(nil);c.runtime.manuallyHidden=runtime.manuallyHidden}
-            c.tasks.pending = tasks.pending.filter{$0.hasPrefix("Claude Code")}
-            tasks.pending.removeAll{$0.hasPrefix("Claude Code")}
+            c.tasks.pending = tasks.pending.filter{$0.source == "Claude Code"}
+            tasks.pending.removeAll{$0.source == "Claude Code"}
             menu.item(withTitle:"Claude 夥伴")?.submenu = c.menu
         } else if !on,let c = partner {
             endMeeting(uptime());tasks.active.merge(c.tasks.active){a,_ in a}
@@ -173,9 +175,19 @@ extension Controller {
         }
     }
     func work(_ t:Double){
-        let current = tasks.phase(t)
-        let count=tasks.running.count
-        let line = current.map{$0.0+" · "+$0.1.rawValue+(count>1 ? " × "+String(count):"")} ?? ""
+        let current = tasks.focus(t)
+        let running=tasks.running
+        var line=""
+        if let job=current {
+            line=job.label+"  "+job.phase.rawValue
+            if job.running {line+="  "+job.elapsed(t)}
+            if running.count>1 || (!job.running && !running.isEmpty) {
+                line=String(running.count)+" 件  ·  "+line
+                if let other=running.first(where:{$0.id != job.id}) {
+                    line+="  |  "+other.label+"  "+other.elapsed(t)
+                }
+            }
+        }
         if line != workLabel.stringValue {
             workLabel.stringValue = line
             workLabel.sizeToFit()
@@ -184,18 +196,21 @@ extension Controller {
         }
         let f = pet.frame
         let visible = !runtime.quiet && pet.isVisible && mode != "睡覺" && bot.grab == nil
-        if current != nil && visible && !bubble.isVisible {
+        if current != nil && visible {
             let a = area, w = badge.frame.width
-            badge.setFrameOrigin(CGPoint(x:min(a.maxX-w,max(a.minX,f.midX-w/2)),y:f.maxY+30<a.maxY ? f.maxY:f.minY-29))
+            let top=bubble.isVisible ? max(f.maxY,bubble.frame.maxY+4):f.maxY
+            let bottom=bubble.isVisible ? min(f.minY,bubble.frame.minY-4):f.minY
+            let y=top+badge.frame.height<=a.maxY ? top:bottom-badge.frame.height
+            badge.setFrameOrigin(CGPoint(x:min(a.maxX-w,max(a.minX,f.midX-w/2)),y:y))
             if !badge.isVisible {badge.orderFrontRegardless()}
         }else if badge.isVisible {badge.orderOut(nil)}
-        props.pose(bot,visible ? current?.1:nil,t,visible ? cheer:0)
+        props.pose(bot,visible ? current?.phase:nil,t,visible ? cheer:0)
         if visible && current == nil && motion.until>t {
             let u = (motion.until-t)/3.2
             bot.base.position.x = motion.peek*1.52*min(1,6*min(u,1-u))
             bot.base.eulerAngles.z = motion.peek*0.24
         } else {bot.base.position.x = 0}
-        if visible && current?.1 == .ask {
+        if visible && current?.phase == .ask {
             bot.head.eulerAngles.z = sin(t*8)*0.16
             if let foot = bot.paws.first {foot.position.y += 0.3*abs(sin(t*8))}
         }
@@ -210,7 +225,7 @@ extension Controller {
         v.wantsLayer = true;v.layer?.backgroundColor = NSColor(srgbRed:0.04,green:0.13,blue:0.18,alpha:0.94).cgColor
         v.layer?.cornerRadius = 10
         workLabel.textColor = cyan
-        workLabel.font = .systemFont(ofSize:12,weight:.semibold)
+        workLabel.font = .monospacedDigitSystemFont(ofSize:12,weight:.semibold)
         v.addSubview(workLabel)
         badge.contentView = v
     }
@@ -233,7 +248,7 @@ extension Controller {
         motion.refresh(uptime())
         let valid = motion.ledges.filter{$0.maxY+2*r <= a.maxY && $0.maxY>a.minY && $0.maxX>a.minX+2*r && $0.minX<a.maxX-2*r}
         guard let w = valid.min(by:{abs($0.midX-f.midX)<abs($1.midX-f.midX)}) else {
-            tasks.pending.append("視窗上方要留出一隻寵物的高度喔。")
+            tasks.message("視窗上方要留出一隻寵物的高度喔。")
             return
         }
         let side:CGFloat = w.minX-2*r>=a.minX ? -1:1

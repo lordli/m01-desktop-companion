@@ -53,7 +53,7 @@ struct Board:View {
                     .foregroundStyle(page==i ? .white:.white.opacity(0.72))
                 }
                 Spacer()
-                Label("桌面夥伴  2.0",systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
+                Label("桌面夥伴  3.0",systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
             }.padding(.top,55).padding(.bottom,25).padding(.horizontal,16).frame(width:174).background(navy).foregroundStyle(.white)
             TimelineView(.periodic(from:.now,by:1)){context in
                 let _=revision
@@ -145,7 +145,15 @@ struct Board:View {
                             Text(p.role+"  ·  "+p.bot.friend.name).font(.headline).lineLimit(1).minimumScaleFactor(0.78)
                             Text(p.mood+"    親密度 "+String(p.affinity)+" / 100").font(.system(size:13)).foregroundColor(muted).lineLimit(1)
                             ProgressView(value:Double(p.affinity),total:100).frame(width:146)
-                            Button("摸摸頭"){p.pat();refresh()}
+                            Text(p.bot.friend.trait+" · 喜歡"+p.bot.friend.favorite.rawValue).font(.caption).foregroundColor(muted)
+                            HStack {
+                                Button("摸摸頭"){p.pat();refresh()}
+                                Menu("動作與道具"){
+                                    ForEach(Pastime.allCases,id: \.rawValue){a in
+                                        Button(a.rawValue){p.performPlay(a);refresh()}
+                                    }
+                                }.disabled(!p.freeToPlay)
+                            }
                         }.frame(width:176,alignment:.leading)
                         Spacer()
                         ForEach(Friend.allCases,id:\.rawValue){f in
@@ -157,9 +165,15 @@ struct Board:View {
                         }
                     }.padding(14).background(.white,in:RoundedRectangle(cornerRadius:17))
                 }
-                prefToggle("空閒時一起散步和聊天","noSocial",true)
+                prefToggle("自動待機動作與道具","noIdlePlay",true)
+                prefToggle("空閒時雙寵互動","noSocial",true)
+                HStack {
+                    ForEach(Duo.allCases,id: \.rawValue){game in
+                        Button(game.rawValue){c.playTogether(game);refresh()}
+                    }
+                }.disabled(c.partner==nil || prefs.bool(forKey:"noSocial") || !c.pets.allSatisfy{$0.freeToPlay})
                 HStack{Button("一起玩"){c.meetNow()}.disabled(c.partner==nil || prefs.bool(forKey:"noSocial"));Button("測試工作動畫"){if let item=c.menu.item(withTitle:"測試工作動畫"){c.extra(item)}}}
-                Text("摸摸頭、點擊和一起玩都能累積親密度。單擊開助理，雙擊切換工作視窗。").font(.caption).foregroundStyle(muted)
+                Text("工作、提醒與勿擾期間暫停玩耍。單擊開助理，雙擊切換工作視窗。").font(.caption).foregroundStyle(muted)
             }.padding(3)
         }
     }
@@ -200,17 +214,27 @@ struct Board:View {
     func prefToggle(_ title:String,_ key:String,_ inv:Bool=false)->some View {
         Toggle(title,isOn:Binding(get:{prefs.bool(forKey:key) != inv},set:{value in
             prefs.set(value != inv,forKey:key);c.runtime.nextCheck=0
-            if key=="quietMode" && value {for p in c.pets {p.hum?.stop();p.until=0;p.tasks.pending.removeAll()}}
             refresh()
         })).toggleStyle(.switch).controlSize(.small)
     }
     var options:some View {
         ScrollView {
             VStack(alignment:.leading,spacing:15){
-                Text("桌面與電池").font(.headline)
+                HStack {
+                    Text("桌面與電池").font(.headline)
+                    Spacer()
+                    Button(c.recallEnabled ? "召回全部  ⌃⌥⌘M":"召回全部"){c.recallPets()}
+                }
                 prefToggle("省電模式（使用電池時自動啟用）","eco")
                 prefToggle("前景視窗佔滿螢幕時隱藏","hideFullscreen")
-                prefToggle("簡報勿擾 · 暫停氣泡與音效","quietMode")
+                HStack {
+                    Menu(c.quietTitle){
+                        ForEach(Controller.quietChoices,id: \.1){choice in
+                            Button(choice.0){c.setQuiet(choice.1);refresh()}
+                        }
+                    }.frame(width:205)
+                    Text("暫停氣泡、工作動畫和音效，保留紀錄").font(.caption).foregroundStyle(muted)
+                }
                 Toggle("登入 Mac 時啟動 M-01",isOn:Binding(get:{SMAppService.mainApp.status == .enabled},set:{on in
                     do {
                         if on {try SMAppService.mainApp.register()}else{try SMAppService.mainApp.unregister()}
@@ -224,6 +248,12 @@ struct Board:View {
                 Divider()
                 Text("通知與聲音").font(.headline)
                 menuToggle("任務完成通知")
+                Picker("長任務關心",selection:Binding(get:{prefs.object(forKey:"careMinutes") as? Int ?? 15},set:{v in
+                    prefs.set(v,forKey:"careMinutes");refresh()
+                })){
+                    Text("關閉").tag(0)
+                    ForEach([15,30,45],id: \.self){n in Text("執行滿 "+String(n)+" 分鐘").tag(n)}
+                }.frame(width:300)
                 menuToggle("偶爾碎念")
                 menuToggle("碎念音效")
                 HStack {

@@ -10,8 +10,8 @@ cat > "$d/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>M-01</string>
 <key>CFBundleName</key><string>M-01</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>2.0</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>3.0</string>
+<key>CFBundleVersion</key><string>4</string>
 <key>NSAppleEventsUsageDescription</key><string>啟用旗標郵件提醒時，只向 Mail 詢問收件匣有幾封未讀的旗標郵件。</string>
 <key>NSCalendarsFullAccessUsageDescription</key><string>在桌面顯示未來十分鐘內的行程標題與剩餘時間。只讀取，不修改或上傳。</string>
 <key>LSUIElement</key><true/>
@@ -23,7 +23,7 @@ touch "$tmp/empty"
 echo "{ 'version': 0, 'roots': [{ 'type': 'file', 'name': '/Library/Developer/CommandLineTools/usr/include/swift/module.modulemap', 'external-contents': '$tmp/empty' }] }" > "$tmp/overlay.yaml"
 compiler=(swiftc -vfsoverlay "$tmp/overlay.yaml" -Xcc -ivfsoverlay -Xcc "$tmp/overlay.yaml" -module-cache-path /private/tmp/m01-modules -target arm64-apple-macosx14.0)
 "${compiler[@]}" Relay.swift -o "$d/MacOS/m01-event"
-"${compiler[@]}" -import-objc-header Notify.h Companion.swift Dashboard.swift Tests.swift main.swift Friends.swift Tasks.swift Life.swift Desktop.swift -o "$d/MacOS/M-01"
+"${compiler[@]}" -import-objc-header Notify.h Play.swift Companion.swift Dashboard.swift Tests.swift main.swift Friends.swift Tasks.swift Life.swift Desktop.swift -o "$d/MacOS/M-01"
 for f in M-01 橘子 棉花 墨墨; do cp "$f.png" "$d/Resources/"; done
 python3 voice.py
 codesign --force --sign - M-01.app

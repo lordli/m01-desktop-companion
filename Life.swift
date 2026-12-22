@@ -39,6 +39,29 @@ final class Life {
         let b = today ? prefs.integer(forKey:"count.Claude Code"):0
         return "今天收到 Codex \(a) 則、Claude Code \(b) 則回覆。"
     }
+    var weatherAt=Date.distantPast
+    func contextLines(hour:Int,jobs:[Job],replies:Int)->[String] {
+        var lines=[String]()
+        if let waiting=jobs.first(where:{$0.phase == .ask}) {
+            lines.append(waiting.label+" 在等你確認喔。")
+        }else if jobs.count>1 {
+            lines.append("有 "+String(jobs.count)+" 個任務在跑，我幫你盯著。")
+        }else if let job=jobs.first {
+            lines.append(job.source+" 還在忙，我在這裡陪你。")
+        }else if replies>0 {
+            lines.append("今天收到 "+String(replies)+" 則回覆了，辛苦啦！")
+        }
+        switch hour {
+        case 5..<10:lines.append("早安！今天想先做哪件事？")
+        case 10..<12:lines.append("上午過得好快，讓眼睛看看遠方吧。")
+        case 12..<14:lines.append("午餐時間到了，今天想吃什麼？")
+        case 14..<18:lines.append("下午了，陪我伸個懶腰吧。")
+        case 18..<22:lines.append("晚上好，記得留點時間給自己。")
+        default:lines.append("夜深了，我陪你把手邊的事收個尾吧。")
+        }
+        if !weather.isEmpty && Date().timeIntervalSince(weatherAt)<5400 {lines.append(weather)}
+        return lines
+    }
     func check(_ t:Double,_ f:Friend)->String? {
         if preview {return nil}
         if t>=next {
@@ -117,6 +140,7 @@ final class Life {
                     let msg = (result["name"] as? String ?? city)+" \(Int(deg.rounded()))°C"+(rain.map{"，近 3 小時降雨機率最高 \($0)%"} ?? "")
                     if self.weather.isEmpty || (rain ?? 0)>=60 {self.messages.append(msg)}
                     self.weather = msg
+                    self.weatherAt=Date()
                 }
             }
         }
@@ -181,7 +205,7 @@ extension Controller {
                 c.tasks.active[n] = Job(id:n,source:n,phase:.edit,start:uptime(),expiry:uptime()+5)
                 DispatchQueue.main.asyncAfter(deadline:.now()+4){[weak c] in
                     guard let c,let x = c.tasks.active[n],x.expiry <= uptime()+2,x.phase == .edit else{return}
-                    c.tasks.receive(n,"",uptime()); c.until = 0
+                    c.tasks.receive(n,"",uptime())
                 }
             }
             return

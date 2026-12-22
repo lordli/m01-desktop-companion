@@ -1,8 +1,120 @@
 import Cocoa
 import SwiftUI
 extension Controller {
+    func testPresence(){
+        precondition(preview)
+        let now=Date(), t=uptime()
+        for minutes in [30,60,120] {
+            setQuiet(minutes,now:now)
+            updateQuiet(now.addingTimeInterval(Double(minutes*60-1)))
+            precondition(runtime.muted && status.button?.title=="M-01 🌙" && quietItem.title.contains("勿擾至"))
+            updateQuiet(now.addingTimeInterval(Double(minutes*60)))
+            precondition(!runtime.muted && status.button?.title=="M-01" && prefs.object(forKey:"quietEnd")==nil)
+        }
+        setQuiet(-1)
+        updateQuiet(now.addingTimeInterval(86400))
+        precondition(runtime.muted)
+        setQuiet(0)
+        tasks.active=[:];tasks.pending=[]
+        mode="停留";audible=false
+        tasks.receive("Claude Code",".start",t,id:"11111")
+        tasks.receive("Claude Code",".start",t+5,id:"22222")
+        work(t+12)
+        precondition(badge.isVisible && ["2 件","11111","00:12","22222","00:07"].allSatisfy{workLabel.stringValue.contains($0)})
+        tasks.receive("Claude Code","",t+13,id:"11111")
+        murmur(t+13)
+        work(t+13)
+        precondition(bubble.isVisible && badge.isVisible && !bubble.frame.intersects(badge.frame))
+        precondition(workLabel.stringValue.contains("00:08") && words.stringValue.contains("11111"))
+        tasks.receive("Claude Code","",t+14,id:"22222")
+        route("Codex",".start",id:"33333")
+        murmur(t+15,manual:true)
+        precondition(words.stringValue.contains("11111") && tasks.pending.count==1)
+        murmur(t+21)
+        precondition(words.stringValue.contains("22222") && tasks.pending.isEmpty)
+        chatterIndex=0
+        murmur(t+29)
+        precondition(words.stringValue.contains("Codex") && !manualPending)
+        tasks.active=[:]
+        tasks.receive("Codex",".start",t,id:"44444")
+        precondition(tasks.care(t+899,minutes:15,friend:.robot)==nil)
+        precondition(tasks.care(t+900,minutes:0,friend:.robot)==nil)
+        precondition(tasks.care(t+900,minutes:15,friend:.robot)?.contains("44444")==true)
+        precondition(tasks.care(t+1200,minutes:15,friend:.robot)==nil)
+        let sample=Life()
+        sample.weather="測試城市 20°C";sample.weatherAt=now
+        let lines=sample.contextLines(hour:8,jobs:[],replies:5)
+        precondition(lines.contains(sample.weather) && lines.contains{$0.contains("早安")} && lines.contains{$0.contains("5 則")})
+        sample.weatherAt=now.addingTimeInterval(-6000)
+        precondition(!sample.contextLines(hour:23,jobs:[],replies:0).contains(sample.weather))
+        tasks.active=[:];until=0
+        work(t)
+        print("PASS timed quiet mode, two visible timers, queued replies, context and one-time care")
+    }
+    func testPlay(_ other:Controller){
+        let t=uptime()
+        until=0;showingAlert=false;other.until=0
+        mode="停留";other.mode="停留"
+        runtime.delighted=0;cheer=0
+        play.engaged=t-180
+        precondition(feeling(t)=="無聊")
+        runtime.delighted=t+2
+        precondition(feeling(t)=="開心")
+        for (i,f) in Friend.allCases.enumerated() {
+            changeFriend(f)
+            for (j,a) in Pastime.allCases.enumerated() {
+                performPlay(a)
+                precondition(play.action==a && bot.arms.count==2)
+                bot.head.position.y=0.93
+                bot.base.eulerAngles=V()
+                bot.head.eulerAngles=V()
+                bot.animateFriend(t,false,false)
+                for eye in bot.eyes {eye.scale.y=1}
+                animatePlay(play.began+a.duration*(a == .ball ? 0.28:0.5))
+                precondition(play.cup.isHidden == (a != .coffee) && play.mat.isHidden == (a != .nap))
+                precondition(play.ball.isHidden == (a != .ball) && play.chest.isHidden == (a != .treasure))
+                if a == .nap {precondition(feeling(t)=="疲倦")}
+                if a == .ball {precondition(feeling(t)=="興奮")}
+                let data=NSBitmapImageRep(data:bot.snapshot().tiffRepresentation!)!
+                try! data.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"pose-\(i)-\(j).png"))
+            }
+        }
+        tasks.receive("Codex",".ask",t,id:"abc")
+        planPlay(t);animatePlay(t)
+        precondition(play.action==nil && play.chest.isHidden && feeling(t)=="擔心")
+        tasks.active.removeAll()
+        changeFriend(.robot);other.changeFriend(.cat)
+        for game in Duo.allCases {
+            playTogether(game)
+            precondition(runtime.meetSide != 0 && play.game==game)
+            place(target);other.place(other.target)
+            meeting(t+1)
+            let start=runtime.metAt
+            let old=target
+            meeting(start+3.8)
+            for c in pets {
+                c.bot.head.position.y=0.93
+                c.bot.head.eulerAngles=V(0,-c.runtime.meetSide*0.61,0)
+                c.bot.animateFriend(t,false,false)
+                for eye in c.bot.eyes {eye.scale.y=1}
+                c.animatePlay(start+3.8)
+                if game == .five {
+                    let data=NSBitmapImageRep(data:c.bot.snapshot().tiffRepresentation!)!
+                    try! data.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:c.runtime.meetSide<0 ? "left.png":"right.png"))
+                }
+                precondition(c.play.mat.isHidden == (game != .rest))
+                precondition(c.play.flash.isHidden == (game != .five))
+            }
+            if game == .chase {precondition(old != target)}
+            meeting(start+game.duration+0.1)
+            precondition(runtime.meetSide==0 && other.runtime.meetSide==0)
+        }
+        for c in pets {c.animatePlay(t);c.runtime.delighted=0;c.runtime.contact=0;c.cheer=0}
+        print("PASS 24 poses, five emotions, four duo activities and task preemption")
+    }
     func testCompanion(){
         precondition(preview)
+        testPresence()
         let t=uptime()
         let a=Tasks()
         a.receive("Codex",".start",t,id:"first")
@@ -29,6 +141,17 @@ extension Controller {
         precondition(frameRate(t)<=10)
         pair(true)
         let b=partner!
+        for c in pets {c.pet.orderOut(nil);c.runtime.manuallyHidden=true}
+        precondition(m01RegisterRecall { controller.recallPets() })
+        var event:EventRef?
+        var key=EventHotKeyID(signature:0x4D303152,id:1)
+        precondition(CreateEvent(nil,UInt32(kEventClassKeyboard),UInt32(kEventHotKeyPressed),0,0,&event)==noErr)
+        precondition(SetEventParameter(event,UInt32(kEventParamDirectObject),UInt32(typeEventHotKeyID),MemoryLayout<EventHotKeyID>.size,&key)==noErr)
+        precondition(SendEventToEventTarget(event,GetApplicationEventTarget())==noErr)
+        precondition(pets.allSatisfy{$0.pet.isVisible && !$0.runtime.manuallyHidden})
+        precondition(!pet.frame.intersects(b.pet.frame))
+        print("PASS recall both hidden pets")
+        testPlay(b)
         b.mode="漫遊";mode="漫遊"
         runtime.nextMeeting=0
         meeting(t)

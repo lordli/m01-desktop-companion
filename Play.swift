@@ -1,0 +1,272 @@
+import Cocoa
+import SceneKit
+
+enum Pastime:String,CaseIterable {
+    case stretch="伸懶腰", yawn="打呵欠", coffee="喝咖啡", nap="打瞌睡", ball="玩球", treasure="開寶箱"
+    var duration:Double {
+        switch self {
+        case .nap:return 12
+        case .ball:return 7
+        case .coffee,.treasure:return 6
+        default:return 4
+        }
+    }
+}
+enum Duo:String,CaseIterable {
+    case chat="聊天", chase="追逐", five="擊掌", rest="一起睡覺"
+    var duration:Double {self == .rest ? 14:8}
+}
+extension Friend {
+    var trait:String {["精準好奇","傲嬌愛玩","溫柔慢熟","節奏控"][rawValue]}
+    var favorite:Pastime {[Pastime.treasure,.ball,.nap,.stretch][rawValue]}
+    var pace:Double {[1.0,1.22,0.82,1.1][rawValue]}
+    func banter(_ game:Duo,_ answer:Bool)->String {
+        let lines:[[String]]
+        switch game {
+        case .chat:lines=[["發現一顆亮點，你看到了嗎？","掃描完畢，一切正常！"],["鍵盤暖暖的，要來躺嗎？","我才沒有偷懶喵。"],["要不要一起休息一下？","好呀，我把耳朵借給你。"],["聽，風扇也有節拍！","收到，幫你配個鼓點。"]]
+        case .chase:lines=[["啟動追蹤模式！","引擎全開！"],["追得到我的尾巴嗎？","等我一下喵！"],["我們小跑一圈吧。","等等我的長耳朵。"],["跟著節拍跑！","滑壘也算吧？"]]
+        case .five:lines=[["同步成功，擊個掌！","能量同步完成！"],["來碰個肉球！","啪！不准捏喵。"],["把手給我，好嗎？","接住你的好心情了。"],["來，拍在重拍上！","啪！剛好合拍。"]]
+        case .rest:lines=[["進入雙人省電模式。","充電中…"],["分你半張墊子喵。","呼嚕嚕…"],["靠在一起暖一點。","好夢，晚點見。"],["播首搖籃曲吧。","音量調到最小了。"]]
+        }
+        return lines[rawValue][answer ? 1:0]
+    }
+}
+
+// The prop rig is a sibling of the character so costume changes leave it intact.
+final class Playground {
+    var action:Pastime?
+    var began=0.0, next=uptime()+21, engaged=uptime()
+    var game=Duo.chat, requested:Duo?
+    var cycle=0
+    let cup=SCNNode(), mat=SCNNode(), ball=SCNNode(), chest=SCNNode(), lid=SCNNode()
+    let mouth=SCNNode(), flash=SCNNode()
+    var steam=[SCNNode](), gems=[SCNNode]()
+    func build(_ bot:Bot){
+        for n in [cup,mat,ball,chest,mouth,flash] {bot.stage.rootNode.addChildNode(n);n.isHidden=true}
+        let mint=NSColor(red:0.13,green:0.74,blue:0.69,alpha:1)
+        let gold=NSColor(red:1,green:0.72,blue:0.15,alpha:1)
+        let plum=NSColor(red:0.33,green:0.22,blue:0.55,alpha:1)
+        part(cup,SCNCylinder(radius:0.34,height:0.57),V(),mint)
+        part(cup,SCNTorus(ringRadius:0.318,pipeRadius:0.04),V(0,0.28,0))
+        part(cup,SCNCylinder(radius:0.29,height:0.02),V(0,0.27,0),.brown)
+        part(cup,SCNTorus(ringRadius:0.17,pipeRadius:0.055),V(0.37,0,0),mint).eulerAngles.x = .pi/2
+        part(cup,SCNSphere(radius:0.107),V(0,0,0.32),gold)
+        for _ in 0..<3 {steam.append(part(cup,SCNSphere(radius:0.066),V()))}
+        mat.position=V(0,-1.56,0)
+        part(mat,box(3.78,0.24,2.55,0.12),V(),plum)
+        part(mat,box(3.57,0.20,2.35,0.10),V(0,0.10,0),mint)
+        for x:CGFloat in [-1.48,-1.21,1.21,1.48] {part(mat,box(0.11,0.025,1.98,0.01),V(x,0.20,0),snow)}
+        part(ball,SCNSphere(radius:0.37),V(),.systemPink)
+        for angle:CGFloat in [0,.pi/2] {part(ball,SCNTorus(ringRadius:0.357,pipeRadius:0.028),V(),gold).eulerAngles.x=angle}
+        chest.position=V(0,-1.13,1.24)
+        part(chest,box(1.48,0.71,0.80,0.10),V(),plum)
+        chest.addChildNode(lid)
+        lid.position=V(0,0.35,-0.4)
+        part(lid,box(1.49,0.33,0.81,0.12),V(0,0.16,0.4),copper)
+        for x:CGFloat in [-0.54,0.54] {
+            part(chest,box(0.13,0.72,0.84,0.04),V(x,0,0),gold)
+            part(lid,box(0.14,0.35,0.86,0.06),V(x,0.16,0.4),gold)
+        }
+        part(chest,box(0.3,0.32,0.09,0.05),V(0,0.25,0.43),gold)
+        part(chest,SCNSphere(radius:0.065),V(0,0.25,0.47),ink)
+        for i in 0..<7 {gems.append(part(chest,box(0.15,0.15,0.15,0.03),V(),i%2==0 ? gold:cyan))}
+        part(mouth,SCNSphere(radius:1),V(),ink)
+        for i in 0..<6 {
+            let a=CGFloat(i)*CGFloat.pi/3
+            part(flash,box(0.07,0.23,0.07,0.03),V(-sin(a)*0.4,cos(a)*0.4,0),gold).eulerAngles.z=a
+        }
+    }
+    func clear(){
+        for node in [cup,mat,ball,chest,mouth,flash] where !node.isHidden {node.isHidden=true}
+    }
+    func begin(_ choice:Pastime,_ t:Double){
+        action=choice
+        began=t
+        next=t+choice.duration+Double.random(in:32...68)
+    }
+    func paint(_ b:Bot,_ choice:Pastime,_ u:Double){
+        let edge:Double=min(1.0,min(u,1.0-u)*5.0)
+        let ease:Double=sin(Double.pi*0.5*edge)
+        let wave=sin(u*Double.pi*2)
+        let robot=b.friend == .robot
+        b.base.eulerAngles.y *= 1-ease
+        b.head.eulerAngles.y *= 1-ease
+        switch choice {
+        case .stretch:
+            b.head.position.y+=0.17*ease
+            b.head.eulerAngles.x-=0.4*ease
+            b.base.eulerAngles.z+=0.14*wave*ease
+            for (i,arm) in b.arms.enumerated(){arm.eulerAngles.z+=(i==0 ? -1:1)*1.98*ease}
+        case .yawn:
+            b.head.eulerAngles.x = -0.32*ease
+            b.head.eulerAngles.z *= 1-ease
+            mouth.isHidden=false
+            if mouth.parent !== b.head {b.head.addChildNode(mouth)}
+            mouth.position=V(0,robot ? -0.26:-0.345,robot ? 0.91:1.067)
+            mouth.scale=V(0.11*ease,0.14*ease,0.066*ease)
+            if robot {mouth.childNodes.first?.geometry?.firstMaterial?.diffuse.contents=cyan}
+            else {mouth.childNodes.first?.geometry?.firstMaterial?.diffuse.contents=ink}
+        case .nap:
+            mat.isHidden=false
+            mat.scale=V(ease,1,ease)
+            b.head.position.y-=ease*(0.24+0.035*wave)
+            b.head.eulerAngles.x=0.33*ease
+            b.head.eulerAngles.z=0.25*ease
+        case .coffee:
+            cup.isHidden=false
+            cup.scale=V(ease,ease,ease)
+            let sip=sin(.pi*min(1,max(0,(u-0.12)/0.76)))
+            cup.position=V(1.34-0.99*sip,-0.96+(robot ? 1.29:0.76)*sip,1.29)
+            cup.eulerAngles.z=0.40*sip
+            b.head.eulerAngles.x=0.12*ease
+            if let arm=b.arms.last {
+                // Aim the palm at the handle as the cup rises.
+                let dx=cup.position.x+0.37-arm.position.x
+                let dy=cup.position.y+0.14*sip-arm.position.y
+                let dz=cup.position.z-arm.position.z
+                let length=hypot(hypot(dx,dy),dz)
+                arm.eulerAngles=V(-atan2(dz,hypot(dx,dy)),0,atan2(dx,-dy))
+                arm.scale.y=length/(robot ? 0.78:0.73)
+            }
+            for (i,s) in steam.enumerated(){
+                let h=(u*4+Double(i)/3).truncatingRemainder(dividingBy:1)
+                s.position=V(0.12*sin(9*h),0.38+h*0.65,0)
+                s.opacity=1-h
+            }
+        case .ball:
+            ball.isHidden=false
+            let f=(u*4).truncatingRemainder(dividingBy:1)
+            ball.position=V(1.55*cos(u*4*Double.pi),-1.14+4*f*(1-f)*1.13,1.29)
+            ball.scale=V(ease,ease,ease)
+            ball.eulerAngles.z = -ball.position.x/0.37
+            b.head.eulerAngles.y=ball.position.x*0.29
+            b.head.eulerAngles.x=0.15-ball.position.y*0.14
+            for (i,arm) in b.arms.enumerated(){arm.eulerAngles.x = -max(0,(i==0 ? -1:1)*ball.position.x-0.72)*ease}
+        case .treasure:
+            chest.isHidden=false
+            chest.scale=V(ease,ease,ease)
+            let open=min(1,max(0,min(u-0.21,0.82-u)*7))
+            lid.eulerAngles.x = -1.83*open
+            b.head.eulerAngles.x=0.32*ease
+            for (i,g) in gems.enumerated(){
+                let h=(u*3+Double(i)/7).truncatingRemainder(dividingBy:1)
+                g.position=V((Double(i)-3)*(0.15+0.35*h),0.4+1.40*h,0.3)
+                g.eulerAngles=V(h*7,h*5,h*9)
+                g.opacity=open*sin(.pi*h)
+            }
+        }
+        if [.stretch,.nap,.yawn].contains(choice) {for eye in b.eyes {eye.scale.y=min(eye.scale.y,1-0.93*ease)}}
+    }
+}
+
+extension Controller {
+    func feeling(_ t:Double)->String {
+        if mode=="睡覺" {return "好夢中"}
+        if tasks.active.values.contains(where:{$0.phase == .ask || $0.phase == .error}) {return "擔心"}
+        if !tasks.active.isEmpty {return "專心"}
+        if play.action == .nap || play.action == .yawn || (runtime.meetSide != 0 && primary.play.game == .rest) {return "疲倦"}
+        if runtime.meetSide != 0 || play.action == .ball || play.action == .treasure {return "興奮"}
+        if t<cheer || t<runtime.delighted {return "開心"}
+        if t-play.engaged>120/bot.friend.pace {return "無聊"}
+        return "好奇"
+    }
+    var freeToPlay:Bool {
+        !runtime.quiet && pet.isVisible && bot.grab==nil && tasks.active.isEmpty && tasks.pending.isEmpty &&
+        deadline==nil && motion.path.isEmpty && !motion.falling && !showingAlert
+    }
+    func performPlay(_ choice:Pastime){
+        guard freeToPlay else{return}
+        if runtime.meetSide != 0 {primary.endMeeting(uptime())}
+        if mode != "漫遊" {mode="停留"}
+        play.engaged=uptime()
+        play.begin(choice,uptime())
+    }
+    func playTogether(_ game:Duo){
+        guard let other=partner,freeToPlay,other.freeToPlay,pet.screen==other.pet.screen,!prefs.bool(forKey:"noSocial") else{return}
+        endMeeting(uptime())
+        play.requested=game
+        meetNow()
+    }
+    @objc func choosePlay(_ item:NSMenuItem){
+        if let choice=Pastime(rawValue:item.title) {performPlay(choice)}
+        else if let game=Duo(rawValue:item.title) {
+            if primary.partner==nil || prefs.bool(forKey:"noSocial") {primary.meetNow()}
+            else {primary.playTogether(game)}
+        }
+    }
+    func setupPlay(){
+        let choices=NSMenu()
+        menu.addItem(withTitle:"動作與道具",action:nil,keyEquivalent:"").submenu=choices
+        for choice in Pastime.allCases {choices.addItem(withTitle:choice.rawValue,action:#selector(choosePlay(_:)),keyEquivalent:"").target=self}
+        if !secondary {
+            let games=NSMenu()
+            menu.addItem(withTitle:"雙寵互動",action:nil,keyEquivalent:"").submenu=games
+            for game in Duo.allCases {games.addItem(withTitle:game.rawValue,action:#selector(choosePlay(_:)),keyEquivalent:"").target=self}
+        }
+        play.build(bot)
+    }
+    func planPlay(_ t:Double){
+        guard freeToPlay,runtime.meetSide==0,mode=="停留" || mode=="漫遊" else{
+            play.action=nil
+            play.next=max(play.next,t+8)
+            return
+        }
+        if let a=play.action,t-play.began>=a.duration {play.action=nil}
+        if play.action==nil,t>=play.next,!runtime.motion,!prefs.bool(forKey:"noIdlePlay") {
+            let hour=Calendar.current.component(.hour,from:Date())
+            let options:[Pastime]=[bot.friend.favorite,.stretch,hour<6 || hour>=22 ? .yawn:.coffee,.ball,.nap,.treasure,.yawn]
+            play.begin(options[play.cycle%options.count],t)
+            play.cycle+=1
+        }
+        if play.action != nil {
+            target=CGPoint(x:pet.frame.midX,y:pet.frame.midY)
+            nextWalk=t+0.4
+        }
+    }
+    func animatePlay(_ t:Double){
+        play.clear()
+        for (i,arm) in bot.arms.enumerated(){
+            arm.eulerAngles=V(0,0,(i==0 ? -1.0:1.0)*0.35)
+            arm.scale=V(1,1,1)
+            arm.isHidden=bot.friend == .robot
+        }
+        if runtime.quiet || mode=="睡覺" {return}
+        let emotion=feeling(t)
+        switch emotion {
+        case "擔心":bot.head.eulerAngles.z+=0.11*sin(t*5)
+        case "無聊":bot.head.eulerAngles.x+=0.22;bot.head.eulerAngles.y+=0.27*sin(t*1.6)
+        case "興奮":bot.head.position.y+=0.06*abs(sin(t*6))
+        case "開心":bot.head.eulerAngles.z+=0.08*sin(t*bot.friend.pace*6)
+        default:break
+        }
+        if let a=play.action {
+            for arm in bot.arms {arm.isHidden=false}
+            play.paint(bot,a,min(1,max(0,(t-play.began)/a.duration)))
+        }else if runtime.meetSide != 0 && primary.runtime.metAt>0 {
+            let dt=t-primary.runtime.metAt
+            switch primary.play.game {
+            case .rest:play.paint(bot,.nap,min(1,dt/Duo.rest.duration))
+            case .five:
+                let side = -runtime.meetSide
+                let lift=min(1,max(0,1.7-abs(dt-3.8)*1.7))
+                let arm=bot.arms[side<0 ? 0:1]
+                bot.base.eulerAngles.y=0
+                bot.base.eulerAngles.z=0
+                arm.isHidden=false
+                arm.eulerAngles.z=side*(0.35+1.58*lift)
+                arm.scale.y=1+0.54*lift
+                if abs(dt-3.8)<0.34 {play.flash.position=V(side*1.88,0.27,0.52);play.flash.isHidden=false}
+            default:break
+            }
+        }else if mode=="停留" || mode=="漫遊" {
+            if tasks.active.isEmpty && !runtime.motion {
+                switch bot.friend {
+                case .robot:bot.head.eulerAngles.y+=0.12*sin(t*1.5)
+                case .cat:bot.ears.first?.eulerAngles.z+=0.19*pow(max(0,sin(t*3)),8)
+                case .rabbit:bot.head.position.y+=0.05*sin(t*2.8)
+                case .penguin:bot.arms.last?.eulerAngles.z+=0.19*sin(t*6)
+                }
+            }
+        }
+    }
+}

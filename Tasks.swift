@@ -45,7 +45,13 @@ final class Journal {
 }
 final class Tasks {
     let names = ["Codex","Claude Code"]
-    var pending = [String]()
+    struct Notice {
+        let text:String
+        var source:String? = nil
+        var done=false
+    }
+    var pending = [Notice]()
+    func message(_ text:String){pending.append(Notice(text:text))}
     var tokens = [Int32]()
     var enabled = !prefs.bool(forKey:"tasksMuted")
     var active = [String:Job]()
@@ -124,10 +130,10 @@ final class Tasks {
             let failed = suffix == ".error"
             job.phase = failed ? .error : .interrupt
             job.expiry=time+8
-            pending.append(source+(failed ? " 發生錯誤，請查看。" : " 已中斷。"))
+            pending.append(Notice(text:job.label+(failed ? " 發生錯誤，請查看。" : " 已中斷。"),source:source))
         default:
             active[key]=nil
-            pending.append(source)
+            pending.append(Notice(text:job.label,source:source,done:true))
             lastJob=job
             return job
         }
@@ -135,22 +141,29 @@ final class Tasks {
         lastJob=job
         return job
     }
-    func phase(_ t:Double)->(String,Phase)? {
+    func focus(_ t:Double)->Job? {
         active = active.filter{$0.value.expiry>t}
         for p in [Phase.ask,.error,.interrupt,.edit,.start] {
-            if let j=active.values.first(where:{$0.phase==p}) {return (j.source,p)}
+            if let j=active.values.filter({$0.phase==p}).min(by:{$0.start<$1.start}) {return j}
         }
         return nil
+    }
+    func phase(_ t:Double)->(String,Phase)? {focus(t).map{($0.source,$0.phase)}}
+    func care(_ t:Double,minutes:Int,friend:Friend)->String? {
+        guard minutes>0,let job=running.first(where:{
+            !$0.warned && $0.phase != .ask && t-$0.start>=Double(minutes*60) && $0.expiry>t
+        }) else{return nil}
+        active[job.id]?.warned=true
+        let prompt=["要看看進度嗎？","伸個懶腰再看看喵？","先喝口水，好嗎？","休息一首歌的時間吧！"][friend.rawValue]
+        return job.label+" 已跑 "+String(Int((t-job.start)/60))+" 分鐘，"+prompt
     }
     func take(_ f:Friend = .robot)->String? {
         guard enabled,!pending.isEmpty else{return nil}
         let first = pending.removeFirst()
-        lastDone = names.contains(first) || first == "測試任務"
-        if !lastDone {return first}
-        let count = pending.filter{$0 == first}.count + 1
-        pending.removeAll{$0 == first}
+        lastDone = first.done
+        if !lastDone {return first.text}
         let voice = [" 回覆好了，請查收！"," 回好了喵，換你啦。"," 有回覆囉，慢慢看。"," 回覆到站，輪到你了！"][f.rawValue]
-        return first + (count == 1 ? voice : " 有 "+String(count)+" 則新回覆！")
+        return first.text + voice
     }
     deinit { if let observer {DistributedNotificationCenter.default().removeObserver(observer)}; for token in tokens {notify_cancel(token)} }
 }
@@ -196,7 +209,6 @@ extension Controller {
         guard tasks.enabled else {NSSound.beep();return}
         pet.orderFrontRegardless()
         if mode == "睡覺" {mode = "停留"}
-        tasks.pending.append("測試任務")
-        until = 0
+        tasks.pending.append(Tasks.Notice(text:"測試任務",done:true))
     }
 }
