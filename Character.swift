@@ -135,6 +135,9 @@ extension Controller {
         var e=Emotion.of(f)
         e.advance(Date(),resting:mode == .sleep || mode == .home)
         if let event {e.feel(event)}
+        var care=Care.of(f)
+        care.advance(Date())
+        care.save(f)
         Emotion.store[f]=e
         prefs.set(try? JSONEncoder().encode(e),forKey:"emotion."+f.name)
     }

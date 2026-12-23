@@ -59,7 +59,7 @@ struct Board:View {
                     .foregroundStyle(page==i ? .white:.white.opacity(0.72))
                 }
                 Spacer()
-                Label(L("桌面夥伴  3.7"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
+                Label(L("桌面夥伴  3.8"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
             }.padding(.top,55).padding(.bottom,25).padding(.horizontal,16).frame(width:174).background(navy).foregroundStyle(.white)
             TimelineView(.periodic(from:.now,by:1)){context in
                 let _=revision
@@ -194,6 +194,7 @@ struct Board:View {
                             Text(L(p.mood.rawValue)+L("    親密度 ")+String(p.affinity)+" / 100").font(.system(size:13)).foregroundColor(muted).lineLimit(1).help(p.feelings)
                             ProgressView(value:Double(p.affinity),total:100).frame(width:146)
                             Text(L(p.bot.friend.trait)+L(" · 喜歡")+L(p.bot.friend.favorite.rawValue)).font(.caption).foregroundColor(muted)
+                            Text(p.wellbeing).font(.caption).foregroundColor(muted)
                             HStack {
                                 Button(L("摸摸頭")){p.pat();refresh()}
                                 Menu(L("動作與道具")){
@@ -213,6 +214,15 @@ struct Board:View {
                         }
                     }.padding(14).background(.white,in:RoundedRectangle(cornerRadius:17))
                 }
+                if let mate=c.partner {
+                    let n=Friendship.points(c.bot.friend,mate.bot.friend)
+                    HStack {
+                        Label(L(c.bot.friend.name)+" × "+L(mate.bot.friend.name),systemImage:"heart.fill").font(.headline)
+                        Text(L(Friendship.stage(n))).foregroundStyle(accent)
+                        ProgressView(value:Double(n),total:100).frame(width:146)
+                        Text(String(n)+" / 100").font(.caption).monospacedDigit().foregroundStyle(muted)
+                    }
+                }
                 HStack {
                     ForEach(["爬上視窗","跳上 Dock","下一個螢幕","探頭"],id:\.self){title in
                         Button(L(title)){c.adventure(title)}.disabled(!c.jobs.isEmpty || c.runtime.quiet)
@@ -223,11 +233,12 @@ struct Board:View {
                 }
                 prefToggle("自動待機動作與道具","noIdlePlay",true)
                 prefToggle("空閒時雙寵互動","noSocial",true)
-                HStack {
+                prefToggle("依天氣撐傘、圍圍巾，晚上點夜燈","noAmbience",true)
+                Menu(L("雙寵互動")){
                     ForEach(Duo.allCases,id: \.rawValue){game in
                         Button(L(game.rawValue)){c.playTogether(game);refresh()}
                     }
-                }.disabled(c.partner==nil || prefs.bool(forKey:"noSocial") || !c.pets.allSatisfy{$0.freeToPlay})
+                }.frame(width:182).disabled(c.partner==nil || prefs.bool(forKey:"noSocial") || !c.pets.allSatisfy{$0.freeToPlay})
                 HStack{Button(L("一起玩")){c.meetNow()}.disabled(c.partner==nil || prefs.bool(forKey:"noSocial"));Button(L("測試工作動畫")){if let item=c.menu.item(withTitle:L("測試工作動畫")){c.extra(item)}}}
                 Text(L("工作、提醒與勿擾期間暫停玩耍。單擊開助理，雙擊切換工作視窗。")).font(.caption).foregroundStyle(muted)
             }.padding(3)
@@ -253,7 +264,7 @@ struct Board:View {
                 Picker(name,selection:Binding(get:{prefs.string(forKey:"jump."+name) ?? ""},set:{s in prefs.set(s.isEmpty ? nil:s,forKey:"jump."+name);refresh()})){
                     Text(L("自動辨識來源")).tag("")
                     ForEach(apps.keys.sorted(),id:\.self){key in
-                        if NSWorkspace.shared.urlForApplication(withBundleIdentifier:key) != nil {Text(apps[key]!).tag(key)}
+                        if NSWorkspace.shared.urlForApplication(withBundleIdentifier:key) != nil {Text(L(apps[key]!)).tag(key)}
                     }
                 }.frame(width:350)
             }
@@ -287,7 +298,7 @@ struct Board:View {
                 c.endMeeting(uptime())
                 for p in c.pets {p.runtime.pool=[]}
             }
-            if ["claude","aiChatter","noLocalAI","localNotes","noWorkLog","noMemory"].contains(key) {
+            if ["claude","noLocalAI","localNotes","noWorkLog","noMemory"].contains(key) {
                 for p in c.pets {p.aiRequest=nil;p.aiLine=nil;p.aiStatus=""}
             }
             refresh()
@@ -325,13 +336,10 @@ struct Board:View {
                 }.disabled(!Claude.on)
                 Text(claudeReply).font(.caption).lineLimit(1)
             }
-            Divider()
-            prefToggle("本機模型未啟用時使用 OpenAI 碎念（可能產生費用）","aiChatter")
-            Text(L("每隻角色使用自己助理中的金鑰。只傳角色、時段、心情和工作數量。缺少金鑰或連線失敗時使用本機台詞。")).font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
             ForEach(c.pets,id:\.role){p in
                 HStack {
                     Button(L(p.bot.friend.name)+" · "+L("開啟助理")){p.show()}
-                    Text(Claude.on ? "Claude":L(p.localChatter ? (p.aiStatus.isEmpty ? "本機模型已就緒":p.aiStatus):p.chatterKey.isEmpty ? "未填金鑰":prefs.bool(forKey:"aiChatter") ? (p.aiStatus.isEmpty ? "已就緒":p.aiStatus):"使用本機台詞")).font(.caption).foregroundStyle(muted)
+                    Text(Claude.on ? "Claude":L(p.localChatter ? (p.aiStatus.isEmpty ? "本機模型已就緒":p.aiStatus):"使用本機台詞")).font(.caption).foregroundStyle(muted)
                 }
             }
         }
@@ -442,9 +450,6 @@ extension Board {
                 Group {
                     prefToggle("本機問答與碎念參考角色記憶","localNotes")
                     prefToggle("Claude 問答附上角色記憶","claudeNotes")
-                    if let item=c.menu.item(withTitle:L("桌面互動與提醒"))?.submenu?.item(withTag:9){
-                        Toggle(L("OpenAI 問答附上角色記憶"),isOn:Binding(get:{prefs.bool(forKey:"shareNotes")},set:{_ in c.extra(item);refresh()})).toggleStyle(.switch).controlSize(.small)
-                    }
                 }.disabled(off).opacity(off ? 0.5:1)
             }.padding(3)
         }.alert(L("刪除這筆記憶？"),isPresented:Binding(get:{doomed != nil},set:{if !$0 {doomed=nil}}),presenting:doomed){text in

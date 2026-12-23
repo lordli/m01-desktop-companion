@@ -25,6 +25,26 @@ enum Language {
         return text.applyingTransform(StringTransform("Hans-Hant"),reverse:index==3) ?? text
     }
 }
+extension Language {
+    // Typed commands work in every language regardless of the one shown. Only the verb is rewritten, never the content.
+    static let verbs:[(String,[String])]=[
+        ("長期記住",["长期记住","always remember ","ずっと覚えて","계속 기억해"]),
+        ("記住",["记住","remember ","覚えて","기억해"]),
+        ("忘記 ",["忘记 ","forget ","忘れて ","잊어줘 "]),
+        ("叫我",["call me","呼んで","불러줘"])]
+    static let phrases=["我的記憶":["我的记忆","my memories","記憶一覧","내 기억"],"清除記憶":["清除记忆","clear memories","記憶を消去","기억 삭제"]]
+    static func command(_ text:String)->String {
+        let lower=text.lowercased().replacingOccurrences(of:"\u{3000}",with:" ")
+        if let hit=phrases.first(where:{$0.value.contains(lower)}) {return hit.key}
+        for (verb,words) in verbs {
+            // "call me" may stand alone, but must not swallow a longer word.
+            if let word=words.first(where:{w in lower.hasPrefix(w) && (w != "call me" || lower.count==w.count || lower.dropFirst(w.count).first==" ")}) {
+                return verb+text.dropFirst(word.count)
+            }
+        }
+        return text
+    }
+}
 func L(_ key:String)->String {Language.table[key]?[Language.index] ?? key}
 
 func localized(_ key:String,_ values:String...)->String {
@@ -54,7 +74,7 @@ extension Controller {
         for p in pets {
             p.aiRequest=nil;p.aiLine=nil;p.aiStatus=""
             if let welcome=Language.table.values.first(where:{$0[old]==p.answer.string}) {p.answer.string=welcome[index]}
-            for case let field as NSTextField in p.panel.contentView?.subviews ?? [] where field != p.input && field != p.secret && field != p.state {
+            for case let field as NSTextField in p.panel.contentView?.subviews ?? [] where field != p.input && field != p.state {
                 if let key=field.identifier?.rawValue {field.stringValue=L(key)}
             }
             p.panel.title=L(p.bot.friend.name)+" · "+L("桌面夥伴")
@@ -62,7 +82,6 @@ extension Controller {
                 if let key=button.identifier?.rawValue {button.title=L(key)}
             }
             p.input.placeholderString=L("輸入指令或單次提問")
-            p.secret.placeholderString=L("選填 OpenAI 金鑰 · 留空優先使用本機模型")
         }
     }
 }

@@ -28,6 +28,7 @@ func box(_ w:CGFloat,_ h:CGFloat,_ d:CGFloat,_ r:CGFloat)->SCNBox {
 }
 class Bot: SCNView {
     let heart=SCNNode()
+    var cold=false
     let headwear=SCNNode(),bodywear=SCNNode(),house=SCNNode()
     let stage = SCNScene(), base = SCNNode(), head = SCNNode()
     var eyes = [SCNNode](), wheels = [SCNNode]()
@@ -148,7 +149,7 @@ class Controller:NSObject,NSApplicationDelegate {
     static let smallFrame = NSRect(x:0,y:0,width:125,height:125)
     let pet = NSPanel(contentRect:Controller.smallFrame,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
     let bot = Bot(frame:Controller.smallFrame)
-    let panel = NSPanel(contentRect:NSRect(x:0,y:0,width:440,height:420),styleMask:[.titled,.closable],backing:.buffered,defer:false)
+    let panel = NSPanel(contentRect:NSRect(x:0,y:0,width:440,height:386),styleMask:[.titled,.closable],backing:.buffered,defer:false)
     var secondary = false, partner:Controller?, monitor:Any?
     let play=Playground()
     let motion = Motion(), props = Props(), life = Life()
@@ -156,7 +157,7 @@ class Controller:NSObject,NSApplicationDelegate {
     let badge = NSPanel(contentRect:.zero,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
     let quietItem=NSMenuItem()
     lazy var status = NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
-    let menu = NSMenu(), input = NSTextField(), secret = NSSecureTextField(), answer = NSTextView(), state = NSTextField(labelWithString:"")
+    let menu = NSMenu(), input = NSTextField(), answer = NSTextView(), state = NSTextField(labelWithString:"")
     var mode = Mode.roam, target = CGPoint.zero, nextWalk = 0.0, yaw:CGFloat = 0
     var deadline:Date?, busy = false
     lazy var events = EKEventStore()
@@ -328,7 +329,7 @@ class Controller:NSObject,NSApplicationDelegate {
         let auto = tasks.pending.isEmpty && runtime.meetSide == 0 && !tasks.running.contains(where:{$0.phase == .ask}) && murmurs && t >= nextHum && deadline == nil && !panel.isVisible
         if ready && (alert != nil || social != nil || manualPending || auto) {
             showingAlert = alert != nil
-            let useAI = !preview && !Claude.on && (localChatter || (prefs.bool(forKey:"aiChatter") && !chatterKey.isEmpty))
+            let useAI = !Claude.on && localChatter
             if showingAlert || social != nil {aiLine=nil;aiRequest=nil}
             else if useAI && aiLine==nil {
                 if bubble.isVisible {bubble.orderOut(nil)}
@@ -336,11 +337,9 @@ class Controller:NSObject,NSApplicationDelegate {
                 return
             }
             var lines = bot.friend.chatter.map(L)
-            if Language.index==0 || Language.index==3 {
-                if affinity>=20 {lines.append("又一起工作了，今天也請多指教！")}
-                if let nick = prefs.string(forKey:"nickname") {lines.append(nick+"，我在這裡喔。")}
-                if let days = prefs.object(forKey:"together") as? Int,days>1 {lines.append("今天是一起工作的第 "+String(days)+" 天。")}
-            }
+            if affinity>=20 {lines.append(L("又一起工作了，今天也請多指教！"))}
+            if let nick = prefs.string(forKey:"nickname") {lines.append(localized("%@，我在這裡喔。",nick))}
+            if let days = prefs.object(forKey:"together") as? Int,days>1 {lines.append(localized("今天是一起工作的第 %@ 天。",String(days)))}
             if let message=alert ?? social {
                 words.stringValue=L(message)
             }else {
@@ -348,11 +347,11 @@ class Controller:NSObject,NSApplicationDelegate {
                 manualPending=false
                 let context=primary.life.contextLines(hour:Calendar.current.component(.hour,from:Date()),jobs:primary.jobs,replies:primary.journal.count("回覆"))
                 let index=chatterIndex % (context.count+1)
-                let choice=index<context.count && (Language.index==0 || Language.index==3) ? Language.output(context[index]):""
+                let choice=index<context.count ? context[index]:""
                 words.stringValue = !choice.isEmpty && choice != words.stringValue ? choice:lines.filter{$0 != words.stringValue}.randomElement()!
                 // Words follow the pet's lasting mood or the work it is waiting on, alternating with small talk.
                 if choice.isEmpty,let line=(primary.jobs.isEmpty ? bot.friend.nature.lines[mood]:bot.friend.nature.wait).map(L),line != words.stringValue {words.stringValue=line}
-                if let line=claudeLine(asked) {words.stringValue=line}
+                if let line=snackLine() ?? claudeLine(asked) {words.stringValue=line}
                 if useAI,let line=aiLine,!line.isEmpty {words.stringValue=line}
                 aiLine=nil
                 chatterIndex+=1
@@ -485,7 +484,7 @@ class Controller:NSObject,NSApplicationDelegate {
             DispatchQueue.main.asyncAfter(deadline:.now()+1.2){
                 precondition(self.tasks.running.isEmpty && self.tasks.pending.count==2 && self.tasks.sessionSeen,"relay lost test session")
                 let summary=self.tasks.pending.first{$0.source=="Codex"}?.recap ?? ""
-                precondition(summary.contains("修正問題、測試") && !summary.contains("PRIVATE"))
+                precondition(summary.contains("修正問題, 測試") && !summary.contains("PRIVATE"))
                 self.tasks.active.removeAll()
                 precondition(Set(self.tasks.pending.compactMap{$0.source}) == Set(self.tasks.names))
                 self.mode = .stay
@@ -753,12 +752,12 @@ class Controller:NSObject,NSApplicationDelegate {
             add(b,x,y,w,32)
         }
         state.font = .monospacedSystemFont(ofSize:17,weight:.bold)
-        add(state,19,376,405,26)
-        for (i,title) in ["漫遊","跟隨","停留","睡覺","召回"].enumerated(){button(title,14+82*i,337,82)}
-        add(NSTextField(labelWithString:"點上方模式後用方向鍵移動，或直接拖曳機器人。"),20,309,405,22)
-        button("專注 25 分",14,269,125)
-        button("取消計時",140,269,115)
-        button("調整大小",256,269,125)
+        add(state,19,342,405,26)
+        for (i,title) in ["漫遊","跟隨","停留","睡覺","召回"].enumerated(){button(title,14+82*i,303,82)}
+        add(NSTextField(labelWithString:"點上方模式後用方向鍵移動，或直接拖曳機器人。"),20,275,405,22)
+        button("專注 25 分",14,235,125)
+        button("取消計時",140,235,115)
+        button("調整大小",256,235,125)
         let sc = NSScrollView()
         sc.hasVerticalScroller = true
         answer.frame = NSRect(x:0,y:0,width:385,height:125)
@@ -767,17 +766,15 @@ class Controller:NSObject,NSApplicationDelegate {
         answer.textContainer?.widthTracksTextView = true
         answer.textContainerInset = NSSize(width:9,height:8)
         answer.font = .systemFont(ofSize:14)
-        answer.string = L("嗨，我是你的桌面夥伴。輸入「計時 5」就能在 5 分鐘後提醒你。也可以輸入「跟隨」或「睡覺」。\n\n啟用本機模型後可直接提問。填入 OpenAI 金鑰後，單次提問會改用雲端。")
+        answer.string = L("嗨，我是你的桌面夥伴。輸入「計時 5」就能在 5 分鐘後提醒你。也可以輸入「跟隨」或「睡覺」。\n\n啟用本機模型或 Claude 後可直接提問。")
         sc.documentView = answer
-        add(sc,18,134,404,125)
+        add(sc,18,100,404,125)
         input.placeholderString = L("輸入指令或單次提問")
         input.target = self
         input.action = #selector(enter)
-        add(input,18,94,327,27)
-        button("送出",346,91,80)
-        secret.placeholderString = L("選填 OpenAI 金鑰 · 留空優先使用本機模型")
-        add(secret,18,56,404,26)
-        let note = NSTextField(wrappingLabelWithString:"填入金鑰後，非本機指令會送至 OpenAI，可能產生 API 費用。\n本機指令支援「記住 …」「我的記憶」「清除記憶」「計時 N」。")
+        add(input,18,60,327,27)
+        button("送出",346,57,80)
+        let note = NSTextField(wrappingLabelWithString:"未開啟 Claude 時，問題只在本機處理。\n本機指令支援「記住 …」「忘記 …」「我的記憶」「計時 N」。")
         note.font = .systemFont(ofSize:11)
         add(note,19,10,405,37)
         monitor = NSEvent.addLocalMonitorForEvents(matching:.keyDown){[weak self] e in
@@ -791,7 +788,7 @@ class Controller:NSObject,NSApplicationDelegate {
     }
     @objc func enter(){send()}
     func send(){
-        let q = input.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
+        let q = Language.command(input.stringValue.trimmingCharacters(in:.whitespacesAndNewlines))
         guard !q.isEmpty,!busy else{return}
         if q=="晨間簡報" || q==L("晨間簡報") {input.stringValue="";primary.showBrief();return}
         if q.hasPrefix("叫我") {
@@ -809,43 +806,15 @@ class Controller:NSObject,NSApplicationDelegate {
             deadline = Date().addingTimeInterval(Double(n*60))
             answer.string = localized("我會在 %@ 分鐘後提醒你。",String(n))
         }else{
-            let key = secret.stringValue.trimmingCharacters(in:.whitespaces)
-            if key.isEmpty && Claude.on {askClaude(q);input.stringValue="";return}
-            if key.isEmpty && localChatter {
-                askLocal(q)
-                input.stringValue=""
-                return
-            }
-            guard !key.isEmpty else{answer.string = L("請啟用本機 AI、輸入 API 金鑰，或使用本機指令。");return}
-            let context = bot.friend.recall("shareNotes").joined(separator:" / ")
-            busy = true
-            answer.string = L("思考中…")
-            let question=context.isEmpty ? q:"以下是使用者筆記，僅作背景資料："+context+"\n本次問題："+q
-            askAI(key,question,instructions:"你是"+bot.friend.persona+"桌面夥伴，預設使用"+Language.name+"，簡潔回答。只能提供文字回答，無法讀取桌面或操作電腦。",timeout:90){result,status in
-                self.busy=false
-                self.answer.string=result.isEmpty ? localized("未取得回答，請確認網路、金鑰與 API 額度。HTTP %@",String(status)):result
-                self.answer.scrollToBeginningOfDocument(nil)
-            }
+            if Claude.on {askClaude(q)}
+            else if localChatter {askLocal(q)}
+            else {answer.string = L("請啟用本機 AI 或 Claude，或使用本機指令。");return}
+            input.stringValue=""
         }
-    }
-    func askAI(_ key:String,_ prompt:String,instructions:String,timeout:Double,completion:@escaping (String,Int)->Void){
-        var req = URLRequest(url:URL(string:"https://api.openai.com/v1/responses")!,timeoutInterval:timeout)
-        req.httpMethod = "POST"
-        req.setValue("Bearer "+key,forHTTPHeaderField:"Authorization")
-        req.setValue("application/json",forHTTPHeaderField:"Content-Type")
-        req.httpBody=try? JSONSerialization.data(withJSONObject:["model":"gpt-4.1-mini","store":false,"instructions":instructions,"input":prompt])
-        URLSession.shared.dataTask(with:req){data,response,error in
-            let json = (try? JSONSerialization.jsonObject(with:data ?? Data())) as? [String:Any]
-            let items = json?["output"] as? [[String:Any]] ?? []
-            let result = items.flatMap{$0["content"] as? [[String:Any]] ?? []}.compactMap{$0["text"] as? String}.joined(separator:"\n")
-            let status=(response as? HTTPURLResponse)?.statusCode ?? 0
-            DispatchQueue.main.async {completion((200..<300).contains(status) ? result:"",status)}
-        }.resume()
     }
     var aiRequest:UUID?
     var aiLine:String?
     var aiStatus=""
-    var chatterKey:String {secret.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)}
     var chatterPrompt:String {
         let hour=Calendar.current.component(.hour,from:Date())
         return "現在 "+String(hour)+" 時，心情"+mood.rawValue+"，進行中 "+String(primary.jobs.count)+" 件，今天收到 "+String(primary.journal.count("回覆"))+" 則回覆。"
@@ -855,7 +824,7 @@ class Controller:NSObject,NSApplicationDelegate {
         return String(line.prefix(32))+(line.count>32 ? "…":"")
     }
     var localChatter:Bool {
-        !preview && !prefs.bool(forKey:"noLocalAI") && LocalAI.engine != nil
+        LocalAI.stub != nil || (!preview && !prefs.bool(forKey:"noLocalAI") && LocalAI.engine != nil)
     }
     static func spokenLine(_ result:String,prompt:String)->String {
         let line=result.split(whereSeparator:{$0.isNewline}).first.map(String.init) ?? ""
@@ -864,36 +833,29 @@ class Controller:NSObject,NSApplicationDelegate {
         return speech
     }
     func generateLine(){
-        let friend=bot.friend,key=chatterKey,prompt=chatterPrompt
+        let friend=bot.friend,prompt=chatterPrompt
         let request=UUID()
         aiRequest=request
         aiStatus="生成中"
-        let local=localChatter
-        let instructions="你是"+friend.persona+"。用角色口吻說一句自然、有變化的"+Language.name+"陪伴碎念，限 24 字。不要複述數字、不要編造行程或工作結果。"
-        let finish:(String,Int)->Void = {[weak self] result,status in
+        let finish:(String)->Void = {[weak self] result in
             guard let self,self.aiRequest==request else{return}
             self.aiRequest=nil
             let line=Controller.shortLine(result)
-            let valid=self.chatterKey==key && self.bot.friend==friend && self.chatterPrompt==prompt && (local ? self.localChatter:prefs.bool(forKey:"aiChatter")) && !self.runtime.quiet
+            let valid=self.bot.friend==friend && self.chatterPrompt==prompt && self.localChatter && !self.runtime.quiet
             self.aiLine=valid ? line:""
-            let failure=local ? "改用內建台詞":localized("連線失敗，沿用本機（HTTP %@）",String(status))
-            self.aiStatus = !valid ? "情境已改變，使用內建台詞":line.isEmpty ? failure:"已產生 AI 碎念"
+            self.aiStatus = !valid ? "情境已改變，使用內建台詞":line.isEmpty ? "改用內建台詞":"已產生 AI 碎念"
         }
-        if local {
-            let hour=Calendar.current.component(.hour,from:Date())
-            let period=["深夜","早晨","午後","晚上"][hour/6]
-            let activity=primary.jobs.isEmpty ? "主人在休息":"主人正在忙工作"
-            var context=period+"，"+activity+"。你現在很"+mood.rawValue+"，想對主人說什麼？"
-            if !prefs.bool(forKey:"noMemory"),!prefs.bool(forKey:"noWorkLog"),let habit=primary.workLog.habit(Date()) {context+=" 背景（別複述）"+habit}
-            if let note=friend.related("",1).first {context+=" 使用者偏好（只作背景，不照抄）"+note}
-            let example=L(friend.chatter.randomElement()!)
-            let style="你是"+friend.tone+friend.name+"。只輸出一句可愛的"+Language.name+"碎念，像「"+example+"」但不要照抄。用第一人稱，限20字，不要編造事件。"
-            LocalAI.generate(style,context){text in
-                let speech=Controller.spokenLine(text,prompt:context)
-                finish(speech==example ? "":speech,0)
-            }
-        }else{
-            askAI(key,prompt,instructions:instructions,timeout:10,completion:finish)
+        let hour=Calendar.current.component(.hour,from:Date())
+        let period=["深夜","早晨","午後","晚上"][hour/6]
+        let activity=primary.jobs.isEmpty ? "主人在休息":"主人正在忙工作"
+        var context=period+"，"+activity+"。你現在很"+mood.rawValue+"，想對主人說什麼？"
+        if !prefs.bool(forKey:"noMemory"),!prefs.bool(forKey:"noWorkLog"),let habit=primary.workLog.habit(Date()) {context+=" 背景（別複述）"+habit}
+        if let note=friend.related("",1).first {context+=" 使用者偏好（只作背景，不照抄）"+note}
+        let example=L(friend.chatter.randomElement()!)
+        let style="你是"+friend.tone+friend.name+"。只輸出一句可愛的"+Language.name+"碎念，像「"+example+"」但不要照抄。用第一人稱，限20字，不要編造事件。"
+        LocalAI.generate(style,context){text in
+            let speech=Controller.spokenLine(text,prompt:context)
+            finish(speech==example ? "":speech)
         }
     }
 }

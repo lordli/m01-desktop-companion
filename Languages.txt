@@ -1,7 +1,7 @@
 語言|Language|言語|언어
 控制中心|Control Center|コントロールセンター|제어 센터
 桌面夥伴|Desktop companion|デスクトップの仲間|데스크톱 친구
-桌面夥伴  3.7|Companion 3.7|デスクペット 3.7|친구 3.7
+桌面夥伴  3.8|Companion 3.8|デスクペット 3.8|친구 3.8
 總覽|Overview|概要|개요
 夥伴|Pets|仲間|친구
 工作|Tasks|タスク|작업
@@ -77,7 +77,6 @@ Claude 夥伴|Claude companion|Claude の仲間|Claude 친구
 未讀旗標郵件（Apple Mail）|Unread flagged mail|未読のフラグ付きメール|읽지 않은 깃발 표시 메일
 天氣城市…|Weather city…|天気の都市…|날씨 도시…
 Hevy 金鑰…|Hevy key…|Hevy キー…|Hevy 키…
-允許 AI 使用角色筆記|Allow AI to use pet notes|AI にペットのメモを許可|AI의 친구 메모 사용 허용
 任務完成通知|Task alerts|完了通知|작업 완료 알림
 測試任務通知|Test task alert|完了通知をテスト|작업 알림 테스트
 開啟助理|Open assistant|アシスタント|도우미 열기
@@ -102,7 +101,6 @@ Hevy 金鑰…|Hevy key…|Hevy キー…|Hevy 키…
 取消計時|Stop timer|タイマー停止|타이머 취소
 送出|Send|送信|보내기
 輸入指令或單次提問|Command or question|コマンドまたは質問|명령 또는 질문
-選填 OpenAI 金鑰 · 留空優先使用本機模型|Optional OpenAI key · leave blank for local AI|OpenAI キー（空欄でローカル優先）|OpenAI 키 (비워 두면 로컬 AI 사용)
 伸懶腰|Stretch|伸び|기지개
 打呵欠|Yawn|あくび|하품
 喝咖啡|Coffee|コーヒー|커피
@@ -196,10 +194,7 @@ M-01　維修機器人|M-01 · Repair bot|M-01　整備ロボット|M-01 수리 
 加入今天到期與逾期的 Apple 提醒事項|Include Apple Reminders due today or overdue|今日と期限切れのリマインダーを含める|오늘 및 기한이 지난 Apple 미리 알림 포함
 選擇行事曆…|Choose calendars…|カレンダーを選択…|캘린더 선택…
 簡報標題會在桌面顯示|Titles appear on the desktop|件名を表示します|제목이 화면에 표시됩니다
-本機模型未啟用時使用 OpenAI 碎念（可能產生費用）|Use OpenAI for chatter when local AI is off (fees may apply)|ローカルAIがオフのときはOpenAIを使用（有料の場合あり）|로컬 AI가 꺼지면 OpenAI 사용 (비용 발생 가능)
-每隻角色使用自己助理中的金鑰。只傳角色、時段、心情和工作數量。缺少金鑰或連線失敗時使用本機台詞。|Each pet uses its own key. Only character, time of day, mood and task counts are shared. Preset lines are available offline.|各ペットのキーでキャラ・時間帯・気分・件数のみ送信します。オフライン時は定型文を使用。|각 친구의 키로 캐릭터, 시간대, 기분과 작업 수만 전송합니다. 오프라인에서는 기본 대사를 사용합니다.
 本機模型已就緒|Local model ready|ローカルAI準備完了|로컬 모델 준비됨
-未填金鑰|No key|キーなし|키 없음
 已就緒|Ready|準備完了|준비됨
 使用本機台詞|Preset lines|定型文|기본 대사
 生成中|Generating|生成中|생성 중
@@ -309,16 +304,12 @@ M-01　維修機器人|M-01 · Repair bot|M-01　整備ロボット|M-01 수리 
 編輯請求 %@ 次|Edit requests: %@|編集依頼 %@回|편집 요청 %@회
 提到|Topics: |話題: |주제:␠
 點上方模式後用方向鍵移動，或直接拖曳機器人。|Choose a mode, then use the arrow keys or drag your pet.|モードを選び、矢印キーかドラッグで移動します。|모드를 고르고 방향키나 드래그로 이동하세요.
-嗨，我是你的桌面夥伴。輸入「計時 5」就能在 5 分鐘後提醒你。也可以輸入「跟隨」或「睡覺」。\n\n啟用本機模型後可直接提問。填入 OpenAI 金鑰後，單次提問會改用雲端。|Hi, I’m your desktop companion. Try Follow, Sleep or Timer 5. For questions, enable local AI or enter an OpenAI key.|こんにちは。追従、寝る、タイマー 5 を試してね。質問にはローカルAIかOpenAIキーを使えます。|안녕! 따라오기, 잠자기, 타이머 5를 입력해 봐. 질문하려면 로컬 AI를 켜거나 OpenAI 키를 입력해 줘.
-填入金鑰後，非本機指令會送至 OpenAI，可能產生 API 費用。\n本機指令支援「記住 …」「我的記憶」「清除記憶」「計時 N」。|With a key, questions go to OpenAI and may cost money. Local commands stay on your Mac.|キー入力時は質問をOpenAIへ送信し、料金が発生する場合があります。コマンドは端末内で処理します。|키가 있으면 질문은 OpenAI로 전송되며 비용이 발생할 수 있습니다. 명령은 로컬에서 처리합니다.
 計時|Timer|タイマー|타이머
 時間到了！起來走走，讓眼睛休息一下。|Time’s up! Give your eyes a break.|時間だよ！目を休めよう。|시간이 됐어! 눈을 쉬게 해 줘.
 已執行「%@」。|Done: %@|%@ にしました。|%@ 완료.
 我會在 %@ 分鐘後提醒你。|I’ll remind you in %@ min.|%@分後にお知らせします。|%@분 후에 알려 줄게요.
 正在本機思考…|Thinking locally…|ローカルで考え中…|로컬에서 생각 중…
 思考中…|Thinking…|考え中…|생각 중…
-請啟用本機 AI、輸入 API 金鑰，或使用本機指令。|Enable local AI, enter a key, or try a command.|ローカルAI、APIキー、またはコマンドを使ってください。|로컬 AI, API 키 또는 명령을 사용하세요.
-將目前角色的筆記隨提問送給 OpenAI？|Include pet notes with questions sent to OpenAI?|質問と一緒にメモをOpenAIに送信しますか？|질문과 함께 메모를 OpenAI에 보낼까요?
 允許|Allow|許可|허용
 套用|Apply|適用|적용
 獲得「%@」，解鎖%@。|Earned %@ and unlocked %@.|%@を獲得し、%@を解放。|%@ 달성, %@ 잠금 해제.
@@ -339,9 +330,9 @@ Mac 剩下 %@%% 電量，找個插座吧。|Battery at %@%%. Time to plug in.|�
 等兩隻都在同一個桌面休息時再試吧。|Try again when both pets are resting on the same screen.|2匹が同じ画面で休んでいる時に試してね。|두 친구가 같은 화면에서 쉴 때 다시 해 보세요.
 找不到 %@，請在控制中心設定。|Can’t find %@. Set it in Control Center.|%@が見つかりません。コントロールセンターで設定してください。|%@을(를) 찾을 수 없어요. 제어 센터에서 설정하세요.
 無法切換至 %@|Couldn’t switch to %@|%@に切り替えられません|%@(으)로 전환할 수 없어요
-還沒記下事情。試試「記住 我喜歡咖啡」。|No notes yet. Try 記住 followed by a note.|メモはまだありません。「記住 + 内容」で保存できます。|아직 메모가 없어요. 記住 + 내용으로 저장해 보세요.
+還沒記下事情。試試「記住 我喜歡咖啡」。|No notes yet. Try “remember I like coffee”.|メモはまだありません。「覚えて コーヒーが好き」と入力してみてください。|아직 메모가 없어요. “기억해 커피를 좋아해”라고 입력해 보세요.
 %@ 的筆記已清除。|%@’s notes were cleared.|%@のメモを消去しました。|%@의 메모를 삭제했어요.
-請在「記住」後輸入 1～150 字。|Type 1–150 characters after 記住.|「記住」の後に1～150文字を入力してください。|記住 뒤에 1~150자를 입력하세요.
+請在「記住」後輸入 1～150 字。|Type 1–150 characters after “remember”.|「覚えて」の後に1～150文字を入力してください。|“기억해” 뒤에 1~150자를 입력하세요.
 %@ 記住了「%@」。只存在這台 Mac。|%@ will remember “%@”. Stored only on this Mac.|%@が「%@」を覚えました。このMacだけに保存します。|%@이(가) “%@”을(를) 기억했어요. 이 Mac에만 저장됩니다.
 無法讀取郵件數量，請檢查自動化權限。|Can’t read the mail count. Check Automation permission.|メール件数を読めません。オートメーションの許可を確認してください。|메일 수를 읽을 수 없어요. 자동화 권한을 확인하세요.
 郵件有 %@ 封未讀的旗標信件。|Unread flagged emails: %@.|未読のフラグ付きメールが%@通あります。|읽지 않은 깃발 메일이 %@통 있어요.
@@ -369,8 +360,6 @@ Hevy 暫無可讀訓練。|No Hevy workouts to show yet.|Hevyに表示できる�
 好呀，%@！|Hi, %@!|よろしくね、%@！|좋아요, %@!
 請輸入「計時 1」到「計時 1440」。|Enter Timer 1 to Timer 1440.|「タイマー 1」～「タイマー 1440」で入力してください。|타이머 1부터 타이머 1440까지 입력하세요.
 本機模型暫時無法回應，請稍後再試。|The local model can’t answer right now. Try again later.|ローカルAIが応答できません。後でもう一度試してください。|로컬 AI가 응답할 수 없어요. 잠시 후 다시 시도하세요.
-未取得回答，請確認網路、金鑰與 API 額度。HTTP %@|No answer. Check your network, key and API quota. HTTP %@|回答がありません。ネットワーク、キー、API残高を確認してください。HTTP %@|답변을 받지 못했어요. 네트워크, 키, API 한도를 확인하세요. HTTP %@
-連線失敗，沿用本機（HTTP %@）|Connection failed, using preset lines (HTTP %@)|接続失敗、定型文を使用（HTTP %@）|연결 실패, 기본 대사 사용(HTTP %@)
 情境已改變，使用內建台詞|Situation changed, using preset lines|状況が変わったため定型文を使用|상황이 바뀌어 기본 대사 사용
 系統啟動完成，今天也請多指教。|Systems online. Glad to work with you today.|起動完了。今日もよろしくね。|시스템 시작 완료. 오늘도 잘 부탁해요.
 你來啦？我才沒有在等你喵。|Oh, you’re here? I wasn’t waiting, meow.|来たの？待ってなんかないにゃ。|왔어? 기다린 거 아니다냥.
@@ -489,7 +478,6 @@ Hevy 暫無可讀訓練。|No Hevy workouts to show yet.|Hevyに表示できる�
 請在終端機執行 claude auth login|Run claude auth login in Terminal|ターミナルで claude auth login を実行してください|터미널에서 claude auth login을 실행하세요
 暫時無法使用，稍後再試|Unavailable for now, will retry later|一時的に利用できません。後で再試行します|지금은 사용할 수 없어요. 나중에 다시 시도합니다
 Claude 暫時無法回答。|Claude can’t answer right now.|Claudeは今答えられません。|Claude가 지금은 답할 수 없어요.
-此設定適用所有角色。每次 AI 問答會附上當前角色的長期記憶與最近筆記。|Applies to all pets. Each question includes the active pet’s long-term memories and recent notes.|全キャラ共通。質問ごとに現在のキャラの長期記憶と最近のメモを送信します。|모든 친구에게 적용됩니다. 질문마다 현재 친구의 장기 기억과 최근 메모를 보냅니다.
 記憶|Memories|記憶|기억
 長期記憶|Long-term|長期記憶|장기 기억
 最近筆記|Recent notes|最近のメモ|최근 메모
@@ -502,13 +490,12 @@ Claude 暫時無法回答。|Claude can’t answer right now.|Claudeは今答え
 記住這天|Keep this day|この日を記憶|이날 기억하기
 新增長期記憶，例如：我喜歡黑咖啡|Add a long-term memory, e.g. I like black coffee|長期記憶を追加（例：ブラックコーヒーが好き）|장기 기억 추가(예: 블랙커피를 좋아해요)
 還沒有長期記憶。|No long-term memories yet.|長期記憶はまだありません。|아직 장기 기억이 없어요.
-在助理輸入「記住 …」會出現在這裡。|Type 記住 + a note in the assistant to add one here.|アシスタントで「記住 + 内容」と入力するとここに表示されます。|어시스턴트에 記住 + 내용을 입력하면 여기에 표시됩니다.
+在助理輸入「記住 …」會出現在這裡。|Type “remember …” in the assistant to add one here.|アシスタントで「覚えて …」と入力するとここに表示されます。|어시스턴트에 “기억해 …”를 입력하면 여기에 표시됩니다.
 最近筆記滿 12 筆會移除最舊的，長期記憶會一直保留。只存在這台 Mac，請勿存密碼。|After 12 recent notes the oldest is removed. Long-term memories stay. Stored only on this Mac. Don’t save passwords.|最近のメモは12件を超えると古い順に消えます。長期記憶は残ります。このMacだけに保存。パスワードは保存しないでください。|최근 메모는 12개를 넘으면 오래된 것부터 삭제됩니다. 장기 기억은 유지됩니다. 이 Mac에만 저장되며 비밀번호는 저장하지 마세요.
 讓 AI 使用記憶|Let AI use memories|AIに記憶の利用を許可|AI가 기억을 사용하도록 허용
 關閉後記憶仍保留，但不會提供給任何 AI。|When off, memories are kept but never given to any AI.|オフにすると記憶は残りますが、どのAIにも渡しません。|끄면 기억은 남지만 어떤 AI에도 제공되지 않습니다.
 本機問答與碎念參考角色記憶|Use memories in local chat and murmurs|ローカルAIの会話とつぶやきで記憶を参照|로컬 대화와 혼잣말에서 기억 사용
 Claude 問答附上角色記憶|Include memories in Claude questions|Claudeへの質問に記憶を添付|Claude 질문에 기억 포함
-OpenAI 問答附上角色記憶|Include memories in OpenAI questions|OpenAIへの質問に記憶を添付|OpenAI 질문에 기억 포함
 刪除這筆記憶？|Delete this memory?|この記憶を削除しますか？|이 기억을 삭제할까요?
 請輸入 1～150 字。|Enter 1–150 characters.|1～150文字で入力してください。|1~150자를 입력하세요.
 已經有相同的記憶。|That memory already exists.|同じ記憶がすでにあります。|같은 기억이 이미 있어요.
@@ -516,3 +503,150 @@ OpenAI 問答附上角色記憶|Include memories in OpenAI questions|OpenAIへ�
 找到好幾筆，請說得更完整：|Several match. Please be more specific:|複数見つかりました。もう少し詳しく入力してください：|여러 개가 있어요. 더 자세히 입력하세요:
 %@ 已忘記「%@」。|%@ forgot “%@”.|%@が「%@」を忘れました。|%@이(가) “%@”을(를) 잊었어요.
 長期記憶已滿 30 筆，請先刪除不需要的。|Long-term memory is full (30). Delete one first.|長期記憶が30件に達しました。不要なものを削除してください。|장기 기억 30개가 가득 찼어요. 먼저 하나를 삭제하세요.
+嗨，我是你的桌面夥伴。輸入「計時 5」就能在 5 分鐘後提醒你。也可以輸入「跟隨」或「睡覺」。\n\n啟用本機模型或 Claude 後可直接提問。|Hi, I’m your desktop companion. Type “timer 5” for a 5-minute reminder, or try “follow” or “sleep”.\n\nTurn on local AI or Claude to ask questions.|こんにちは、デスクトップの相棒です。「タイマー 5」で5分後にお知らせします。「ついてくる」「眠る」も使えます。\n\nローカルAIかClaudeを有効にすると質問できます。|안녕하세요, 데스크톱 친구예요. “타이머 5”를 입력하면 5분 뒤 알려 드려요. “따라오기”나 “잠자기”도 쓸 수 있어요.\n\n로컬 AI나 Claude를 켜면 질문할 수 있어요.
+未開啟 Claude 時，問題只在本機處理。\n本機指令支援「記住 …」「忘記 …」「我的記憶」「計時 N」。|Without Claude, questions stay on this Mac.\nCommands: remember …, forget …, my memories, timer N.|Claudeがオフなら質問は端末内で処理します。\nコマンド：「覚えて …」「忘れて …」「記憶一覧」「タイマー N」|Claude가 꺼져 있으면 질문은 로컬에서만 처리합니다.\n명령: 기억해 …, 잊어줘 …, 내 기억, 타이머 N
+請啟用本機 AI 或 Claude，或使用本機指令。|Turn on local AI or Claude, or try a command.|ローカルAIかClaudeを有効にするか、コマンドを使ってください。|로컬 AI나 Claude를 켜거나 명령을 사용하세요.
+%@ 在等你確認喔。|%@ is waiting for your OK.|%@が確認を待っているよ。|%@이(가) 확인을 기다리고 있어요.
+有 %@ 個任務在跑，我幫你盯著。|%@ tasks are running. I’m watching them.|%@件のタスクが進行中。見張ってるよ。|작업 %@개가 진행 중이에요. 제가 지켜볼게요.
+%@ 還在忙，我在這裡陪你。|%@ is still busy. I’m here with you.|%@はまだ作業中。ここにいるよ。|%@은(는) 아직 바빠요. 제가 곁에 있을게요.
+今天收到 %@ 則回覆了，辛苦啦！|%@ replies today. Nice work!|今日は%@件の返信が届いたよ。おつかれさま！|오늘 답변 %@개를 받았어요. 수고했어요!
+早安！今天想先做哪件事？|Morning! What comes first today?|おはよう！今日は何から始める？|좋은 아침! 오늘은 뭐부터 할까요?
+上午過得好快，讓眼睛看看遠方吧。|The morning flew by. Rest your eyes on something far away.|午前はあっという間だね。遠くを見て目を休めよう。|오전이 금방 지나갔네요. 먼 곳을 보며 눈을 쉬어요.
+午餐時間到了，今天想吃什麼？|Lunchtime! What are you having?|お昼だよ。今日は何を食べる？|점심시간이에요. 오늘 뭐 먹을까요?
+下午了，陪我伸個懶腰吧。|Afternoon already. Stretch with me?|もう午後だね。一緒に伸びをしよう。|벌써 오후네요. 같이 기지개 켜요.
+晚上好，記得留點時間給自己。|Good evening. Save some time for yourself.|こんばんは。自分の時間も大切にね。|좋은 저녁이에요. 자신을 위한 시간도 남겨 두세요.
+夜深了，我陪你把手邊的事收個尾吧。|It’s late. Let’s wrap things up together.|もう遅いね。一緒に切り上げよう。|밤이 깊었어요. 같이 마무리해요.
+又一起工作了，今天也請多指教！|Working together again. Let’s have a good day!|また一緒だね。今日もよろしく！|또 함께 일하네요. 오늘도 잘 부탁해요!
+%@，我在這裡喔。|%@, I’m right here.|%@、ここにいるよ。|%@, 저 여기 있어요.
+今天是一起工作的第 %@ 天。|Day %@ of working together.|一緒に働いて%@日目だよ。|함께 일한 지 %@일째예요.
+鍵盤暖暖的，要來躺嗎？|The keyboard’s warm. Want to lie down?|キーボードあったかいよ。寝転ぶ？|키보드가 따뜻해. 누울래?
+我才沒有偷懶喵。|I’m not slacking. Meow.|サボってなんかないにゃ。|게으름 피우는 거 아니다냥.
+要不要一起休息一下？|Shall we rest a little?|少し一緒に休まない？|같이 조금 쉴까?
+好呀，我把耳朵借給你。|Sure. You can borrow my ears.|いいよ。耳を貸してあげる。|좋아, 내 귀를 빌려줄게.
+聽，風扇也有節拍！|Listen, even the fan has a beat!|聞いて、ファンにもリズムがある！|들어 봐, 팬에도 박자가 있어!
+收到，幫你配個鼓點。|Got it. I’ll add some drums.|了解、ドラムを合わせるね。|알았어, 드럼을 넣어 줄게.
+要去散步嗎？|Want to go for a walk?|お散歩行く？|산책 갈래?
+我跟著你，汪！|Right behind you, woof!|ついていくワン！|따라갈게, 멍!
+分你半根竹子。|Half my bamboo is yours.|竹を半分あげる。|대나무 반쪽 줄게.
+我坐在旁邊陪你。|I’ll sit beside you.|隣に座ってるね。|옆에 앉아 있을게.
+去桌角探險吧！|Let’s explore the corner of the desk!|机の端を探検しよう！|책상 구석을 탐험하자!
+吼，我來帶路。|Roar, I’ll lead the way.|ガオー、案内するよ。|어흥, 내가 안내할게.
+追得到我的尾巴嗎？|Can you catch my tail?|しっぽ、捕まえられる？|내 꼬리 잡을 수 있어?
+等我一下喵！|Wait up, meow!|待ってにゃ！|기다려냥!
+我們小跑一圈吧。|Let’s jog a lap.|軽く一周走ろう。|가볍게 한 바퀴 뛰자.
+等等我的長耳朵。|Wait for my long ears.|長い耳を待ってて。|내 긴 귀 좀 기다려 줘.
+跟著節拍跑！|Run to the beat!|リズムに乗って走ろう！|박자에 맞춰 뛰자!
+滑壘也算吧？|Sliding counts, right?|滑り込みもありだよね？|슬라이딩도 인정이지?
+跑得贏我嗎？|Can you outrun me?|競争する？|나보다 빨라?
+汪！快追上了！|Woof! Almost got you!|ワン！もう少しで追いつく！|멍! 거의 따라잡았어!
+我用滾的比較快。|Rolling is faster for me.|転がったほうが速いよ。|난 구르는 게 더 빨라.
+慢一點，等我！|Slow down, wait for me!|ゆっくり、待って！|천천히, 기다려!
+小恐龍出發！|Little dino, go!|ちび恐竜、出発！|꼬마 공룡 출발!
+我的尾巴跟上啦。|My tail’s catching up.|しっぽも追いついたよ。|내 꼬리도 따라왔어.
+來碰個肉球！|Paw bump!|肉球タッチ！|발바닥 터치!
+啪！不准捏喵。|Pat! No squeezing, meow.|ぺたっ！つまむの禁止にゃ。|톡! 꼬집지 마냥.
+把手給我，好嗎？|Give me your paw?|手を出してくれる？|손 좀 줄래?
+接住你的好心情了。|Caught your good mood.|いい気分、受け取ったよ。|네 좋은 기분을 받았어.
+來，拍在重拍上！|Hit it on the downbeat!|強拍に合わせて！|강박에 맞춰 짝!
+啪！剛好合拍。|Clap! Right on beat.|パチン！ぴったり。|짝! 딱 맞았어.
+碰一下爪子！|Bump paws!|お手タッチ！|앞발 터치!
+汪！好搭檔。|Woof! Good partner.|ワン！いい相棒。|멍! 좋은 짝꿍.
+來個慢動作擊掌。|A slow-motion high five.|スローモーションでハイタッチ。|슬로모션 하이파이브.
+軟綿綿的一掌。|A soft, fluffy one.|ふわふわの一発。|폭신폭신한 한 방.
+探險隊集合！|Explorers, assemble!|探検隊、集合！|탐험대 집합!
+收到！小爪出擊。|Roger! Tiny claws, go.|了解！小さな爪、出動。|알았다! 작은 발톱 출동.
+分你半張墊子喵。|You can have half the mat, meow.|マット半分あげるにゃ。|매트 반쪽 줄게냥.
+呼嚕嚕…|Purrr…|ゴロゴロ…|그르릉…
+靠在一起暖一點。|It’s warmer close together.|くっつくとあったかいね。|붙어 있으면 더 따뜻해.
+好夢，晚點見。|Sweet dreams. See you later.|おやすみ、またあとで。|잘 자, 이따 봐.
+播首搖籃曲吧。|Let’s play a lullaby.|子守唄を流そう。|자장가를 틀자.
+音量調到最小了。|Volume’s all the way down.|音量は最小にしたよ。|볼륨을 최소로 줄였어.
+我幫你守門。|I’ll guard the door.|見張っておくね。|내가 문을 지킬게.
+我也有點睏了。|I’m a little sleepy too.|私も少し眠くなってきた。|나도 조금 졸려.
+睡墊分你一半。|Half the mat is yours.|寝床を半分こしよう。|잠자리를 반 나눠 줄게.
+靠在一起睡吧。|Let’s sleep side by side.|くっついて寝よう。|붙어서 자자.
+找個山洞午睡吧。|Let’s nap in a cave.|洞窟でお昼寝しよう。|동굴에서 낮잠 자자.
+尾巴也收好了。|Tail tucked in, too.|しっぽもしまったよ。|꼬리도 잘 넣었어.
+伸個懶腰再看看喵？|Stretch, then take a look, meow?|伸びをしてから見てみるにゃ？|기지개 켜고 다시 볼까냥?
+先喝口水，好嗎？|A sip of water first?|まずお水を飲もう？|먼저 물 한 모금 어때?
+休息一首歌的時間吧！|Take a one-song break!|一曲分だけ休もう！|노래 한 곡만큼 쉬자!
+要不要散個步？|How about a walk?|少し歩かない？|산책 좀 할까?
+歇一會兒吧。|Rest for a bit.|ひと休みしよう。|잠깐 쉬자.
+看看探險進度嗎？|Check on the expedition?|探検の進み具合を見る？|탐험이 어디까지 갔는지 볼까?
+測試任務|Test task|テストタスク|테스트 작업
+遇到阻礙|Blocked|問題発生|막힘
+修正問題|Bug fix|不具合の修正|문제 수정
+功能調整|Feature change|機能の調整|기능 조정
+顯示尺寸|Display size|表示サイズ|표시 크기
+任務計時|Task timing|タスク計測|작업 시간
+碎念|Murmurs|つぶやき|혼잣말
+掛鉤|Hooks|フック|훅
+動畫|Animation|アニメーション|애니메이션
+測試|Tests|テスト|테스트
+推送|Push|プッシュ|푸시
+建置|Build|ビルド|빌드
+程式碼審查|Code review|コードレビュー|코드 리뷰
+文件|Docs|ドキュメント|문서
+介面設計|UI design|UIデザイン|UI 디자인
+分析|Analysis|分析|분석
+終端機|Terminal|ターミナル|터미널
+吃點心|Snack|おやつ|간식
+洗澡|Bath|お風呂|목욕
+送禮|Gift|プレゼント|선물
+安慰|Comfort|なぐさめる|위로
+打鬧|Play-fight|じゃれ合い|장난
+剛認識|Just met|知り合ったばかり|갓 만난 사이
+朋友|Friends|友だち|친구 사이
+好友|Good friends|仲良し|좋은 친구
+摯友|Best friends|親友|단짝
+飽足 %@ · 清潔 %@|Fullness %@ · Clean %@|満腹 %@ · 清潔 %@|포만감 %@ · 청결 %@
+依天氣撐傘、圍圍巾，晚上點夜燈|Umbrella, scarf and night lamp by weather and time|天気と時間で傘・マフラー・夜の明かり|날씨와 시간에 맞춰 우산, 목도리, 밤 조명
+我的電池格少了一格…|One battery bar is missing…|電池が一目盛り減ってる…|배터리 한 칸이 줄었어…
+只是提醒你，碗是空的喵。|Just saying, the bowl is empty. Meow.|言っておくけど、お皿が空だにゃ。|그냥 말해 두는데, 그릇이 비었다냥.
+如果有紅蘿蔔就好了。|A carrot would be lovely.|にんじんがあったらいいな。|당근이 있으면 좋겠다.
+肚子在打拍子，咕嚕咕嚕。|My tummy is drumming. Rumble, rumble.|おなかがリズムを刻んでる、ぐうぐう。|배가 박자를 맞추네, 꼬르륵.
+有骨頭嗎？有骨頭嗎？汪！|Got a bone? Got a bone? Woof!|骨ある？骨ある？ワン！|뼈다귀 있어? 뼈다귀 있어? 멍!
+竹子…好像吃完了。|The bamboo… seems to be gone.|竹…なくなったみたい。|대나무… 다 먹은 것 같아.
+隊長需要補給！吼！|Captain needs supplies! Roar!|隊長に補給を！ガオー！|대장에게 보급을! 어흥!
+這是保養用的亮晶晶螺絲。|A shiny screw for your upkeep.|お手入れ用のぴかぴかネジです。|관리용 반짝이는 나사야.
+收下了，會好好保管。|Received. I’ll keep it safe.|受け取りました。大切に保管します。|받았어. 잘 보관할게.
+剛好多一份，給你喵。|I had a spare. Take it, meow.|たまたま余っただけ。あげるにゃ。|마침 하나 남아서 주는 거다냥.
+才沒有很高興…謝謝喵。|I’m not that happy… thanks, meow.|別にうれしくない…ありがとにゃ。|별로 안 기쁜데… 고맙다냥.
+我摘了小花給你。|I picked you a little flower.|小さなお花を摘んできたよ。|작은 꽃을 따 왔어.
+好香，我會放在枕邊。|It smells lovely. I’ll keep it by my pillow.|いい香り。枕元に置くね。|향기로워. 베개 옆에 둘게.
+送你一首歌的唱片！|A record for you!|レコードをプレゼント！|음반을 선물할게!
+今晚就來循環播放。|It’s going on repeat tonight.|今夜はずっとリピートだね。|오늘 밤은 무한 반복이야.
+我最喜歡的球給你！|You can have my favourite ball!|一番好きなボールをあげる！|내가 제일 좋아하는 공 줄게!
+真的嗎？汪！謝謝！|Really? Woof! Thank you!|ほんと？ワン！ありがとう！|정말? 멍! 고마워!
+留了最嫩的竹子給你。|I saved you the softest bamboo.|一番やわらかい竹を取っておいたよ。|제일 연한 대나무를 남겨 뒀어.
+慢慢吃，才不浪費。|I’ll eat it slowly to savour it.|もったいないから、ゆっくり食べるね。|아까우니까 천천히 먹을게.
+這是探險撿到的寶石！|A gem I found exploring!|探検で見つけた宝石だよ！|탐험하다 주운 보석이야!
+哇，放進寶物箱！|Wow, into the treasure chest!|わあ、宝箱に入れよう！|와, 보물 상자에 넣자!
+偵測到低落，啟動陪伴。|Low mood detected. Starting company mode.|落ち込みを検知。そばにいます。|우울함 감지. 곁에 있을게.
+系統回溫中，謝謝。|Systems warming up. Thank you.|システムが温まってきました。ありがとう。|시스템이 따뜻해지고 있어. 고마워.
+借你靠一下，就一下喵。|Lean on me. Just for a bit, meow.|ちょっとだけ寄りかかっていいにゃ。|잠깐만 기대도 된다냥.
+…再靠久一點也可以。|…A little longer is fine too.|…もう少しこのままでもいいよ。|…조금 더 기대도 돼.
+沒關係，我在這裡。|It’s okay. I’m here.|大丈夫、ここにいるよ。|괜찮아, 내가 여기 있어.
+有你在，好多了。|I feel better with you here.|いてくれて、楽になったよ。|네가 있어서 훨씬 나아졌어.
+放首慢歌陪你。|I’ll play you a slow song.|ゆっくりな曲を流すね。|느린 노래를 틀어 줄게.
+心跳跟上節拍了。|My heartbeat found the rhythm.|鼓動がリズムに戻ったよ。|심장이 박자를 되찾았어.
+我陪你！我哪都不去！|I’ll stay! I’m not going anywhere!|そばにいる！どこにも行かない！|곁에 있을게! 아무 데도 안 가!
+汪…尾巴又想搖了。|Woof… my tail wants to wag again.|ワン…またしっぽを振りたくなった。|멍… 꼬리가 다시 흔들리려고 해.
+來，抱一下再說。|Come here, hug first.|まずはぎゅっとしよう。|이리 와, 일단 안아 줄게.
+暖暖的，不想動了。|So warm. I don’t want to move.|あったかい。動きたくない。|따뜻해. 움직이기 싫어.
+隊友累了就休息！|Tired teammates rest!|疲れた隊員は休もう！|지친 대원은 쉬는 거야!
+休息好再出發，吼。|Rest first, then onward. Roar.|休んだらまた出発だ、ガオー。|쉬고 나서 다시 출발, 어흥.
+碰撞測試，開始！|Collision test, begin!|衝突テスト、開始！|충돌 테스트, 시작!
+防護罩開啟！|Shields up!|シールド展開！|보호막 전개!
+看我的貓貓拳！|Take my cat punch!|猫パンチだにゃ！|냥냥 펀치!
+躲開了喵！|Dodged it, meow!|よけたにゃ！|피했다냥!
+輕輕推一下喔。|Just a gentle push.|そっと押すね。|살짝 밀게.
+呀，換我推你。|Eek, my turn to push.|わっ、今度は私の番。|앗, 이번엔 내 차례.
+對決要配鼓點！|A duel needs drums!|対決にはドラムが必要！|대결엔 드럼이 있어야지!
+咚！接招！|Boom! Take that!|ドン！くらえ！|둥! 받아라!
+來玩！來玩！汪！|Play! Play! Woof!|遊ぼう！遊ぼう！ワン！|놀자! 놀자! 멍!
+抓到你了，汪！|Got you, woof!|捕まえた、ワン！|잡았다, 멍!
+用肚子推你。|Belly bump.|おなかで押すよ。|배로 민다.
+彈回去了…呵呵。|Bounced right back… hehe.|はね返った…ふふ。|튕겨 나갔네… 후후.
+恐龍對決，吼！|Dino duel, roar!|恐竜対決、ガオー！|공룡 대결, 어흥!
+小爪防禦！|Tiny claw defence!|ちび爪ガード！|작은 발톱 방어!

@@ -7,6 +7,7 @@ enum LocalAI {
     static let folder=NSHomeDirectory()+"/Library/Application Support/M-01"
     static let python=folder+"/mlx-env/bin/python"
     static let queue=DispatchQueue(label:"local.desktop.m01.inference",qos:.utility)
+    static var stub:((String,String)->String)?   // Tests replace the model with this.
     static var engine:String? {
         #if canImport(FoundationModels)
         if #available(macOS 26.0,*),SystemLanguageModel.default.isAvailable {return "Apple Intelligence"}
@@ -18,6 +19,7 @@ enum LocalAI {
         let result:(String)->Void={text in
             receive(Language.output(text))
         }
+        if let stub {result(stub(instructions,input));return}
         #if canImport(FoundationModels)
         if #available(macOS 26.0,*),SystemLanguageModel.default.isAvailable {
             Task {

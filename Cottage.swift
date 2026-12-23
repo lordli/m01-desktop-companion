@@ -2,7 +2,8 @@ import Cocoa
 import SceneKit
 
 extension Bot {
-    func outfit(_ clothes:Set<Gear>){
+    func outfit(_ chosen:Set<Gear>){
+        let clothes=cold ? chosen.union([.scarf]):chosen
         for n in [headwear,bodywear] {n.childNodes.forEach{$0.removeFromParentNode()}}
         head.addChildNode(headwear)
         base.addChildNode(bodywear)
