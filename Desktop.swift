@@ -318,9 +318,8 @@ extension Controller {
             if job.running {line+="  "+job.elapsed(t)}
             if running.count>1 || (!job.running && !running.isEmpty) {
                 line=String(running.count)+L(" 件")+"  ·  "+line
-                if let other=running.first(where:{$0.id != job.id}) {
-                    line+="  |  "+other.label+"  "+other.elapsed(t)
-                }
+                // One task per line, three at most; the count covers the rest.
+                for other in running.filter({$0.id != job.id}).prefix(2) {line+="\n"+other.label+"  "+other.elapsed(t)}
             }
         }
         if line != workLabel.stringValue {
@@ -361,6 +360,8 @@ extension Controller {
         v.wantsLayer = true;v.layer?.backgroundColor = NSColor(srgbRed:0.04,green:0.13,blue:0.18,alpha:0.94).cgColor
         v.layer?.cornerRadius = 10
         workLabel.textColor = cyan
+        workLabel.alignment = .center
+        workLabel.maximumNumberOfLines = 3
         workLabel.font = .monospacedDigitSystemFont(ofSize:12,weight:.semibold)
         v.addSubview(workLabel)
         badge.contentView = v
