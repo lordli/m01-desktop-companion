@@ -110,7 +110,7 @@ extension Controller {
     func testPresence(){
         testBriefing()
         precondition(preview)
-        let now=Date(), t=uptime()
+        let now=Date(), t=uptime().rounded(.down) // Whole seconds, so adding 900 gives exactly 900.
         for minutes in [30,60,120] {
             setQuiet(minutes,now:now)
             updateQuiet(now.addingTimeInterval(Double(minutes*60-1)))
