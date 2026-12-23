@@ -119,7 +119,7 @@ python3 hooks.py install
 - 到 Codex CLI 的 `/hooks` 檢視並信任 M-01 的六個項目，指令都包含 `m01-event` 和 `codex`。Codex 依位置記錄信任，從舊版升級後需要重新信任一次。
 - 移除整合時執行 `python3 hooks.py remove`，其他工具的掛鉤不受影響。本機輔助執行檔與備份仍保留在 `~/Library/Application Support/M-01/`。
 
-[3.4 原始碼](https://github.com/lordli/m01-desktop-companion/tree/m01-v3.4) · [歷史版本](https://github.com/lordli/m01-desktop-companion/tags)。儲存庫不含建置後的 App、模型權重、金鑰或個人紀錄。
+[3.8 原始碼](https://github.com/lordli/m01-desktop-companion/tree/m01-v3.8) · [歷史版本](https://github.com/lordli/m01-desktop-companion/tags)。儲存庫不含建置後的 App、模型權重、金鑰或個人紀錄。
 
 ## 控制中心
 
