@@ -1,12 +1,5 @@
 import Cocoa
 import SwiftUI
-private final class ChatterPreview:Controller {
-    var response="陪你喝杯茶。"
-    override func askAI(_ key:String,_ prompt:String,instructions:String,timeout:Double,completion:@escaping(String,Int)->Void){
-        precondition(preview && key=="fixture" && !prompt.contains("PRIVATE"))
-        completion(response,response.isEmpty ? 503:200)
-    }
-}
 extension Controller {
     func testWorkLog(){
         precondition(preview)
@@ -96,17 +89,22 @@ extension Controller {
         precondition(Controller.spokenLine("早晨，主人正在忙工作",prompt:"早晨，主人正在忙工作。").isEmpty)
         precondition(Controller.shortLine("  嘿\n 一起加油  ")=="嘿 一起加油")
         precondition(Controller.shortLine(String(repeating:"字",count:40)).count==33)
-        let mock=ChatterPreview()
-        mock.secret.stringValue="fixture"
-        prefs.set(true,forKey:"aiChatter")
+        let mock=Controller()
+        var reply="陪你喝杯茶。",prompts=""
+        LocalAI.stub={prompts+=$0+$1;return reply}
         mock.tasks.receive("Codex",".start",uptime(),id:"PRIVATE")
         mock.generateLine()
-        precondition(mock.aiLine=="陪你喝杯茶。" && mock.aiRequest==nil)
-        mock.response=""
+        precondition(mock.aiLine=="陪你喝杯茶。" && mock.aiRequest==nil && !prompts.contains("PRIVATE"))
+        reply=""
         mock.generateLine()
-        precondition(mock.aiLine=="" && mock.aiStatus.contains("503"))
-        prefs.removeObject(forKey:"aiChatter")
-        print("PASS AI chatter with simulated success and service error")
+        precondition(mock.aiLine=="" && mock.aiStatus=="改用內建台詞")
+        reply="喵"
+        mock.input.stringValue="今天好嗎";mock.send()
+        precondition(mock.answer.string=="喵" && !mock.busy)
+        LocalAI.stub=nil
+        mock.input.stringValue="還在嗎";mock.send()
+        precondition(mock.answer.string.contains("請啟用") && !mock.busy)
+        print("PASS local chatter and questions with simulated success, failure and no engine")
         print("PASS relay topics, private text exclusion, elapsed time, morning window and multiline brief")
     }
     func testPresence(){
@@ -270,8 +268,137 @@ extension Controller {
         }
         print("PASS replayable moods, seven natures, mood lines and four-line chats that yield to work, quiet and costume changes")
     }
+    func testLanguages(){
+        defer {language(0);prefs.removeObject(forKey:"nickname")}
+        let han={(s:String) in s.unicodeScalars.contains{(0x4E00...0x9FFF).contains($0.value)}}
+        for (key,row) in Language.table {
+            precondition(row.count==5 && row.allSatisfy{!$0.isEmpty},key)
+            precondition(Set(row.map{$0.components(separatedBy:"%@").count}).count==1,key)
+            precondition(!han(row[1]) && !han(row[4]),key)
+        }
+        // Everything a pet can say must exist in English and Korean, not fall back to Chinese.
+        let sample=Life();sample.weather="";let t=uptime()
+        for index in [1,4] {
+            language(index)
+            var said=[String]()
+            for f in Friend.allCases {
+                said+=Duo.allCases.flatMap{[f.banter($0,false),f.banter($0,true)]}
+                said+=f.chatter.map(L)+[L(f.snack),L(f.nature.greet),L(f.nature.wait),L(Life.breakLine(f,count:0,hour:12)),L(f.name),L(f.trait)]
+                let q=Tasks();q.enabled=true
+                q.receive("Codex",".start",1);said.append(q.care(901,minutes:15,friend:f)!)
+                q.pending=[Tasks.Notice(text:"x",done:true)];said.append(q.take(f)!)
+            }
+            for hour in 0..<24 {said+=sample.contextLines(hour:hour,jobs:[],replies:3)}
+            said+=sample.contextLines(hour:9,jobs:[tasks.receive("Codex",".ask",t,id:"L")],replies:0)
+            said+=Topic.allCases.map{L($0.rawValue)}+Pastime.allCases.map{L($0.rawValue)}+Duo.allCases.map{L($0.rawValue)}
+            tasks.active=[:]
+            for line in said {precondition(!han(line),line)}
+        }
+        // Commands work in any language, whatever is on screen, and keep the content untouched.
+        changeFriend(.robot)
+        for (add,long,list,forget,clear,nick) in [
+            ("remember Tea A","Always remember Black Coffee","my memories","forget tea","clear memories","call me Lee"),
+            ("覚えて お茶","ずっと覚えて コーヒー","記憶一覧","忘れて お茶","記憶を消去","呼んで リー"),
+            ("기억해 녹차","계속 기억해 커피","내 기억","잊어줘 녹차","기억 삭제","불러줘 리"),
+            ("记住 茶","长期记住 咖啡","我的记忆","忘记 茶","清除记忆","叫我 李")] {
+            func say(_ q:String)->String {input.stringValue=q;send();return answer.string}
+            _ = say(add);_ = say(long)
+            precondition(bot.friend.notes.count==1 && bot.friend.kept.count==1,add)
+            precondition(say(list).contains(bot.friend.kept[0]) && long.hasSuffix(bot.friend.kept[0]))
+            _ = say(forget);precondition(bot.friend.notes.isEmpty && bot.friend.kept.count==1,forget)
+            _ = say(clear);precondition(bot.friend.kept.isEmpty)
+            _ = say(nick);precondition(nick.hasSuffix(prefs.string(forKey:"nickname")!))
+        }
+        precondition(Language.command("forgetting things")=="forgetting things" && Language.command("call meeting")=="call meeting")
+        print("PASS translations complete, no Chinese left in English or Korean speech, commands in five languages")
+    }
+    func testWorld(_ other:Controller){
+        defer {for k in ["noAmbience","snackDay"] {prefs.removeObject(forKey:k)}}
+        // Weather props need fresh data; the lamp only needs the clock.
+        precondition(Ambience.pick(degrees:9,wet:true,fresh:true,hour:12)==Ambience(umbrella:true,scarf:true))
+        precondition(Ambience.pick(degrees:9,wet:true,fresh:false,hour:12)==Ambience())
+        precondition(Ambience.pick(degrees:nil,wet:false,fresh:true,hour:23)==Ambience(lamp:true))
+        precondition(Ambience.pick(degrees:26,wet:false,fresh:true,hour:19)==Ambience())
+        let life=primary.life
+        life.degrees=5;life.wet=true;life.weather="";life.weatherAt=Date()
+        precondition(!ambience().umbrella && !ambience().scarf)
+        life.weather="x";precondition(ambience().umbrella && ambience().scarf)
+        life.weatherAt=Date().addingTimeInterval(-6000);precondition(!ambience().umbrella && !ambience().scarf)
+        life.weatherAt=Date();prefs.set(true,forKey:"noAmbience");precondition(ambience()==Ambience())
+        prefs.set(false,forKey:"noAmbience")
+        let t=uptime(),all=Ambience(umbrella:true,scarf:true,lamp:true)
+        mode = .stay;tasks.active=[:];tasks.pending=[];play.action=nil;bot.grab=nil;motion.reset()
+        for f in Friend.allCases {
+            changeFriend(f)
+            bot.cold=false
+            surroundings(all,t)
+            precondition(!play.umbrella.isHidden && !play.lamp.isHidden && !bot.bodywear.childNodes.isEmpty && f.clothes.isEmpty)
+            bot.head.position.y=0.93;bot.head.eulerAngles=V(-0.14,0.1,0);bot.base.eulerAngles=V(0,-0.2,0);bot.animateFriend(t,false,false)
+            for eye in bot.eyes {eye.scale.y=1}
+            bot.headwear.isHidden=false;bot.bodywear.isHidden=false
+            let data=NSBitmapImageRep(data:bot.snapshot().tiffRepresentation!)!
+            try! data.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"sky-\(f.rawValue).png"))
+        }
+        tasks.receive("Codex",".start",t,id:"rain");surroundings(all,t)
+        precondition(play.umbrella.isHidden && play.lamp.isHidden)
+        tasks.active=[:];surroundings(Ambience(),t)
+        precondition(play.umbrella.isHidden && play.lamp.isHidden && bot.bodywear.childNodes.isEmpty)
+        life.weather="";life.wet=false;life.degrees=nil
+        // Care drifts gently, survives a restart, and a month away changes little.
+        let start=Date(timeIntervalSince1970:0)
+        var c=Care();c.at=start
+        for m in 1...600 {c.advance(start.addingTimeInterval(Double(m)*60))}
+        precondition(abs(c.full-32.5)<0.1 && c.clean>55)
+        var away=Care();away.at=start;away.advance(start.addingTimeInterval(30*86400))
+        precondition(away.full>55 && away.clean>65)
+        away.advance(start);precondition(away.full>55 && away.at==start)
+        changeFriend(.panda)
+        Care(full:30,clean:30).save(.panda)
+        precondition(snackLine() != nil && snackLine()==nil)
+        prefs.removeObject(forKey:"snackDay")
+        until=0;showingAlert=false;deadline=nil;motion.touch=0
+        precondition(freeToPlay)
+        let untouched=Care.of(.dino).full
+        performPlay(.feed);performPlay(.bath)
+        precondition(abs(Care.of(.panda).full-60)<0.1 && Care.of(.panda).clean>99.9 && Care.of(.dino).full==untouched && snackLine()==nil)
+        for _ in 0..<5 {performPlay(.feed)}
+        precondition(Care.of(.panda).full>99.9 && wellbeing.contains("100"))
+        // Friendship follows the pair, not the role, and leaves affinity with the user alone.
+        changeFriend(.robot);other.changeFriend(.cat)
+        for f in Friend.allCases {Emotion.store[f]=Emotion()}
+        other.showingAlert=false;other.deadline=nil;other.motion.touch=0;other.tasks.pending=[];other.tasks.active=[:]
+        prefs.removeObject(forKey:Friendship.key(.robot,.cat))
+        let a=affinity,b=other.affinity
+        func visit(_ game:Duo){
+            until=0;other.until=0;mode = .roam;other.mode = .roam
+            playTogether(game)
+            place(target);other.place(other.target)
+            meeting(t);meeting(runtime.metAt+game.duration+0.1)
+            precondition(runtime.meetSide==0)
+        }
+        visit(.gift);visit(.wrestle);visit(.five)
+        precondition(Friendship.points(.robot,.cat)==9 && affinity==a && other.affinity==b,"\(Friendship.points(.robot,.cat)) \(affinity) \(a) \(other.affinity) \(b)")
+        changeFriend(.cat);other.changeFriend(.robot)
+        precondition(Friendship.points(bot.friend,other.bot.friend)==9 && Friendship.points(.robot,.dino)==0)
+        // The lonely one is comforted by the other, and speaks second.
+        Emotion.store[.cat]=Emotion(company:16)
+        until=0;other.until=0;mode = .roam;other.mode = .roam
+        prefs.set(0,forKey:"dialogIndex");play.requested=nil;play.action=nil;other.play.action=nil;runtime.nextMeeting=0
+        meeting(t)
+        precondition(play.game == .comfort && runtime.partnerAsks)
+        precondition(runtime.conversation==[Friend.robot.banter(.comfort,false),Friend.cat.banter(.comfort,true)])
+        let before=Emotion.of(.cat).company
+        place(target);other.place(other.target);meeting(t);meeting(runtime.metAt+Duo.comfort.duration+0.1)
+        precondition(Emotion.of(.cat).company>before+26.9 && !needsComfort)
+        precondition([0,19,20,50,80,100].map(Friendship.stage)==["剛認識","剛認識","朋友","好友","摯友","摯友"])
+        prefs.set(99,forKey:Friendship.key(.cat,.robot));visit(.gift)
+        precondition(Friendship.points(.robot,.cat)==100)
+        prefs.set(0,forKey:"dialogIndex")
+        for p in pets {p.cheer=0;p.heartUntil=0;p.runtime.delighted=0;p.play.action=nil}
+        print("PASS weather props, stale data, care drift, feeding, bathing, friendship by pair and comforting")
+    }
     func testMemory(_ other:Controller){
-        let keys=["noMemory","localNotes","claudeNotes","shareNotes","claude","claudeUsed","claudeDay"]
+        let keys=["noMemory","localNotes","claudeNotes","claude","claudeUsed","claudeDay"]
         defer {Claude.stub=nil;Claude.retryAt=0;for k in keys {prefs.removeObject(forKey:k)};for f in Friend.allCases {_ = f.memory("清除記憶")}}
         let a=Friend.robot,b=Friend.cat
         // Kept memories outlive the rolling twelve, and survive a fresh read of the stored domain.
@@ -293,7 +420,7 @@ extension Controller {
         precondition(b.keep("最後") && !b.keep("太多") && b.kept.count==Friend.keepLimit && b.keep("留1"))
         // Prompts: consent per engine, master switch, no mixing between pets, nothing after deletion.
         precondition(a.recall("claudeNotes").isEmpty && a.related("咖啡",3).isEmpty)
-        for k in ["claude","claudeNotes","localNotes","shareNotes"] {prefs.set(true,forKey:k)}
+        for k in ["claude","claudeNotes","localNotes"] {prefs.set(true,forKey:k)}
         precondition(a.related("我喜歡喝什麼",3).first=="我喜歡黑咖啡" && a.related("",1)==["事情13"])
         var sent=""
         Claude.stub={sent=$0+$1;return "好"}
@@ -301,7 +428,7 @@ extension Controller {
         func ask()->String {sent="";input.stringValue="喝什麼好";send();precondition(!sent.isEmpty);return sent}
         precondition(ask().contains("黑咖啡") && !sent.contains("留1"))
         prefs.set(true,forKey:"noMemory")
-        precondition(!ask().contains("黑咖啡") && ["localNotes","claudeNotes","shareNotes"].allSatisfy{a.recall($0).isEmpty} && a.kept.count==1)
+        precondition(!ask().contains("黑咖啡") && ["localNotes","claudeNotes"].allSatisfy{a.recall($0).isEmpty} && a.kept.count==1)
         prefs.set(false,forKey:"noMemory")
         aiLine="黑咖啡";aiRequest=UUID()
         input.stringValue="忘記 我喜歡黑咖啡";send()
@@ -409,7 +536,7 @@ extension Controller {
                 batch=self.runtime.pool.count
                 prefs.set(true,forKey:"claudeNotes")
                 _ = self.bot.friend.memory("長期記住 我最喜歡喝黑咖啡")
-                self.secret.stringValue="";self.input.stringValue="我最喜歡喝什麼？";self.send()
+                self.input.stringValue="我最喜歡喝什麼？";self.send()
                 print("murmurs",batch,self.runtime.pool.joined(separator:" / "))
                 print("valid",valid,"of",couples.count,"slowest",String(format:"%.1fs",times.max() ?? 0))
                 precondition(valid*3>=couples.count*2 && batch>=4)
@@ -445,6 +572,7 @@ extension Controller {
                 animatePlay(play.began+a.duration*(a == .ball ? 0.28:0.5))
                 precondition(play.cup.isHidden == (a != .coffee) && play.mat.isHidden == (a != .nap))
                 precondition(play.ball.isHidden == (a != .ball) && play.chest.isHidden == (a != .treasure))
+                precondition(play.bowl.isHidden == (a != .feed) && play.food.isHidden == (a != .feed) && play.tub.isHidden == (a != .bath))
                 if a == .nap {precondition(feeling(t) == .tired)}
                 if a == .ball {precondition(feeling(t) == .excited)}
                 let data=NSBitmapImageRep(data:bot.snapshot().tiffRepresentation!)!
@@ -470,6 +598,11 @@ extension Controller {
                 c.bot.animateFriend(t,false,false)
                 for eye in c.bot.eyes {eye.scale.y=1}
                 c.animatePlay(start+3.8)
+                precondition(game == .gift || c.play.present.isHidden)
+                if [.gift,.comfort,.wrestle].contains(game) {
+                    let data=NSBitmapImageRep(data:c.bot.snapshot().tiffRepresentation!)!
+                    try! data.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"duo-\(Duo.allCases.firstIndex(of:game)!)-\(c.runtime.meetSide<0 ? 0:1).png"))
+                }
                 if game == .five {
                     let data=NSBitmapImageRep(data:c.bot.snapshot().tiffRepresentation!)!
                     try! data.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:c.runtime.meetSide<0 ? "left.png":"right.png"))
@@ -482,7 +615,7 @@ extension Controller {
             precondition(runtime.meetSide==0 && other.runtime.meetSide==0)
         }
         for c in pets {c.animatePlay(t);c.runtime.delighted=0;c.runtime.contact=0;c.cheer=0}
-        print("PASS 42 poses, five emotions, four duo activities and task preemption")
+        print("PASS 56 poses, five emotions, seven duo activities and task preemption")
     }
     func testGrowth(){
         precondition(preview)
@@ -600,6 +733,8 @@ extension Controller {
         print("PASS recall both hidden pets")
         testCharacter(b)
         testMemory(b)
+        testLanguages()
+        testWorld(b)
         testClaude(b)
         testPlay(b)
         b.mode = .roam;mode = .roam
@@ -641,8 +776,20 @@ extension Controller {
             let file="Page"+String(page)+".png"
             try! bitmap.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:FileManager.default.currentDirectoryPath+"/"+file))
         }
-        for i in [0,1,2] {
+        for i in [0,1,2,4] {
             language(i)
+            show();panel.displayIfNeeded()
+            let desk=panel.contentView!,sheet=desk.bitmapImageRepForCachingDisplay(in:desk.bounds)!
+            desk.cacheDisplay(in:desk.bounds,to:sheet)
+            try! sheet.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"Assistant\(i).png"))
+            panel.orderOut(nil)
+            let pals=NSHostingView(rootView:Board(c:self).friends.frame(width:626,height:800).background(.white).preferredColorScheme(.light))
+            pals.frame.size=pals.fittingSize
+            runtime.dashboard!.win.contentView=pals
+            pals.layoutSubtreeIfNeeded();pals.displayIfNeeded()
+            let whole=pals.bitmapImageRepForCachingDisplay(in:pals.bounds)!
+            pals.cacheDisplay(in:pals.bounds,to:whole)
+            try! whole.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"Friends\(i).png"))
             let m=NSHostingView(rootView:Board(c:self,page:8))
             runtime.dashboard!.win.contentView=m
             m.layoutSubtreeIfNeeded();m.displayIfNeeded()

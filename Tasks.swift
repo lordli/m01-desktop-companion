@@ -185,7 +185,7 @@ final class Tasks {
         default:
             if !prefs.bool(forKey:"noRecap") {
                 var parts=[String]()
-                if !topics.isEmpty {parts.append(L("提到")+topics.joined(separator:"、"))}
+                if !topics.isEmpty {parts.append(L("提到")+topics.map(L).joined(separator:", "))}
                 if job.edits>0 {parts.append(localized("編輯請求 %@ 次",String(job.edits)))}
                 if active[key] != nil {parts.append(job.elapsed(time))}
                 job.recap=parts.joined(separator:" · ")
@@ -219,7 +219,7 @@ final class Tasks {
         }) else{return nil}
         active[job.id]?.warned=true
         let prompt=["要看看進度嗎？","伸個懶腰再看看喵？","先喝口水，好嗎？","休息一首歌的時間吧！","要不要散個步？","歇一會兒吧。","看看探險進度嗎？"][friend.rawValue]
-        return job.label+localized(" 已跑 %@ 分鐘，",String(Int((t-job.start)/60)))+(Language.index==0 ? prompt:L("要看看進度嗎？"))
+        return job.label+localized(" 已跑 %@ 分鐘，",String(Int((t-job.start)/60)))+L(prompt)
     }
     func take(_ f:Friend = .robot)->String? {
         guard enabled,!pending.isEmpty else{return nil}
@@ -279,6 +279,6 @@ extension Controller {
         guard tasks.enabled else {NSSound.beep();return}
         pet.orderFrontRegardless()
         if mode == .sleep {mode = .stay}
-        tasks.pending.append(Tasks.Notice(text:"測試任務",done:true))
+        tasks.pending.append(Tasks.Notice(text:L("測試任務"),done:true))
     }
 }

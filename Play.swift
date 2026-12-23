@@ -2,18 +2,18 @@ import Cocoa
 import SceneKit
 
 enum Pastime:String,CaseIterable {
-    case stretch="伸懶腰", yawn="打呵欠", coffee="喝咖啡", nap="打瞌睡", ball="玩球", treasure="開寶箱"
+    case stretch="伸懶腰", yawn="打呵欠", coffee="喝咖啡", nap="打瞌睡", ball="玩球", treasure="開寶箱", feed="吃點心", bath="洗澡"
     var duration:Double {
         switch self {
         case .nap:return 12
-        case .ball:return 7
+        case .ball,.feed,.bath:return 7
         case .coffee,.treasure:return 6
         default:return 4
         }
     }
 }
 enum Duo:String,CaseIterable {
-    case chat="聊天", chase="追逐", five="擊掌", rest="一起睡覺"
+    case chat="聊天", chase="追逐", five="擊掌", rest="一起睡覺", gift="送禮", comfort="安慰", wrestle="打鬧"
     var duration:Double {self == .rest ? 14:self == .chat ? 15.5:8}
 }
 extension Friend {
@@ -27,10 +27,12 @@ extension Friend {
         case .chase:lines=[["啟動追蹤模式！","引擎全開！"],["追得到我的尾巴嗎？","等我一下喵！"],["我們小跑一圈吧。","等等我的長耳朵。"],["跟著節拍跑！","滑壘也算吧？"],["跑得贏我嗎？","汪！快追上了！"],["我用滾的比較快。","慢一點，等我！"],["小恐龍出發！","我的尾巴跟上啦。"]]
         case .five:lines=[["同步成功，擊個掌！","能量同步完成！"],["來碰個肉球！","啪！不准捏喵。"],["把手給我，好嗎？","接住你的好心情了。"],["來，拍在重拍上！","啪！剛好合拍。"],["碰一下爪子！","汪！好搭檔。"],["來個慢動作擊掌。","軟綿綿的一掌。"],["探險隊集合！","收到！小爪出擊。"]]
         case .rest:lines=[["進入雙人省電模式。","充電中…"],["分你半張墊子喵。","呼嚕嚕…"],["靠在一起暖一點。","好夢，晚點見。"],["播首搖籃曲吧。","音量調到最小了。"],["我幫你守門。","我也有點睏了。"],["睡墊分你一半。","靠在一起睡吧。"],["找個山洞午睡吧。","尾巴也收好了。"]]
+        case .gift:lines=[["這是保養用的亮晶晶螺絲。","收下了，會好好保管。"],["剛好多一份，給你喵。","才沒有很高興…謝謝喵。"],["我摘了小花給你。","好香，我會放在枕邊。"],["送你一首歌的唱片！","今晚就來循環播放。"],["我最喜歡的球給你！","真的嗎？汪！謝謝！"],["留了最嫩的竹子給你。","慢慢吃，才不浪費。"],["這是探險撿到的寶石！","哇，放進寶物箱！"]]
+        case .comfort:lines=[["偵測到低落，啟動陪伴。","系統回溫中，謝謝。"],["借你靠一下，就一下喵。","…再靠久一點也可以。"],["沒關係，我在這裡。","有你在，好多了。"],["放首慢歌陪你。","心跳跟上節拍了。"],["我陪你！我哪都不去！","汪…尾巴又想搖了。"],["來，抱一下再說。","暖暖的，不想動了。"],["隊友累了就休息！","休息好再出發，吼。"]]
+        case .wrestle:lines=[["碰撞測試，開始！","防護罩開啟！"],["看我的貓貓拳！","躲開了喵！"],["輕輕推一下喔。","呀，換我推你。"],["對決要配鼓點！","咚！接招！"],["來玩！來玩！汪！","抓到你了，汪！"],["用肚子推你。","彈回去了…呵呵。"],["恐龍對決，吼！","小爪防禦！"]]
         }
         let line=lines[rawValue][answer ? 1:0]
-        if Language.index==0 || Language.index==3 {return Language.output(line)}
-        return L(lines[0][answer ? 1:0])
+        return L(line)
     }
 }
 
@@ -42,9 +44,12 @@ final class Playground {
     var cycle=0
     let cup=SCNNode(), mat=SCNNode(), ball=SCNNode(), chest=SCNNode(), lid=SCNNode()
     let mouth=SCNNode(), flash=SCNNode()
+    let bowl=SCNNode(), food=SCNNode(), tub=SCNNode(), present=SCNNode(), umbrella=SCNNode(), lamp=SCNNode()
+    var bubbles=[SCNNode](), served:Friend?
     var steam=[SCNNode](), gems=[SCNNode]()
     func build(_ bot:Bot){
         for n in [cup,mat,ball,chest,mouth,flash] {bot.stage.rootNode.addChildNode(n);n.isHidden=true}
+        buildWorld(bot)
         let mint=NSColor(red:0.13,green:0.74,blue:0.69,alpha:1)
         let gold=NSColor(red:1,green:0.72,blue:0.15,alpha:1)
         let plum=NSColor(red:0.33,green:0.22,blue:0.55,alpha:1)
@@ -79,7 +84,7 @@ final class Playground {
         }
     }
     func clear(){
-        for node in [cup,mat,ball,chest,mouth,flash] where !node.isHidden {node.isHidden=true}
+        for node in [cup,mat,ball,chest,mouth,flash,bowl,food,tub,present] where !node.isHidden {node.isHidden=true}
     }
     func begin(_ choice:Pastime,_ t:Double,calm:Double=1){
         action=choice
@@ -144,6 +149,8 @@ final class Playground {
             b.head.eulerAngles.y=ball.position.x*0.29
             b.head.eulerAngles.x=0.15-ball.position.y*0.14
             for (i,arm) in b.arms.enumerated(){arm.eulerAngles.x = -max(0,(i==0 ? -1:1)*ball.position.x-0.72)*ease}
+        case .feed:eat(b,u,ease)
+        case .bath:wash(b,u,ease)
         case .treasure:
             chest.isHidden=false
             chest.scale=V(ease,ease,ease)
@@ -184,7 +191,8 @@ extension Controller {
         if mode != .roam {mode = .stay}
         play.engaged=uptime()
         play.begin(choice,uptime(),calm:bot.friend.nature.calm)
-        if choice != .nap {feel(.play)}
+        if choice == .feed || choice == .bath {tend(choice);feel(.pat)}
+        else if choice != .nap {feel(.play)}
     }
     func playTogether(_ game:Duo){
         guard let other=partner,freeToPlay,other.freeToPlay,pet.screen==other.pet.screen,!prefs.bool(forKey:"noSocial") else{return}
@@ -236,6 +244,7 @@ extension Controller {
             arm.scale=V(1,1,1)
             arm.isHidden=bot.friend == .robot
         }
+        surroundings(ambience(),t)
         if runtime.quiet || mode == .sleep {return}
         let emotion=feeling(t)
         switch emotion {
@@ -267,7 +276,7 @@ extension Controller {
                 arm.eulerAngles.z=side*(0.35+1.58*lift)
                 arm.scale.y=1+0.54*lift
                 if abs(dt-3.8)<0.34 {play.flash.position=V(side*1.88,0.27,0.52);play.flash.isHidden=false}
-            default:break
+            default:together(primary.play.game,dt,t)
             }
         }else if mode == .stay || mode == .roam {
             if tasks.active.isEmpty && !runtime.motion {

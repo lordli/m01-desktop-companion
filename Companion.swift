@@ -97,7 +97,10 @@ extension Controller {
         for c in pets {c.runtime.meetSide=0;c.runtime.socialLine=nil;c.nextWalk=t+1}
         play.requested=nil
         runtime.conversation=[];runtime.waiting=false
-        runtime.metAt=0;runtime.nextMeeting=t+Double.random(in:120...245)
+        runtime.metAt=0;
+        // Good friends seek each other out a little more often.
+        let close=partner.map{Friendship.points(bot.friend,$0.bot.friend)} ?? 0
+        runtime.nextMeeting=t+Double.random(in:120...245)*(1-Double(close)/300)
     }
     func meeting(_ t:Double) {
         guard let other=partner else{return}
@@ -107,7 +110,9 @@ extension Controller {
         if runtime.meetSide==0 {
             if t<runtime.nextMeeting || until>t || other.until>t {return}
             if play.requested==nil && pets.contains(where:{$0.play.action != nil}) {return}
-            play.game=play.requested ?? Duo.allCases[prefs.integer(forKey:"dialogIndex") % Duo.allCases.count]
+            let turn=prefs.integer(forKey:"dialogIndex")
+            // Every other visit may turn into comforting; otherwise go round the games.
+            play.game=play.requested ?? (turn%2==0 && needsComfort != other.needsComfort ? .comfort:Duo.allCases[turn%Duo.allCases.count])
             play.requested=nil
             for c in pets {c.play.action=nil;c.play.engaged=t}
             runtime.meetSide = pet.frame.midX>=other.pet.frame.midX ? 1:-1
@@ -125,18 +130,19 @@ extension Controller {
                     Claude.dialogue(ask.bot.friend,reply.bot.friend){[weak self] in self?.useDialogue($0,t)}
                 }
             }else{
-                runtime.partnerAsks=false
-                runtime.conversation=[bot.friend.banter(play.game,false),other.bot.friend.banter(play.game,true)]
+                runtime.partnerAsks=play.game == .comfort ? needsComfort && !other.needsComfort:play.game == .gift && turn/2%2==1
+                let first=runtime.partnerAsks ? other:self,second=runtime.partnerAsks ? self:other
+                runtime.conversation=[first.bot.friend.banter(play.game,false),second.bot.friend.banter(play.game,true)]
             }
         }
         let elapsed=runtime.metAt==0 ? 0:t-runtime.metAt
-        let chase=play.game == .chase
+        let chase=play.game == .chase,close=[.five,.gift,.comfort,.wrestle].contains(play.game)
         let travel=chase ? min(185,area.width*0.19)*sin(elapsed*1.13):0
         let radius=max(pet.frame.width,other.pet.frame.width)/2
         for c in pets {
             let w=c.pet.frame.width
-            let gap=play.game == .five ? w*0.397 : chase ? radius+20:radius+38
-            let y=play.game == .five ? radius:w/2
+            let gap=close ? w*0.397 : chase ? radius+20:radius+38
+            let y=close ? radius:w/2
             c.target=CGPoint(x:area.midX+travel+c.runtime.meetSide*gap,y:area.minY+y)
             c.nextWalk=t+2
         }
@@ -146,7 +152,10 @@ extension Controller {
             if runtime.waiting && t-runtime.lastMeeting<7 {return}
             runtime.waiting=false
             runtime.metAt=t
-            for c in pets {c.bond(1);if play.game != .rest {c.cheer=t+0.8}}
+            for c in pets {
+                c.runtime.delighted=uptime()+5
+                if ![.rest,.comfort].contains(play.game) {c.cheer=t+0.8}
+            }
         }
         let dt=t-runtime.metAt
         let step=runtime.dialogStep
@@ -154,10 +163,13 @@ extension Controller {
             let speaker=(step%2==0) != runtime.partnerAsks ? self:other
             if murmurs {speaker.runtime.socialLine=runtime.conversation[step]}
             if play.game == .chat && step==3 {for c in pets {c.cheer=t+0.8}}
+            if step==1,play.game == .gift || play.game == .comfort {speaker.heartUntil=t+1.6}
             runtime.dialogStep+=1
         }
         if dt>=play.game.duration {
             earn(.duo(play.game,other.bot.friend))
+            Friendship.add(play.game,bot.friend,other.bot.friend)
+            if play.game == .comfort {(runtime.partnerAsks ? self:other).feel(.pat)}
             if growth.games>=50 {for c in pets {c.cheer=t+0.8;c.spinUntil=t+1.2}}
             prefs.set((prefs.integer(forKey:"dialogIndex")+1)%Duo.allCases.count,forKey:"dialogIndex")
             endMeeting(t)

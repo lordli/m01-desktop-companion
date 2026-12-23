@@ -32,24 +32,25 @@ final class Life {
     var prepared:(day:String,time:Double,todos:[String]?)?
     var freshWeather:String {Date().timeIntervalSince(weatherAt)<5400 ? weather:""}
     var weatherAt=Date.distantPast
+    var degrees:Double?,wet=false
     func contextLines(hour:Int,jobs:[Job],replies:Int)->[String] {
         var lines=[String]()
         if let waiting=jobs.first(where:{$0.phase == .ask}) {
-            lines.append(waiting.label+" 在等你確認喔。")
+            lines.append(localized("%@ 在等你確認喔。",waiting.label))
         }else if jobs.count>1 {
-            lines.append("有 "+String(jobs.count)+" 個任務在跑，我幫你盯著。")
+            lines.append(localized("有 %@ 個任務在跑，我幫你盯著。",String(jobs.count)))
         }else if let job=jobs.first {
-            lines.append(job.source+" 還在忙，我在這裡陪你。")
+            lines.append(localized("%@ 還在忙，我在這裡陪你。",job.source))
         }else if replies>0 {
-            lines.append("今天收到 "+String(replies)+" 則回覆了，辛苦啦！")
+            lines.append(localized("今天收到 %@ 則回覆了，辛苦啦！",String(replies)))
         }
         switch hour {
-        case 5..<10:lines.append("早安！今天想先做哪件事？")
-        case 10..<12:lines.append("上午過得好快，讓眼睛看看遠方吧。")
-        case 12..<14:lines.append("午餐時間到了，今天想吃什麼？")
-        case 14..<18:lines.append("下午了，陪我伸個懶腰吧。")
-        case 18..<22:lines.append("晚上好，記得留點時間給自己。")
-        default:lines.append("夜深了，我陪你把手邊的事收個尾吧。")
+        case 5..<10:lines.append(L("早安！今天想先做哪件事？"))
+        case 10..<12:lines.append(L("上午過得好快，讓眼睛看看遠方吧。"))
+        case 12..<14:lines.append(L("午餐時間到了，今天想吃什麼？"))
+        case 14..<18:lines.append(L("下午了，陪我伸個懶腰吧。"))
+        case 18..<22:lines.append(L("晚上好，記得留點時間給自己。"))
+        default:lines.append(L("夜深了，我陪你把手邊的事收個尾吧。"))
         }
         if !freshWeather.isEmpty {lines.append(freshWeather)}
         return lines
@@ -137,7 +138,7 @@ final class Life {
             get(URLRequest(url:geo.url!)){data in
                 guard prefs.string(forKey:"city")==city else{return}
                 guard let result = (data["results"] as? [[String:Any]])?.first,let lat = result["latitude"] as? Double,let lon = result["longitude"] as? Double else{self.weatherFailed("找不到城市或無法連線，請檢查天氣設定。");return}
-                let url = "https://api.open-meteo.com/v1/forecast?latitude=\(lat)&longitude=\(lon)&current=temperature_2m&hourly=precipitation_probability&forecast_hours=3"
+                let url = "https://api.open-meteo.com/v1/forecast?latitude=\(lat)&longitude=\(lon)&current=temperature_2m,precipitation&hourly=precipitation_probability&forecast_hours=3"
                 self.get(URLRequest(url:URL(string:url)!)){data in
                     guard prefs.string(forKey:"city")==city else{return}
                     guard let deg = (data["current"] as? [String:Any])?["temperature_2m"] as? Double else{self.weatherFailed("暫時讀不到天氣。");return}
@@ -145,6 +146,8 @@ final class Life {
                     let msg = (result["name"] as? String ?? city)+" \(Int(deg.rounded()))°C"+(rain.map{localized("，近 3 小時降雨機率最高 %@%%",String($0))} ?? "")
                     if self.weather.isEmpty || (rain ?? 0)>=60 {self.messages.append(msg)}
                     self.weather = msg
+                    self.degrees=deg
+                    self.wet=(((data["current"] as? [String:Any])?["precipitation"] as? Double) ?? 0)>0 || (rain ?? 0)>=60
                     self.weatherAt=Date();self.weatherDown=false
                 }
             }
@@ -175,10 +178,10 @@ extension Controller {
         }
         let sub = NSMenu()
         menu.item(withTitle:"桌面互動與提醒")?.submenu = sub
-        for (i,title) in ["放手掉落與視窗停靠","游標追逐","休息與喝水","低電量提醒","傍晚工作摘要","未讀旗標郵件（Apple Mail）","天氣城市…","Hevy 金鑰…","允許 AI 使用角色筆記"].enumerated() {
+        for (i,title) in ["放手掉落與視窗停靠","游標追逐","休息與喝水","低電量提醒","傍晚工作摘要","未讀旗標郵件（Apple Mail）","天氣城市…","Hevy 金鑰…"].enumerated() {
             let item = sub.addItem(withTitle:title,action:#selector(extra(_:)),keyEquivalent:"")
             item.target = self;item.tag = i+1
-            let on = [motion.gravity,motion.chase,!prefs.bool(forKey:"noBreak"),!prefs.bool(forKey:"noBattery"),!prefs.bool(forKey:"noSummary"),prefs.bool(forKey:"flaggedMail"),!(prefs.string(forKey:"city") ?? "").isEmpty,false,prefs.bool(forKey:"shareNotes")][i]
+            let on = [motion.gravity,motion.chase,!prefs.bool(forKey:"noBreak"),!prefs.bool(forKey:"noBattery"),!prefs.bool(forKey:"noSummary"),prefs.bool(forKey:"flaggedMail"),!(prefs.string(forKey:"city") ?? "").isEmpty,false][i]
             item.state = on ? .on:.off
         }
     }
@@ -233,15 +236,6 @@ extension Controller {
             if city {prefs.set(value,forKey:"city");life.weather = "";life.weatherDown = false} else {life.hevy = value;life.lastWorkout = ""}
             item.state = value.isEmpty ? .off:.on
             life.online = 0;life.next = 0;return
-        case 9:
-            if on {
-                let a = NSAlert()
-                a.messageText = L("將目前角色的筆記隨提問送給 OpenAI？")
-                a.informativeText = L("此設定適用所有角色。每次 AI 問答會附上當前角色的長期記憶與最近筆記。")
-                a.addButton(withTitle:L("允許"));a.addButton(withTitle:L("取消"))
-                guard a.runModal() == .alertFirstButtonReturn else{return}
-            }
-            prefs.set(on,forKey:"shareNotes")
         default:return
         }
         item.state = on ? .on:.off
