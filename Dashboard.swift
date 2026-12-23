@@ -59,7 +59,7 @@ struct Board:View {
                     .foregroundStyle(page==i ? .white:.white.opacity(0.72))
                 }
                 Spacer()
-                Label(L("桌面夥伴  3.8"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
+                Label(L("桌面夥伴  3.9"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
             }.padding(.top,55).padding(.bottom,25).padding(.horizontal,16).frame(width:174).background(navy).foregroundStyle(.white)
             TimelineView(.periodic(from:.now,by:1)){context in
                 let _=revision
@@ -240,7 +240,7 @@ struct Board:View {
                     }
                 }.frame(width:182).disabled(c.partner==nil || prefs.bool(forKey:"noSocial") || !c.pets.allSatisfy{$0.freeToPlay})
                 HStack{Button(L("一起玩")){c.meetNow()}.disabled(c.partner==nil || prefs.bool(forKey:"noSocial"));Button(L("測試工作動畫")){if let item=c.menu.item(withTitle:L("測試工作動畫")){c.extra(item)}}}
-                Text(L("工作、提醒與勿擾期間暫停玩耍。單擊開助理，雙擊切換工作視窗。")).font(.caption).foregroundStyle(muted)
+                Text(L("工作、提醒與勿擾期間暫停玩耍。單擊開助理，雙擊切換工作視窗。提醒顯示時，點一下直接前往。")).font(.caption).foregroundStyle(muted)
             }.padding(3)
         }
     }
@@ -258,6 +258,7 @@ struct Board:View {
                         Button(L("切換")){c.jump(j)}
                     }.padding(15).background(.white,in:RoundedRectangle(cornerRadius:14))
                 }
+                ForEach(GitHub.pulls){pullRow($0)}
             }.frame(maxHeight:265)
             Text(L("雙擊時開啟")).font(.headline)
             ForEach(c.tasks.names,id:\.self){name in
@@ -270,6 +271,19 @@ struct Board:View {
             }
             Text(L("切換到應用程式，不指定分頁。沒有短代號時，請檢查 /hooks 是否已信任 m01-event。")).font(.caption).foregroundStyle(muted)
         }
+    }
+    func pullRow(_ p:GitHub.Pull)->some View {
+        let (icon,tint)=["SUCCESS":("checkmark.circle.fill",Color.green),"FAILURE":("xmark.circle.fill",.red),"ERROR":("xmark.circle.fill",.red)][p.check] ?? (p.check.isEmpty ? "circle":"clock",muted)
+        return HStack{
+            Image(systemName:icon).foregroundStyle(tint)
+            Text(p.name).fontWeight(.semibold).lineLimit(1)
+            Spacer()
+            if p.conflict {Text(L("有衝突")).foregroundStyle(.orange)}
+            if p.reviews.contains(where:{$0.state=="CHANGES_REQUESTED"}) {Text(L("要求修改")).foregroundStyle(.orange)}
+            else if !p.reviews.isEmpty {Text(L("已核准")).foregroundStyle(.green)}
+            if p.comments>0 {Label(String(p.comments),systemImage:"bubble.left").foregroundStyle(muted)}
+            if let url=p.link {Button(L("開啟")){NSWorkspace.shared.open(url)}}
+        }.padding(15).background(.white,in:RoundedRectangle(cornerRadius:14))
     }
     func menuToggle(_ name:String)->some View {
         Toggle(L(name),isOn:Binding(get:{c.menu.item(withTitle:L(name))?.state == .on},set:{_ in
@@ -293,6 +307,7 @@ struct Board:View {
                     }
                 }
             }
+            if key=="github" {GitHub.reset()}
             if key=="claude" {
                 Claude.retryAt=0;Claude.problem=""
                 c.endMeeting(uptime())
@@ -325,6 +340,10 @@ struct Board:View {
                 Button(L("選擇行事曆…")){c.chooseCalendar()}
                 Text(L("簡報標題會在桌面顯示")).font(.caption).foregroundStyle(muted)
             }
+            Divider()
+            prefToggle("GitHub PR 通知","github")
+            Text(L("透過這台 Mac 已登入的 gh 查詢你的 PR，所有帳號一起看。不儲存權杖，不讀取標題與內容。")).font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
+            Text(GitHub.status).font(.caption).foregroundStyle(muted)
             Divider()
             prefToggle("使用 Claude 聊天、碎念與問答（Haiku 5.5）","claude")
             Text(L("透過這台 Mac 已登入的 Claude Code，會使用你的帳號額度。聊天與碎念只傳角色、時段、心情和是否忙碌，問答會傳你輸入的文字。任務回覆與摘要留在本機。")).font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)

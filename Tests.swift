@@ -735,6 +735,7 @@ extension Controller {
         testMemory(b)
         testLanguages()
         testWorld(b)
+        testGitHub(b)
         testClaude(b)
         testPlay(b)
         b.mode = .roam;mode = .roam
@@ -866,3 +867,117 @@ extension Controller {
         print("PASS Dock edges and hidden Dock, throw and 5 languages")
     }
 }
+extension Controller {
+    func testGitHubLive(){
+        prefs.set(true,forKey:"github")
+        GitHub.live=true;GitHub.reset()
+        GitHub.tick(uptime())
+        DispatchQueue.main.asyncAfter(deadline:.now()+25){
+            precondition(GitHub.problem.isEmpty && !GitHub.accounts.isEmpty && GitHub.accounts.values.allSatisfy{!$0.first},GitHub.problem)
+            precondition(GitHub.queue.isEmpty,"the first look must stay quiet")
+            print("PASS GitHub live:",GitHub.accounts.count,"accounts,",GitHub.pulls.count,"open PRs,",GitHub.pulls.map{$0.check})
+            prefs.set(false,forKey:"github");NSApp.terminate(nil)
+        }
+    }
+}
+extension Controller {
+    func testGitHub(_ other:Controller){
+        defer {GitHub.live=false;GitHub.reset();prefs.removeObject(forKey:"github");prefs.removeObject(forKey:"noSmartCare")}
+        func pr(_ n:Int,_ check:String,_ oid:String="a",reviews:[(String,String)]=[],state:String="CLEAN",url:String?=nil)->[String:Any] {
+            ["id":"P\(n)","number":n,"url":url ?? "https://github.com/me/app/pull/\(n)","repository":["name":"app"],"mergeStateStatus":state,"mergeable":state=="DIRTY" ? "CONFLICTING":"MERGEABLE",
+             "comments":["totalCount":2],"latestOpinionatedReviews":["nodes":reviews.map{["id":$0.0,"state":$0.1]}],
+             "commits":["nodes":[["commit":["oid":oid,"statusCheckRollup":check.isEmpty ? NSNull():["state":check] as Any]]]]]
+        }
+        func page(_ mine:[[String:Any]],review:[[String:Any]]=[],merged:[[String:Any]]=[])->[String:Any] {
+            ["mine":["nodes":mine],"review":["nodes":review],"merged":["nodes":merged]]
+        }
+        // The first look and a broken reply say nothing.
+        let a=GitHub.Account()
+        precondition(a.digest([:],0).isEmpty && a.first)
+        precondition(a.digest(page([pr(1,"SUCCESS"),pr(2,"PENDING")],review:[pr(9,"")],merged:[pr(5,"")]),0).isEmpty && a.open.count==2 && a.busy)
+        precondition(a.digest(page([pr(1,"SUCCESS"),pr(2,"PENDING")],review:[pr(9,"")]),60).isEmpty)
+        // Each result is told once; a rerun with the same result is not news, a new commit is.
+        var n=a.digest(page([pr(1,"SUCCESS"),pr(2,"SUCCESS",state:"BLOCKED")],review:[pr(9,"")]),120)
+        precondition(n.map{$0.kind}==[.passed] && n[0].text=="app #2 檢查通過了。" && !a.busy)
+        precondition(a.digest(page([pr(1,"SUCCESS"),pr(2,"PENDING")],review:[pr(9,"")]),180).isEmpty)
+        precondition(a.digest(page([pr(1,"SUCCESS"),pr(2,"SUCCESS")],review:[pr(9,"")]),240).isEmpty)
+        n=a.digest(page([pr(1,"FAILURE","b"),pr(2,"SUCCESS","b"),pr(3,"")],review:[pr(9,"")]),300)
+        precondition(n.map{$0.kind}==[.failed,.passed] && n[1].text=="app #2 檢查通過了，可以合併。" && n[0].pull?.id=="P1")
+        // Reviews, review requests and merges.
+        n=a.digest(page([pr(1,"FAILURE","b",reviews:[("R1","APPROVED")]),pr(2,"SUCCESS","b"),pr(3,"",reviews:[("R2","APPROVED"),("R3","CHANGES_REQUESTED")])],review:[pr(9,""),pr(8,"")]),360)
+        precondition(n.map{$0.kind}==[.approved,.changes,.review] && n[2].text=="app #8 在等你審查。")
+        precondition(a.digest(page([pr(1,"FAILURE","b",reviews:[("R1","APPROVED")]),pr(3,"")],review:[pr(9,""),pr(8,"")],merged:[pr(5,"")]),420).isEmpty)
+        // GitHub may list the merge later than it drops the open one. Other people's old merges stay out.
+        n=a.digest(page([pr(1,"FAILURE","b")],merged:[pr(2,""),pr(5,"")]),480)
+        precondition(n.map{$0.kind}==[.merged] && n[0].url?.absoluteString=="https://github.com/me/app/pull/2")
+        precondition(a.digest(page([pr(1,"FAILURE","b")],merged:[pr(2,"")]),540).isEmpty)
+        precondition(a.digest(page([pr(1,"FAILURE","b")],review:[pr(6,""),pr(7,"")]),600)[0].text=="有 2 個 PR 在等你審查。")
+        _ = a.digest(page([pr(1,"PENDING","c")]),700);precondition(a.busy)
+        _ = a.digest(page([pr(1,"PENDING","c")]),2600);precondition(!a.busy)
+        for bad in ["http://github.com/x","https://github.com.evil.test/x","file:///etc/passwd","javascript:1",""] {precondition(GitHub.Pull(pr(1,"",url:bad)).link==nil,bad)}
+        // Failures without a machine read differently from real ones.
+        func why(_ rows:[[String:Any]])->[String:Any] {["node":["commits":["nodes":[["commit":["statusCheckRollup":["contexts":["nodes":rows]]]]]]]]}
+        let none=["conclusion":"CANCELLED","annotations":["nodes":[["message":"The job was not acquired by Runner of type hosted even after multiple attempts"]]]] as [String:Any]
+        let real=["conclusion":"FAILURE","annotations":["nodes":[["message":"Process completed with exit code 133."]]]] as [String:Any]
+        precondition(GitHub.starved(why([none,["conclusion":"SUCCESS"]])) && !GitHub.starved(why([none,real])) && !GitHub.starved(why([none,["state":"FAILURE"]])) && !GitHub.starved(why([])))
+        // Shown one at a time, after tasks, with somewhere to go.
+        prefs.set(true,forKey:"noSmartCare")
+        other.mode = .stay;mode = .stay;audible=false;deadline=nil;runtime.quietForTest()
+        tasks.enabled=true;tasks.active=[:];play.action=nil;motion.reset();bot.grab=nil;panel.orderOut(nil);pet.orderFrontRegardless()
+        var t=uptime()
+        let url=URL(string:"https://github.com/me/app/pull/1")
+        GitHub.queue=[GitHub.News(kind:.passed,text:"測試 PR",url:url)]
+        tasks.pending=[];tasks.receive("Codex","",t,id:"tap",host:"com.apple.Terminal")
+        until=0;murmur(t)
+        precondition(words.stringValue.contains("Codex") && onTap != nil && !bubble.ignoresMouseEvents && GitHub.queue.count==1 && tasks.spoke?.host=="com.apple.Terminal")
+        t+=9;until=0;murmur(t)
+        precondition(words.stringValue=="測試 PR" && onTap != nil && runtime.sign == .passed && GitHub.queue.isEmpty)
+        var went=0
+        onTap={went+=1};until=uptime()+5
+        click(1);click(2)
+        precondition(went==1 && onTap==nil && until==0)
+        precondition(!tap())
+        tasks.receive("Codex",".ask",uptime(),id:"ask");precondition(waitingTap() != nil)
+        tasks.active=[:];precondition(waitingTap()==nil)
+        // Quiet mode keeps the notice for later and leaves nothing to click.
+        GitHub.queue=[GitHub.News(kind:.review,text:"稍後",url:url)];runtime.muted=true;murmur(uptime())
+        precondition(GitHub.queue.count==1 && onTap==nil && bubble.ignoresMouseEvents)
+        runtime.muted=false;GitHub.queue=[]
+        // Pets keep working when a notice arrives; the prop only shows while idle.
+        for (i,kind) in GitHub.Kind.allCases.enumerated(){
+            changeFriend(Friend.allCases[i])
+            until=uptime()+5;showingAlert=true;runtime.sign=kind
+            let now=uptime()
+            bot.head.position.y=0.93;bot.head.eulerAngles=V(-0.14,0.1,0);bot.base.eulerAngles=V(0,-0.2,0);bot.animateFriend(now,false,false)
+            for eye in bot.eyes {eye.scale.y=1}
+            animatePlay(now)
+            precondition(kind == .merged || play.signs[kind]!.isHidden==false)
+            let data=NSBitmapImageRep(data:bot.snapshot().tiffRepresentation!)!
+            try! data.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"sign-\(i).png"))
+        }
+        runtime.sign = .passed;tasks.receive("Codex",".start",uptime(),id:"busy");animatePlay(uptime())
+        precondition(play.signs[.passed]!.isHidden)
+        tasks.active=[:];tasks.pending=[];until=0;showingAlert=false;runtime.sign=nil
+        announce(GitHub.News(kind:.merged,text:"",url:nil),uptime());precondition(cheer>uptime() && play.requested==nil)
+        mode = .roam;other.mode = .roam;announce(GitHub.News(kind:.merged,text:"",url:nil),uptime())
+        precondition(play.requested == .five)
+        play.requested=nil;endMeeting(uptime());cheer=0;other.cheer=0;runtime.sign=nil
+        // Settings and the work page.
+        let account=GitHub.Account()
+        _ = account.digest(page([pr(1,"SUCCESS",reviews:[("R","APPROVED")]),pr(2,"FAILURE",state:"DIRTY"),pr(3,"PENDING",reviews:[("Q","CHANGES_REQUESTED")])]),0)
+        prefs.set(true,forKey:"github");GitHub.accounts=["me":account];GitHub.updated=Date()
+        for i in [0,1] {
+            language(i)
+            openDashboard()
+            let v=NSHostingView(rootView:Board(c:self,page:2));v.frame=NSRect(x:0,y:0,width:852,height:590)
+            runtime.dashboard!.win.contentView=v
+            v.layoutSubtreeIfNeeded();v.displayIfNeeded()
+            let image=v.bitmapImageRepForCachingDisplay(in:v.bounds)!
+            v.cacheDisplay(in:v.bounds,to:image)
+            try! image.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"Pulls\(i).png"))
+        }
+        language(0);runtime.dashboard!.win.orderOut(nil);runtime.dashboard=nil
+        print("PASS GitHub first look, results once, reviews, merges, missing machines, safe links and click-through")
+    }
+}
+private extension Runtime {func quietForTest(){muted=false;automaticHide=false}}

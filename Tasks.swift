@@ -63,7 +63,9 @@ final class Tasks {
         var recap=""
         var waiting:UUID?
         var fallbackAt=0.0
+        var job:Job?
     }
+    var spoke:Job?   // The job behind the line just returned by take or care.
     var pending = [Notice]()
     func message(_ text:String){pending.append(Notice(text:text))}
     var tokens = [Int32]()
@@ -181,7 +183,7 @@ final class Tasks {
             let failed = suffix == ".error"
             job.phase = failed ? .error : .interrupt
             job.expiry=time+8
-            pending.append(Notice(text:job.label+" "+L(failed ? "發生錯誤，請查看。" : "已中斷。"),source:source))
+            pending.append(Notice(text:job.label+" "+L(failed ? "發生錯誤，請查看。" : "已中斷。"),source:source,job:job))
         default:
             if !prefs.bool(forKey:"noRecap") {
                 var parts=[String]()
@@ -191,7 +193,7 @@ final class Tasks {
                 job.recap=parts.joined(separator:" · ")
             }
             active[key]=nil
-            pending.append(Notice(text:job.label,source:source,done:true,recap:job.recap))
+            pending.append(Notice(text:job.label,source:source,done:true,recap:job.recap,job:job))
             lastJob=job
             return job
         }
@@ -212,12 +214,14 @@ final class Tasks {
             $0.phase == .ask && $0.expiry>t && t-($0.awaitingSince ?? t)>=120
         }){
             active[job.id]?.awaitingSince=nil
+            spoke=job
             return job.label+L(" 兩分鐘前要求授權。若已允許可以忽略，否則請看一下。")
         }
         guard minutes>0,let job=running.first(where:{
             !$0.warned && $0.phase != .ask && t-$0.start>=Double(minutes*60) && $0.expiry>t
         }) else{return nil}
         active[job.id]?.warned=true
+        spoke=job
         let prompt=["要看看進度嗎？","伸個懶腰再看看喵？","先喝口水，好嗎？","休息一首歌的時間吧！","要不要散個步？","歇一會兒吧。","看看探險進度嗎？"][friend.rawValue]
         return job.label+localized(" 已跑 %@ 分鐘，",String(Int((t-job.start)/60)))+L(prompt)
     }
@@ -226,6 +230,7 @@ final class Tasks {
         if pending[0].waiting != nil && uptime()<pending[0].fallbackAt {return nil}
         let first = pending.removeFirst()
         lastDone = first.done
+        spoke=first.job
         if !lastDone {return first.text}
         let voice = [" 回覆好了，請查收！"," 回好了喵，換你啦。"," 有回覆囉，慢慢看。"," 回覆到站，輪到你了！"," 汪！回覆送到。"," 有新回覆，慢慢看。"," 吼！帶回新消息了！"][f.rawValue]
         return first.text + " " + L(String(voice.dropFirst())) + (first.recap.isEmpty ? "":"\n"+first.recap)

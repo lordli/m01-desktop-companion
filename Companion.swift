@@ -18,6 +18,7 @@ final class Runtime {
     var motion = false, muted = false, battery=false, automaticHide=false, manuallyHidden=false
     var meetSide:CGFloat=0
     var socialLine:String?
+    var tapped = -9.0,sign:GitHub.Kind?
     var conversation=[String](),partnerAsks=false,nextFeel=0.0,waiting=false
     var pool=[String](),poolKey="",poolTurn=false,refilling=false
     var dialogStep=0
@@ -57,6 +58,7 @@ extension Controller {
     }
     func click(_ count:Int){
         runtime.single?.cancel()
+        if uptime()-runtime.tapped<NSEvent.doubleClickInterval || tap() {return}
         if count>=2 {jump();return}
         let job=DispatchWorkItem{[weak self] in self?.bond(1);self?.show()}
         runtime.single=job

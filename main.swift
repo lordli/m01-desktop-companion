@@ -137,6 +137,13 @@ class Bot: SCNView {
     }
     override func rightMouseDown(with event:NSEvent){owner?.popup(event)}
 }
+final class Card:NSView {
+    var tap:(()->Void)?
+    override func acceptsFirstMouse(for event:NSEvent?)->Bool {true}
+    override func hitTest(_ point:NSPoint)->NSView? {frame.contains(point) ? self:nil}
+    override func mouseUp(with event:NSEvent){tap?()}
+    override func resetCursorRects(){addCursorRect(bounds,cursor:.pointingHand)}
+}
 class Controller:NSObject,NSApplicationDelegate {
     weak var leader:Controller?
     let runtime = Runtime(), journal = Journal()
@@ -266,6 +273,7 @@ class Controller:NSObject,NSApplicationDelegate {
     }
     let bubble = NSPanel(contentRect:.zero,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
     let words = NSTextField(labelWithString:"")
+    var onTap:(()->Void)?
     var hum:NSSound?
     var nextHum = ProcessInfo.processInfo.systemUptime + 15, until = 0.0
     var showingAlert=false,manualPending=false
@@ -280,7 +288,8 @@ class Controller:NSObject,NSApplicationDelegate {
         bubble.hidesOnDeactivate = false
         bubble.level = .floating
         bubble.collectionBehavior = [.canJoinAllSpaces,.ignoresCycle]
-        let card = NSView()
+        let card = Card()
+        card.tap={[weak self] in self?.tap()}
         card.wantsLayer = true
         card.layer?.cornerRadius = 16
         card.layer?.backgroundColor = NSColor(srgbRed:0.055,green:0.10,blue:0.17,alpha:0.91).cgColor
@@ -299,6 +308,7 @@ class Controller:NSObject,NSApplicationDelegate {
         if runtime.quiet || !pet.isVisible || mode == .sleep || bot.grab != nil {
             aiLine=nil;aiRequest=nil
             until = 0
+            onTap=nil;bubble.ignoresMouseEvents=true
             showingAlert=false
             manualPending=false
             nextHum = max(nextHum,t+15)
@@ -308,7 +318,7 @@ class Controller:NSObject,NSApplicationDelegate {
         if manual {manualPending=true}
         let ready = until <= t || (manualPending && !showingAlert)
 
-        if ready {showingAlert=false}
+        if ready {showingAlert=false;onTap=nil;runtime.sign=nil;tasks.spoke=nil}
         let task = ready ? tasks.take(bot.friend) : nil
         if task != nil && tasks.lastDone && tasks.running.isEmpty {
             cheer = t+0.8
@@ -319,11 +329,19 @@ class Controller:NSObject,NSApplicationDelegate {
         let event = ready && task == nil ? upcoming(t):nil
         let canRemind = ready && task == nil && event == nil && !secondary && deadline == nil
         let reminder = canRemind ? morning(t) ?? life.check(t,bot.friend,jobs.count):nil
+        if canRemind {GitHub.tick(t)}
+        let news=canRemind && reminder==nil && !GitHub.queue.isEmpty ? GitHub.queue.removeFirst():nil
+        if let news {primary.journal.append(news.text,"提醒")}
         if event != nil || reminder != nil {primary.journal.append(event != nil ? "行事曆即將開始":"生活提醒","提醒")}
-        let care = ready && !tasks.active.isEmpty && task == nil && event == nil && reminder == nil && deadline == nil
+        let care = ready && !tasks.active.isEmpty && task == nil && event == nil && reminder == nil && news == nil && deadline == nil
             ? tasks.care(t,minutes:prefs.object(forKey:"careMinutes") as? Int ?? 15,friend:bot.friend):nil
         if let care {primary.journal.append(care,"提醒")}
-        let alert = task ?? event ?? reminder ?? care
+        let alert = task ?? event ?? reminder ?? news?.text ?? care
+        if let job=tasks.spoke,task != nil || care != nil {onTap={[weak self] in self?.jump(job)}}
+        if let news {
+            announce(news,t)
+            if let url=news.url {onTap={NSWorkspace.shared.open(url)}}
+        }
         let social = ready && alert == nil && tasks.running.isEmpty ? runtime.socialLine:nil
         if social != nil {runtime.socialLine=nil}
         let auto = tasks.pending.isEmpty && runtime.meetSide == 0 && !tasks.running.contains(where:{$0.phase == .ask}) && murmurs && t >= nextHum && deadline == nil && !panel.isVisible
@@ -375,6 +393,7 @@ class Controller:NSObject,NSApplicationDelegate {
             if bubble.isVisible {bubble.orderOut(nil)}
             return
         }
+        if bubble.ignoresMouseEvents != (onTap==nil) {bubble.ignoresMouseEvents=onTap==nil}
         let a = area, f = pet.frame, size = bubble.frame.size
         let y = f.midY+f.height*0.39
         bubble.setFrameOrigin(NSPoint(x:max(a.minX,min(f.midX-size.width/2,a.maxX-size.width)),y:y+size.height <= a.maxY ? y : f.minY-size.height))
@@ -579,6 +598,7 @@ class Controller:NSObject,NSApplicationDelegate {
                 }
                 self.testCompanion()
                 if CommandLine.arguments.contains("--claude-check"){self.testClaudeLive();return}
+                if CommandLine.arguments.contains("--github-check"){self.testGitHubLive();return}
                 if CommandLine.arguments.contains("--local-check"){
                     LocalAI.generate("請用一句繁體中文摘要，保留尚未完成的事項。","已把寵物尺寸改為 125 點，測試通過，尚未推送。"){line in
                         precondition(!line.isEmpty && line.contains("125"))

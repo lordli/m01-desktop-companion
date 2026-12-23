@@ -45,11 +45,12 @@ final class Playground {
     let cup=SCNNode(), mat=SCNNode(), ball=SCNNode(), chest=SCNNode(), lid=SCNNode()
     let mouth=SCNNode(), flash=SCNNode()
     let bowl=SCNNode(), food=SCNNode(), tub=SCNNode(), present=SCNNode(), umbrella=SCNNode(), lamp=SCNNode()
-    var bubbles=[SCNNode](), served:Friend?
+    var bubbles=[SCNNode](), served:Friend?, signs=[GitHub.Kind:SCNNode]()
     var steam=[SCNNode](), gems=[SCNNode]()
     func build(_ bot:Bot){
         for n in [cup,mat,ball,chest,mouth,flash] {bot.stage.rootNode.addChildNode(n);n.isHidden=true}
         buildWorld(bot)
+        buildSigns(bot)
         let mint=NSColor(red:0.13,green:0.74,blue:0.69,alpha:1)
         let gold=NSColor(red:1,green:0.72,blue:0.15,alpha:1)
         let plum=NSColor(red:0.33,green:0.22,blue:0.55,alpha:1)
@@ -84,7 +85,7 @@ final class Playground {
         }
     }
     func clear(){
-        for node in [cup,mat,ball,chest,mouth,flash,bowl,food,tub,present] where !node.isHidden {node.isHidden=true}
+        for node in [cup,mat,ball,chest,mouth,flash,bowl,food,tub,present]+Array(signs.values) where !node.isHidden {node.isHidden=true}
     }
     func begin(_ choice:Pastime,_ t:Double,calm:Double=1){
         action=choice
@@ -291,5 +292,6 @@ extension Controller {
                 }
             }
         }
+        holdSign(t)
     }
 }
