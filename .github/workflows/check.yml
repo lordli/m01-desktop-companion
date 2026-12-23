@@ -1,8 +1,9 @@
 name: check
 on:
   pull_request:
-  push:
-    branches: [main]
+    # None of these reach the app, and macOS runners can take ten minutes to turn up.
+    paths-ignore: ['**.md', 'Film/**', '*.mp4', '*.jpg']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
