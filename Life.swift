@@ -4,18 +4,7 @@ import IOKit.ps
 
 extension Friend {
     var tone:String {["有禮而精準的維修機器人","傲嬌又貪吃的小貓","溫柔體貼的垂耳兔","聽音樂、說冷笑話的企鵝","熱情愛散步的柴犬","悠閒愛吃竹子的熊貓","勇敢好奇的小恐龍"][rawValue]}
-    var noteKey:String {"notes."+name}
-    var notes:[String] {prefs.stringArray(forKey:noteKey) ?? []}
     var persona:String {name+"，你是"+tone}
-    func memory(_ text:String)->String? {
-        if text == "我的記憶" {return notes.isEmpty ? "還沒記下事情。試試「記住 我喜歡咖啡」。" : notes.joined(separator:"\n")}
-        if text == "清除記憶" {prefs.removeObject(forKey:noteKey);return name+" 的筆記已清除。"}
-        guard text.hasPrefix("記住") else{return nil}
-        let v = text.dropFirst(2).trimmingCharacters(in:.whitespacesAndNewlines)
-        guard !v.isEmpty && v.count<=150 else{return "請在「記住」後輸入 1～150 字。"}
-        prefs.set(Array((notes.filter{$0 != v}+[v]).suffix(12)),forKey:noteKey)
-        return name+" 記住了「"+v+"」。只存在這台 Mac。"
-    }
 }
 
 final class Life {
@@ -70,7 +59,6 @@ final class Life {
             if count>0 {return localized("已經忙了 50 分鐘，還有 %@ 件任務在跑。我來盯著，先起來走走吧。",String(count))}
             if hour>=22 || hour<6 {return "夜深了，已經連續工作 50 分鐘，考慮收工休息嗎？"}
         }
-        if Language.index != 0 {return L("工作一段時間了，喝水、活動一下吧。")}
         return ["工作一段時間了，喝水、活動一下吧。","陪我伸個懶腰，再喝口水喵。","先休息一下，喝口水吧。","中場休息！補水，動一動。","汪！喝水再去散個步。","放下竹子，一起休息。","補充水分，繼續探險！"][f.rawValue]
     }
     func check(_ t:Double,_ f:Friend,_ count:@autoclosure ()->Int)->String? {
@@ -120,7 +108,7 @@ final class Life {
                         if failed {
                             self.messages.append("無法讀取郵件數量，請檢查自動化權限。")
                             self.checkingMail = true
-                        }else if count>self.unread {self.messages.append("郵件有 \(count) 封未讀的旗標信件。")}
+                        }else if count>self.unread {self.messages.append(localized("郵件有 %@ 封未讀的旗標信件。",String(count)))}
                         self.unread = count
                     }
                 }
@@ -135,23 +123,29 @@ final class Life {
             DispatchQueue.main.async {receive(json)}
         }.resume()
     }
+    // One notice per outage; the hourly retry stays quiet until weather comes back.
+    var weatherDown=false
+    func weatherFailed(_ text:String){
+        if !weatherDown {messages.append(text)}
+        weatherDown=true
+    }
     func refresh(){
         let city = prefs.string(forKey:"city") ?? ""
         if !city.isEmpty {
             var geo = URLComponents(string:"https://geocoding-api.open-meteo.com/v1/search")!
-            geo.queryItems = [.init(name:"name",value:city),.init(name:"count",value:"1"),.init(name:"language",value:"zh")]
+            geo.queryItems = [.init(name:"name",value:city),.init(name:"count",value:"1"),.init(name:"language",value:["zh","en","ja","zh","ko"][Language.index])]
             get(URLRequest(url:geo.url!)){data in
                 guard prefs.string(forKey:"city")==city else{return}
-                guard let result = (data["results"] as? [[String:Any]])?.first,let lat = result["latitude"] as? Double,let lon = result["longitude"] as? Double else{self.messages.append("找不到城市或無法連線，請檢查天氣設定。");return}
+                guard let result = (data["results"] as? [[String:Any]])?.first,let lat = result["latitude"] as? Double,let lon = result["longitude"] as? Double else{self.weatherFailed("找不到城市或無法連線，請檢查天氣設定。");return}
                 let url = "https://api.open-meteo.com/v1/forecast?latitude=\(lat)&longitude=\(lon)&current=temperature_2m&hourly=precipitation_probability&forecast_hours=3"
                 self.get(URLRequest(url:URL(string:url)!)){data in
                     guard prefs.string(forKey:"city")==city else{return}
-                    guard let deg = (data["current"] as? [String:Any])?["temperature_2m"] as? Double else{self.messages.append("暫時讀不到天氣。");return}
+                    guard let deg = (data["current"] as? [String:Any])?["temperature_2m"] as? Double else{self.weatherFailed("暫時讀不到天氣。");return}
                     let rain = ((data["hourly"] as? [String:Any])?["precipitation_probability"] as? [Int])?.max()
-                    let msg = (result["name"] as? String ?? city)+" \(Int(deg.rounded()))°C"+(rain.map{"，近 3 小時降雨機率最高 \($0)%"} ?? "")
+                    let msg = (result["name"] as? String ?? city)+" \(Int(deg.rounded()))°C"+(rain.map{localized("，近 3 小時降雨機率最高 %@%%",String($0))} ?? "")
                     if self.weather.isEmpty || (rain ?? 0)>=60 {self.messages.append(msg)}
                     self.weather = msg
-                    self.weatherAt=Date()
+                    self.weatherAt=Date();self.weatherDown=false
                 }
             }
         }
@@ -167,7 +161,7 @@ final class Life {
                 iso.formatOptions = [.withInternetDateTime,.withFractionalSeconds]
                 let date = iso.date(from:raw) ?? ISO8601DateFormatter().date(from:raw)
                 let days = date.map{Calendar.current.dateComponents([.day],from:Calendar.current.startOfDay(for:$0),to:Date()).day ?? 0}
-                let msg = days.map{$0 == 0 ? "今天已記錄訓練，做得好！":"上次訓練是 \($0) 天前，看看下一次計畫吧。"} ?? "Hevy 暫無可讀訓練。"
+                let msg = days.map{$0 == 0 ? "今天已記錄訓練，做得好！":localized("上次訓練是 %@ 天前，看看下一次計畫吧。",String($0))} ?? "Hevy 暫無可讀訓練。"
                 if msg != self.lastWorkout {self.messages.append(msg)}
                 self.lastWorkout = msg
             }
@@ -195,9 +189,9 @@ extension Controller {
         case "晨間簡報":showBrief();return
         case "今日摘要":
             show()
-            var lines = ["已陪伴你 "+String(prefs.integer(forKey:"together"))+" 個啟動日",life.summary,life.weather,life.lastWorkout].filter{!$0.isEmpty}
+            var lines = [localized("已陪伴你 %@ 個啟動日",String(prefs.integer(forKey:"together"))),life.summary,life.weather,L(life.lastWorkout)].filter{!$0.isEmpty}
             if let rows=agenda(Date()) {
-                lines.append(rows.isEmpty ? "今天沒有接下來的行程。":"接下來的行程")
+                lines.append(rows.isEmpty ? L("今天沒有接下來的行程。"):L("接下來的行程"))
                 lines+=rows.prefix(8)
             }
             answer.string = lines.joined(separator:"\n");return
@@ -207,7 +201,7 @@ extension Controller {
                 let c = n == "Claude Code" ? partner ?? self:self
                 if c.tasks.running.contains(where:{$0.source==n}) {continue}
                 c.pet.orderFrontRegardless()
-                if c.mode == "睡覺" {c.mode = "停留"}
+                if c.mode == .sleep {c.mode = .stay}
                 c.tasks.active[n] = Job(id:n,source:n,phase:.edit,start:uptime(),expiry:uptime()+5)
                 DispatchQueue.main.asyncAfter(deadline:.now()+4){[weak c] in
                     guard let c,let x = c.tasks.active[n],x.expiry <= uptime()+2,x.phase == .edit else{return}
@@ -228,7 +222,7 @@ extension Controller {
             let city = item.tag == 7
             let a = NSAlert()
             a.messageText = item.title
-            a.informativeText = city ? "輸入城市，例如 Taipei。每小時向 Open-Meteo 查詢天氣，留空關閉。":"只向 Hevy 查詢最近一次訓練。金鑰只留在記憶體，留空關閉。"
+            a.informativeText = city ? L("輸入城市，例如 Taipei。每小時向 Open-Meteo 查詢天氣，留空關閉。"):L("只向 Hevy 查詢最近一次訓練。金鑰只留在記憶體，留空關閉。")
             let field:NSTextField = city ? NSTextField():NSSecureTextField()
             field.frame = NSRect(x:0,y:0,width:290,height:26)
             if city {field.stringValue = prefs.string(forKey:"city") ?? ""}
@@ -236,14 +230,14 @@ extension Controller {
             NSApp.activate(ignoringOtherApps:true)
             guard a.runModal() == .alertFirstButtonReturn else{return}
             let value = field.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
-            if city {prefs.set(value,forKey:"city");life.weather = ""} else {life.hevy = value;life.lastWorkout = ""}
+            if city {prefs.set(value,forKey:"city");life.weather = "";life.weatherDown = false} else {life.hevy = value;life.lastWorkout = ""}
             item.state = value.isEmpty ? .off:.on
             life.online = 0;life.next = 0;return
         case 9:
             if on {
                 let a = NSAlert()
                 a.messageText = L("將目前角色的筆記隨提問送給 OpenAI？")
-                a.informativeText = L("此設定適用所有角色。每次 AI 問答會附上當前角色最近 12 筆筆記。")
+                a.informativeText = L("此設定適用所有角色。每次 AI 問答會附上當前角色的長期記憶與最近筆記。")
                 a.addButton(withTitle:L("允許"));a.addButton(withTitle:L("取消"))
                 guard a.runModal() == .alertFirstButtonReturn else{return}
             }

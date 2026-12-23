@@ -1,7 +1,13 @@
 import Cocoa
 import SceneKit
 
-let prefs = preview ? UserDefaults(suiteName:"local.desktop.m01.preview")! : UserDefaults.standard
+// Previews start blank in their own suite, so neither real settings nor a crashed run can sway a test.
+let prefs:UserDefaults = {
+    guard preview else{return .standard}
+    let name="local.desktop.m01.preview",suite=UserDefaults(suiteName:name)!
+    suite.removePersistentDomain(forName:name)
+    return suite
+}()
 let preview = CommandLine.arguments.contains("--preview")
 let uptime = {ProcessInfo.processInfo.systemUptime}
 
@@ -147,6 +153,7 @@ extension Controller {
         if !c.showingAlert && (suffix==".ask" || suffix==".start") {c.until=0}
         if !preview {
             if suffix.isEmpty {life.record(name);c.earn(.reply)}
+            if suffix==".error" {c.feel(.error)}
             if let kind=[".start":"開始",".ask":"等待授權",".error":"錯誤",".interrupt":"中斷","":"回覆"][suffix] {
                 journal.append(job.label+(job.recap.isEmpty ? "":"  "+job.recap),kind)
                 if ["中斷","錯誤","回覆"].contains(kind) {journal.add(kind);workLog.record(job,kind,stamp)}
@@ -169,6 +176,17 @@ extension Controller {
                     }
                 }
             }
+        }
+        if suffix.isEmpty {Tasks.projects[job.id]=nil}
+    }
+    // Unplugging a display or changing its resolution can strand a pet outside every screen.
+    func applicationDidChangeScreenParameters(_ notification:Notification){
+        guard !NSScreen.screens.isEmpty else{return}
+        for c in pets where c.bot.grab==nil {
+            let center=CGPoint(x:c.pet.frame.midX,y:c.pet.frame.midY)
+            if !NSScreen.screens.contains(where:{$0.frame.contains(center)}) {c.motion.reset()}
+            else if c.motion.destination != nil {continue}
+            c.place(center)
         }
     }
     func pair(_ on:Bool){
@@ -213,7 +231,7 @@ extension Controller {
         m.last=t
         defer {m.pointer=p}
         guard bot.grab==nil else{return}
-        if mode != "停留" && mode != "漫遊" {m.reset();return}
+        if mode != .stay && mode != .roam {m.reset();return}
         let idle = !runtime.quiet && tasks.active.isEmpty && tasks.pending.isEmpty && !showingAlert && deadline==nil && runtime.meetSide==0
         if !idle && !m.falling {
             if m.destination != nil {place(CGPoint(x:f.midX,y:f.midY))}
@@ -250,7 +268,7 @@ extension Controller {
             place(CGPoint(x:x,y:y))
             return
         }
-        guard m.chase,mode=="漫遊",play.action==nil,t>m.dodge,a.contains(p) else{return}
+        guard m.chase,mode == .roam,play.action==nil,t>m.dodge,a.contains(p) else{return}
         let distance=hypot(p.x-f.midX,p.y-f.midY),delta=hypot(p.x-m.pointer.x,p.y-m.pointer.y)
         if distance<r*0.94 && delta<12 {
             m.touch=t+0.72;m.paw=p.x<f.midX ? 0:1
@@ -267,7 +285,7 @@ extension Controller {
         let m=motion
         bot.head.position.z=0
         for wheel in bot.wheels {wheel.position.y = -1.22}
-        guard !runtime.quiet,tasks.active.isEmpty,mode != "小屋",mode != "睡覺" else{return}
+        guard !runtime.quiet,tasks.active.isEmpty,mode != .home,mode != .sleep else{return}
         if m.seat != nil && m.path.isEmpty {
             let lean=pow(max(0,sin(t*1.35)),4)
             bot.head.eulerAngles.x += lean*0.52
@@ -278,8 +296,7 @@ extension Controller {
                 foot.position.z += 0.47+0.23*swing
                 foot.position.y += 0.12*swing
             }
-            bot.head.position.z=0
-        for wheel in bot.wheels {wheel.position.y += (wheel.position.x<0 ? -1:1)*0.15*sin(t*5)}
+            for wheel in bot.wheels {wheel.position.y += (wheel.position.x<0 ? -1:1)*0.15*sin(t*5)}
         }else if t<m.touch {
             let arm=bot.arms[m.paw],lift=sin((m.touch-t)*Double.pi/0.72)
             arm.isHidden=false;arm.eulerAngles.z=(m.paw==0 ? -1:1)*(0.35+1.65*lift)
@@ -313,7 +330,7 @@ extension Controller {
             badge.setContentSize(NSSize(width:workLabel.frame.width+18,height:workLabel.frame.height+8))
         }
         let f = pet.frame
-        let visible = !runtime.quiet && pet.isVisible && mode != "睡覺" && bot.grab == nil
+        let visible = !runtime.quiet && pet.isVisible && mode != .sleep && bot.grab == nil
         if current != nil && visible {
             let a = area, w = badge.frame.width
             let top=bubble.isVisible ? max(f.maxY,bubble.frame.maxY+4):f.maxY
@@ -362,14 +379,14 @@ extension Controller {
             let dest=screens[(i+1)%screens.count].visibleFrame
             motion.destination=dest
             motion.path=[CGPoint(x:dest.midX,y:dest.minY+r)]
-            mode="漫遊";return
+            mode = .roam;return
         }
         if title=="跳上 Dock" {
             motion.path=Motion.dockRoute(screen.frame,a,r,CGPoint(x:f.midX,y:f.midY))
             guard !motion.path.isEmpty else{tasks.message("請先顯示 Dock。");return}
-            motion.dock=true;mode="漫遊";return
+            motion.dock=true;mode = .roam;return
         }
-        mode = "停留"
+        mode = .stay
         if title == "探頭" {
             let side:CGFloat = f.midX < a.midX ? -1:1
             let x = side<0 ? a.minX+r:a.maxX-r

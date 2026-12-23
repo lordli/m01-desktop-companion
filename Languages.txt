@@ -1,7 +1,7 @@
 語言|Language|言語|언어
 控制中心|Control Center|コントロールセンター|제어 센터
 桌面夥伴|Desktop companion|デスクトップの仲間|데스크톱 친구
-桌面夥伴  3.4|Companion 3.4|デスクペット 3.4|친구 3.4
+桌面夥伴  3.7|Companion 3.7|デスクペット 3.7|친구 3.7
 總覽|Overview|概要|개요
 夥伴|Pets|仲間|친구
 工作|Tasks|タスク|작업
@@ -215,8 +215,6 @@ M-01　維修機器人|M-01 · Repair bot|M-01　整備ロボット|M-01 수리 
 跨日記憶|Work habits|作業の傾向|작업 습관
 累積兩個工作日後，這裡會顯示常用工具和工作時段。|Typical tools and hours appear after two workdays.|2日分の記録でツールと時間帯を表示します。|이틀 후 자주 쓰는 도구와 시간대를 표시합니다.
 在本機保留近 28 天的任務時間與結果|Keep task times and results locally for 28 days|28日分の時間と結果を端末に保存|28일간 작업 시간과 결과를 로컬에 저장
-本機問答與碎念參考角色最近一筆筆記|Use the latest pet note in local chat and chatter|ローカルAIで最新のメモを参照|로컬 대화에서 최근 메모 사용
-在助理輸入「記住 我喜歡黑咖啡」、「我的記憶」或「清除記憶」。筆記和工作紀錄分開管理。|Assistant commands: 記住 + note, 我的記憶 to list, 清除記憶 to clear. Notes are separate from work logs.|メモは「記住 + 内容」で保存、「我的記憶」で表示、「清除記憶」で消去。作業記録とは別です。|記住 + 내용으로 메모 저장, 我的記憶로 조회, 清除記憶로 삭제합니다. 작업 기록과 별도입니다.
 每日任務|Daily goals|毎日の目標|일일 목표
 ✓ 已喝水|✓ Hydrated|✓ 水分補給済み|✓ 물 마심
 喝水打卡  +10|Drink water +10|水を飲む +10|물 마시기 +10
@@ -305,7 +303,7 @@ M-01　維修機器人|M-01 · Repair bot|M-01　整備ロボット|M-01 수리 
 逾期 · |Overdue · |期限切れ · |기한 지남 ·␠
 正在整理今日簡報…|Preparing your brief…|まとめを準備中…|브리핑 준비 중…
 本機摘要 · |Local summary · |ローカル要約 · |로컬 요약 ·␠
- 已等你確認兩分鐘，方便時看看授權內容。| has been waiting for approval for 2 minutes.| は承認待ちで2分経ちました。| 승인 대기 2분이 지났어요.
+ 兩分鐘前要求授權。若已允許可以忽略，否則請看一下。| asked for approval 2 minutes ago. Ignore this if you already allowed it.| が2分前に承認を求めました。許可済みなら気にしないでね。| 2분 전에 승인을 요청했어요. 이미 허용했다면 무시하세요.
  已跑 %@ 分鐘，| has run for %@ min. | は%@分経過。| %@분 경과.␠
 要看看進度嗎？|Check progress?|進み具合を見る？|진행 상황을 볼까?
 編輯請求 %@ 次|Edit requests: %@|編集依頼 %@回|편집 요청 %@회
@@ -321,7 +319,6 @@ M-01　維修機器人|M-01 · Repair bot|M-01　整備ロボット|M-01 수리 
 思考中…|Thinking…|考え中…|생각 중…
 請啟用本機 AI、輸入 API 金鑰，或使用本機指令。|Enable local AI, enter a key, or try a command.|ローカルAI、APIキー、またはコマンドを使ってください。|로컬 AI, API 키 또는 명령을 사용하세요.
 將目前角色的筆記隨提問送給 OpenAI？|Include pet notes with questions sent to OpenAI?|質問と一緒にメモをOpenAIに送信しますか？|질문과 함께 메모를 OpenAI에 보낼까요?
-此設定適用所有角色。每次 AI 問答會附上當前角色最近 12 筆筆記。|Applies to all pets. Each question includes the active pet’s last 12 notes.|全キャラ共通。質問ごとに現在のキャラの最新12件のメモを送信します。|모든 친구에게 적용됩니다. 질문마다 현재 친구의 최근 메모 12개를 보냅니다.
 允許|Allow|許可|허용
 套用|Apply|適用|적용
 獲得「%@」，解鎖%@。|Earned %@ and unlocked %@.|%@を獲得し、%@を解放。|%@ 달성, %@ 잠금 해제.
@@ -337,3 +334,185 @@ Mac 剩下 %@%% 電量，找個插座吧。|Battery at %@%%. Time to plug in.|�
 夜深了，已經連續工作 50 分鐘，考慮收工休息嗎？|It’s late. How about a break after 50 minutes?|もう夜遅いよ。50分頑張ったし休もうか。|늦었어요. 50분 일했으니 쉬어 볼까요?
  在等授權，開會前記得確認。| needs approval before your meeting.| は承認待ち。会議前に確認してね。| 승인 대기 중. 회의 전에 확인하세요.
 還有 %@ 件工作進行中，我會繼續幫你留意。|Tasks running: %@. I’ll keep watch.|%@件進行中。見ておくね。|%@건 진행 중. 지켜볼게요.
+打開雙寵物模式就能一起玩。|Turn on two-pet mode to play together.|ペットを2匹表示にすると一緒に遊べます。|두 친구 모드를 켜면 함께 놀 수 있어요.
+先在控制中心開啟夥伴互動。|Turn on pet interactions in Control Center first.|先にコントロールセンターで交流をオンにしてね。|먼저 제어 센터에서 친구 상호작용을 켜 주세요.
+等兩隻都在同一個桌面休息時再試吧。|Try again when both pets are resting on the same screen.|2匹が同じ画面で休んでいる時に試してね。|두 친구가 같은 화면에서 쉴 때 다시 해 보세요.
+找不到 %@，請在控制中心設定。|Can’t find %@. Set it in Control Center.|%@が見つかりません。コントロールセンターで設定してください。|%@을(를) 찾을 수 없어요. 제어 센터에서 설정하세요.
+無法切換至 %@|Couldn’t switch to %@|%@に切り替えられません|%@(으)로 전환할 수 없어요
+還沒記下事情。試試「記住 我喜歡咖啡」。|No notes yet. Try 記住 followed by a note.|メモはまだありません。「記住 + 内容」で保存できます。|아직 메모가 없어요. 記住 + 내용으로 저장해 보세요.
+%@ 的筆記已清除。|%@’s notes were cleared.|%@のメモを消去しました。|%@의 메모를 삭제했어요.
+請在「記住」後輸入 1～150 字。|Type 1–150 characters after 記住.|「記住」の後に1～150文字を入力してください。|記住 뒤에 1~150자를 입력하세요.
+%@ 記住了「%@」。只存在這台 Mac。|%@ will remember “%@”. Stored only on this Mac.|%@が「%@」を覚えました。このMacだけに保存します。|%@이(가) “%@”을(를) 기억했어요. 이 Mac에만 저장됩니다.
+無法讀取郵件數量，請檢查自動化權限。|Can’t read the mail count. Check Automation permission.|メール件数を読めません。オートメーションの許可を確認してください。|메일 수를 읽을 수 없어요. 자동화 권한을 확인하세요.
+郵件有 %@ 封未讀的旗標信件。|Unread flagged emails: %@.|未読のフラグ付きメールが%@通あります。|읽지 않은 깃발 메일이 %@통 있어요.
+找不到城市或無法連線，請檢查天氣設定。|City not found or offline. Check the weather setting.|都市が見つからないか、接続できません。天気の設定を確認してください。|도시를 찾을 수 없거나 연결되지 않아요. 날씨 설정을 확인하세요.
+暫時讀不到天氣。|Weather is unavailable right now.|今は天気を取得できません。|지금은 날씨를 불러올 수 없어요.
+，近 3 小時降雨機率最高 %@%%|, up to %@%% chance of rain in the next 3 hours|、3時間以内の降水確率は最大%@%%|, 3시간 내 강수 확률 최대 %@%%
+Hevy 連線失敗，請檢查金鑰。|Hevy connection failed. Check your key.|Hevyに接続できません。キーを確認してください。|Hevy에 연결할 수 없어요. 키를 확인하세요.
+今天已記錄訓練，做得好！|Workout logged today. Well done!|今日のトレーニングを記録済み。お疲れさま！|오늘 운동을 기록했어요. 잘했어요!
+上次訓練是 %@ 天前，看看下一次計畫吧。|Days since your last workout: %@. Plan the next one?|前回のトレーニングは%@日前。次の予定を見てみよう。|마지막 운동은 %@일 전이에요. 다음 계획을 볼까요?
+Hevy 暫無可讀訓練。|No Hevy workouts to show yet.|Hevyに表示できる記録がありません。|표시할 Hevy 운동 기록이 없어요.
+已陪伴你 %@ 個啟動日|Days together: %@|一緒に過ごした日数：%@|함께한 날: %@일
+今天沒有接下來的行程。|No more events today.|今日の予定はもうありません。|오늘 남은 일정이 없어요.
+接下來的行程|Upcoming events|これからの予定|다가오는 일정
+輸入城市，例如 Taipei。每小時向 Open-Meteo 查詢天氣，留空關閉。|Enter a city, such as Taipei. Weather is checked hourly with Open-Meteo. Leave blank to turn off.|都市名を入力（例：Taipei）。1時間ごとにOpen-Meteoで確認します。空欄でオフ。|도시를 입력하세요(예: Taipei). 매시간 Open-Meteo로 확인합니다. 비워 두면 꺼집니다.
+只向 Hevy 查詢最近一次訓練。金鑰只留在記憶體，留空關閉。|Only your latest workout is requested from Hevy. The key stays in memory. Leave blank to turn off.|Hevyの最新記録のみ取得します。キーはメモリ内だけに保持。空欄でオフ。|Hevy에서 최근 운동만 조회합니다. 키는 메모리에만 보관됩니다. 비워 두면 꺼집니다.
+無法讀取提醒事項|Can’t read Reminders|リマインダーを読めません|미리 알림을 읽을 수 없음
+請在系統設定 → 隱私權與安全性 → 提醒事項允許 M-01。|Allow M-01 in System Settings → Privacy & Security → Reminders.|システム設定 → プライバシーとセキュリティ → リマインダーでM-01を許可してください。|시스템 설정 → 개인정보 보호 및 보안 → 미리 알림에서 M-01을 허용하세요.
+尚未啟用行事曆提醒|Calendar reminders are off|カレンダー通知は無効です|캘린더 알림이 꺼져 있음
+請到系統設定 → 隱私權與安全性 → 行事曆，允許 M-01 完整取用，再重新選擇行事曆。|Give M-01 full access in System Settings → Privacy & Security → Calendars, then choose a calendar again.|システム設定 → プライバシーとセキュリティ → カレンダーでM-01にフルアクセスを許可し、もう一度選択してください。|시스템 설정 → 개인정보 보호 및 보안 → 캘린더에서 M-01에 전체 접근을 허용한 뒤 다시 선택하세요.
+%@ · 全部（%@ 等）|%@ · All (%@ and others)|%@ · すべて（%@ など）|%@ · 전체(%@ 등)
+選擇 M-01 的提醒來源|Choose calendars for M-01|M-01の通知元を選択|M-01 알림 캘린더 선택
+請選 Claude Duet 使用的 Google 帳號或單一日曆。若找不到，請先在 Mac「行事曆」加入 Google 帳號並完成同步。|Choose the Google account or calendar used by Claude Duet. If it’s missing, add the account in Calendar on your Mac and let it sync.|Claude Duetで使うGoogleアカウントかカレンダーを選択。見つからない場合は、Macのカレンダーに追加して同期してください。|Claude Duet에서 쓰는 Google 계정이나 캘린더를 선택하세요. 없으면 Mac 캘린더에 계정을 추가하고 동기화하세요.
+啟用提醒|Turn on reminders|通知をオン|알림 켜기
+已清除稱呼。|Nickname cleared.|呼び名を消去しました。|호칭을 지웠어요.
+好呀，%@！|Hi, %@!|よろしくね、%@！|좋아요, %@!
+請輸入「計時 1」到「計時 1440」。|Enter Timer 1 to Timer 1440.|「タイマー 1」～「タイマー 1440」で入力してください。|타이머 1부터 타이머 1440까지 입력하세요.
+本機模型暫時無法回應，請稍後再試。|The local model can’t answer right now. Try again later.|ローカルAIが応答できません。後でもう一度試してください。|로컬 AI가 응답할 수 없어요. 잠시 후 다시 시도하세요.
+未取得回答，請確認網路、金鑰與 API 額度。HTTP %@|No answer. Check your network, key and API quota. HTTP %@|回答がありません。ネットワーク、キー、API残高を確認してください。HTTP %@|답변을 받지 못했어요. 네트워크, 키, API 한도를 확인하세요. HTTP %@
+連線失敗，沿用本機（HTTP %@）|Connection failed, using preset lines (HTTP %@)|接続失敗、定型文を使用（HTTP %@）|연결 실패, 기본 대사 사용(HTTP %@)
+情境已改變，使用內建台詞|Situation changed, using preset lines|状況が変わったため定型文を使用|상황이 바뀌어 기본 대사 사용
+系統啟動完成，今天也請多指教。|Systems online. Glad to work with you today.|起動完了。今日もよろしくね。|시스템 시작 완료. 오늘도 잘 부탁해요.
+你來啦？我才沒有在等你喵。|Oh, you’re here? I wasn’t waiting, meow.|来たの？待ってなんかないにゃ。|왔어? 기다린 거 아니다냥.
+你來了，今天也慢慢來就好。|You’re here. Let’s take today gently.|来てくれたね。今日もゆっくりいこう。|왔구나. 오늘도 천천히 하자.
+嘿，今天的背景音樂選好了嗎？|Hey, picked today’s soundtrack yet?|やあ、今日のBGMは決まった？|안녕, 오늘의 배경 음악은 골랐어?
+你來了！你來了！汪！|You’re here! You’re here! Woof!|来た！来た！ワン！|왔다! 왔다! 멍!
+喔…你來啦。要一起坐著嗎？|Oh… you’re here. Want to sit together?|あ…来たんだ。一緒に座る？|어… 왔구나. 같이 앉을래?
+隊長報到！今天去哪裡探險？|Captain, reporting in! Where do we explore today?|隊長、到着！今日はどこを探検する？|대장 도착! 오늘은 어디를 탐험할까?
+正在監看進度，有變化會亮燈。|Monitoring progress. I’ll light up if it changes.|進行を監視中。変化があれば光るよ。|진행 상황을 지켜보는 중. 바뀌면 불을 켤게요.
+還沒好喔？那我先瞇一下…騙你的。|Not done yet? I’ll nap… just kidding.|まだなの？ちょっと寝るね…うそだよ。|아직이야? 잠깐 잘게… 농담이야.
+不急，我陪你一起等。|No rush. I’ll wait with you.|急がなくていいよ。一緒に待つね。|서두르지 마. 같이 기다릴게.
+等待也有節奏，咚、噠、咚。|Waiting has a beat too. Boom, tap, boom.|待つ時間にもリズムがあるよ。ドン、タッ、ドン。|기다림에도 리듬이 있어. 쿵, 짝, 쿵.
+好了嗎？好了嗎？我去門口看看！|Done yet? Done yet? I’ll check the door!|できた？できた？入口を見てくる！|됐어? 됐어? 문 앞에 가 볼게!
+竹子也要慢慢長，再等一下。|Bamboo takes time too. A little longer.|竹もゆっくり育つよ。もう少し待とう。|대나무도 천천히 자라. 조금만 더 기다리자.
+任務進行中，我守住洞口！|Mission in progress. I’ll guard the cave!|任務進行中。洞窟の入口は守るよ！|임무 진행 중. 동굴 입구는 내가 지킬게!
+電量偏低，動作放慢中。|Battery low. Moving slower.|電池が少なめ。ゆっくり動くね。|배터리가 부족해요. 천천히 움직일게요.
+今天的對話紀錄有點空。|Today’s chat log looks a little empty.|今日の会話ログ、ちょっと空っぽ。|오늘 대화 기록이 조금 비었어요.
+偵測到溫暖，請再停留一下。|Warmth detected. Please stay a while.|温もりを検知。もう少しいてね。|따뜻함 감지. 조금 더 있어 주세요.
+所有指標都很好，心情也是。|All readings look good. So does my mood.|数値は全部良好。気分もね。|모든 수치가 좋아요. 기분도요.
+眼皮好重…別吵我喵。|My eyelids are heavy… hush, meow.|まぶたが重い…静かににゃ。|눈꺼풀이 무거워… 조용히 해냥.
+不是想你，只是剛好走過來。|I didn’t miss you. I just happened by.|会いたかったんじゃないよ。通りかかっただけ。|보고 싶었던 게 아니야. 그냥 지나가던 길이야.
+允許你再摸三下喵。|You may pet me three more times, meow.|あと3回なでてもいいにゃ。|세 번 더 쓰다듬는 걸 허락한다냥.
+哼，今天勉強算開心吧。|Hmph. Today is almost fun.|ふん、今日はまあ楽しいかな。|흥, 오늘은 그럭저럭 즐겁네.
+耳朵垂下來了，有點睏。|My ears are drooping. A bit sleepy.|耳が垂れてきた。少し眠いな。|귀가 축 처졌어. 조금 졸려.
+可以陪我一下下嗎？|Could you stay with me a moment?|少しだけそばにいてくれる？|잠깐만 같이 있어 줄래?
+靠著你好安心喔。|I feel safe next to you.|そばにいると安心するな。|네 곁에 있으면 마음이 놓여.
+今天的風聽起來好溫柔。|The breeze sounds gentle today.|今日の風はやさしい音がするね。|오늘 바람 소리가 참 다정해.
+節拍慢下來了…換首搖籃曲。|The beat is slowing… time for a lullaby.|テンポが落ちてきた…子守唄にしよう。|박자가 느려졌어… 자장가로 바꾸자.
+獨唱有點久了，要合唱嗎？|Long solo. Want to make it a duet?|ソロが長いな。一緒に歌う？|독창이 길었어. 같이 부를래?
+這首歌想跟你一起聽。|I want to hear this song with you.|この曲は一緒に聴きたいな。|이 노래는 너랑 듣고 싶어.
+副歌來了，跟我一起搖！|Here comes the chorus. Sway with me!|サビが来たよ。一緒に揺れよう！|후렴이다. 같이 흔들자!
+跑太多圈了，先趴一下。|Too many laps. Lying down now.|走りすぎた。ちょっと伏せるね。|너무 많이 뛰었어. 잠깐 엎드릴게.
+我把球準備好了…你有空嗎？|I have the ball ready… are you free?|ボールは準備したよ…時間ある？|공을 준비해 놨어… 시간 있어?
+再摸摸！再摸摸！汪！|More pets! More pets! Woof!|もっとなでて！もっと！ワン！|더 쓰다듬어 줘! 더! 멍!
+尾巴自己搖起來了！|My tail is wagging by itself!|しっぽが勝手に動いてる！|꼬리가 저절로 흔들려!
+我去翻個身…然後不起來了。|I’ll roll over… and stay there.|寝返りをうって…そのまま起きない。|몸을 뒤집고… 그대로 안 일어날래.
+旁邊的位子一直留給你。|I’ve kept this seat for you.|隣の席はずっと空けてあるよ。|옆자리는 계속 비워 뒀어.
+抱一下，一下就好…再一下。|One hug, just one… okay, one more.|ぎゅっと一回だけ…もう一回。|한 번만 안아 줘… 한 번만 더.
+今天的竹子特別脆。|The bamboo is extra crunchy today.|今日の竹は特別シャキシャキ。|오늘 대나무는 유난히 아삭해.
+小恐龍需要…回洞裡充電。|Little dino needs… to recharge in the cave.|ちび恐竜は…洞窟で充電したい。|꼬마 공룡은… 동굴에서 충전이 필요해.
+探險隊只剩我一個了嗎？|Am I the only explorer left?|探検隊はぼくだけになったの？|탐험대에 나만 남은 거야?
+你是我最重要的隊員！|You’re my most important teammate!|きみは一番大事な隊員だよ！|너는 가장 소중한 대원이야!
+今天的吼聲特別響亮，吼！|My roar is extra loud today. Rawr!|今日の雄たけびは特別大きいよ、ガオー！|오늘은 포효가 유난히 우렁차. 크앙!
+你的燈一直亮著，不累嗎？|Your light is always on. Aren’t you tired?|ずっと光ってるけど、疲れない？|불이 계속 켜져 있네. 안 피곤해?
+省電模式很舒服，隨時能醒。|Power saving is comfy. I can wake anytime.|省電モードは快適。いつでも起きられるよ。|절전 모드는 편해요. 언제든 깰 수 있어요.
+那晚上誰來巡邏？|Then who patrols at night?|じゃあ夜は誰が見回るの？|그럼 밤에는 누가 순찰해?
+我來。路線已經排好了。|I do. The route is already planned.|ぼくだよ。ルートはもう決めてある。|제가요. 경로는 이미 정했어요.
+你在數什麼？|What are you counting?|何を数えてるの？|뭘 세고 있어?
+螺絲。目前一顆都沒少。|Screws. None missing so far.|ネジだよ。今のところ全部ある。|나사요. 아직 하나도 안 없어졌어요.
+也可以幫我數一數嗎？|Can you count mine too?|ぼくの分も数えてくれる？|내 것도 세어 줄래?
+你沒有螺絲，我數你的笑容。|You have no screws. I’ll count your smiles.|きみにネジはないから、笑顔を数えるね。|당신은 나사가 없으니 미소를 셀게요.
+鍵盤上真的那麼舒服嗎？|Is the keyboard really that comfy?|キーボードの上ってそんなに快適？|키보드 위가 그렇게 편해?
+很暖，但位子只有一個喵。|It’s warm, but there’s only one seat, meow.|暖かいよ。でも席は一つだけにゃ。|따뜻해. 하지만 자리는 하나뿐이다냥.
+那我坐旁邊可以嗎？|Can I sit beside you, then?|じゃあ隣に座ってもいい？|그럼 옆에 앉아도 돼?
+…只准靠過來一點點。|…Only a little closer.|…ちょっとだけなら近づいていいよ。|…아주 조금만 가까이 와.
+你剛剛在追什麼？|What were you chasing just now?|さっき何を追いかけてたの？|방금 뭘 쫓은 거야?
+才沒有追，是巡視。|I wasn’t chasing. I was inspecting.|追ってないよ。見回りだよ。|쫓은 게 아니야. 순찰이야.
+可是你撞到桌角了。|But you bumped into the desk.|でも机の角にぶつかったよ。|그런데 책상 모서리에 부딪혔잖아.
+那是桌角自己靠過來的喵！|The desk came at me, meow!|机の角が寄ってきたんだにゃ！|책상이 먼저 다가온 거다냥!
+你的耳朵能聽到多遠？|How far can your ears hear?|その耳、どこまで聞こえるの？|네 귀는 얼마나 멀리 들려?
+連零食袋打開都聽得到。|I can even hear a snack bag open.|おやつの袋を開ける音も聞こえるよ。|간식 봉지 여는 소리도 들려.
+那現在有聽到什麼嗎？|Can you hear anything now?|じゃあ今は何か聞こえる？|그럼 지금은 뭐가 들려?
+有，你的肚子在叫喔。|Yes. Your tummy is rumbling.|うん、きみのお腹が鳴ってるよ。|응, 네 배에서 꼬르륵 소리가 나.
+今天要不要跳高一點？|Want to jump higher today?|今日はもっと高く跳んでみる？|오늘은 더 높이 뛰어 볼래?
+好呀，可是落地要輕輕的。|Sure, but we must land softly.|いいよ。でも着地はそっとね。|좋아, 그런데 살살 내려와야 해.
+為什麼要輕輕的？|Why softly?|どうしてそっとなの？|왜 살살이야?
+怕吵到正在專心的人。|So we don’t disturb someone focusing.|集中している人の邪魔をしたくないから。|집중하는 사람을 방해할까 봐.
+你在聽什麼歌？|What song are you listening to?|何の曲を聴いてるの？|무슨 노래 들어?
+冰塊樂團的新歌，很酷。|The Ice Cubes’ new single. Very cool.|氷バンドの新曲。クールだよ。|얼음 밴드의 신곡이야. 아주 쿨해.
+有多酷？|How cool?|どれくらいクール？|얼마나 쿨한데?
+酷到耳機都結霜了。|My headphones got frosty.|ヘッドホンに霜がつくくらい。|헤드폰에 서리가 낄 정도야.
+可以教我跳舞嗎？|Can you teach me to dance?|踊りを教えてくれる？|춤 좀 가르쳐 줄래?
+先左搖，再右搖。|Sway left, then right.|まず左、それから右に揺れて。|먼저 왼쪽, 그다음 오른쪽으로 흔들어.
+然後呢？|And then?|それから？|그다음은?
+然後滑倒，這是副歌。|Then slip. That’s the chorus.|それから転ぶ。そこがサビだよ。|그다음엔 미끄러져. 그게 후렴이야.
+今天散步了嗎？|Did you go for a walk today?|今日は散歩した？|오늘 산책했어?
+散了三圈，還想再一圈！|Three laps, and I want one more!|3周したよ。もう1周したい！|세 바퀴 돌았어. 한 바퀴 더 돌고 싶어!
+你都不會累嗎？|Don’t you ever get tired?|疲れないの？|안 지쳐?
+看到你就又有力氣了，汪！|Seeing you recharges me, woof!|きみを見たら元気が出るよ、ワン！|널 보면 다시 힘이 나, 멍!
+那顆球去哪裡了？|Where did the ball go?|あのボール、どこへ行ったの？|그 공은 어디 갔어?
+我埋起來了，很安全。|I buried it. It’s safe.|埋めておいたよ。安全だよ。|내가 묻어 뒀어. 안전해.
+埋在哪裡？|Where did you bury it?|どこに埋めたの？|어디에 묻었는데?
+糟糕，我忘記了，汪…|Uh-oh, I forgot, woof…|しまった、忘れちゃった、ワン…|큰일이다, 잊어버렸어, 멍…
+你今天做了什麼？|What did you do today?|今日は何をしたの？|오늘 뭐 했어?
+吃竹子，然後休息。|Ate bamboo, then rested.|竹を食べて、休んだよ。|대나무 먹고 쉬었어.
+休息完呢？|And after resting?|休んだあとは？|쉬고 나서는?
+再吃一點，這叫規律。|Ate some more. That’s called routine.|また少し食べる。規則正しいでしょ。|조금 더 먹어. 이게 규칙적인 생활이야.
+要不要一起運動？|Want to exercise together?|一緒に運動しない？|같이 운동할래?
+我正在運動呀，慢慢翻身。|I am exercising. Rolling over slowly.|運動中だよ。ゆっくり寝返り。|운동하고 있어. 천천히 뒤집는 중이야.
+這樣算運動嗎？|Does that count?|それって運動なの？|그것도 운동이야?
+算，做完還要躺下來恢復。|Yes. Then I lie down to recover.|そうだよ。終わったら寝転んで回復。|그럼. 끝나면 누워서 회복해야 해.
+你真的是恐龍嗎？|Are you really a dinosaur?|本当に恐竜なの？|정말 공룡이야?
+當然！只是還在長大。|Of course! I’m just still growing.|もちろん！まだ成長中なだけ。|물론이지! 아직 크는 중이야.
+長大想做什麼？|What will you do when you’re big?|大きくなったら何をしたい？|크면 뭐 하고 싶어?
+保護大家的小屋，吼！|Protect everyone’s house, rawr!|みんなの家を守るよ、ガオー！|모두의 집을 지킬 거야, 크앙!
+桌面的另一邊有什麼？|What’s on the far side of the desktop?|デスクトップの向こうには何があるの？|바탕화면 저쪽에는 뭐가 있어?
+有一座圖示堆成的高山。|A tall mountain made of icons.|アイコンでできた高い山があるよ。|아이콘으로 쌓인 높은 산이 있어.
+你爬上去過嗎？|Have you climbed it?|登ったことある？|올라가 본 적 있어?
+爬到一半，先回來吃點心。|Halfway. Then I came back for snacks.|半分まで。おやつに戻ってきたんだ。|절반까지. 간식 먹으러 돌아왔어.
+陪我伸個懶腰，再喝口水喵。|Stretch with me, then have some water, meow.|一緒に伸びをして、水を飲むにゃ。|같이 기지개 켜고 물 마시자냥.
+先休息一下，喝口水吧。|Take a little rest and a sip of water.|少し休んで、水を飲もうね。|잠깐 쉬고 물 한 모금 마시자.
+中場休息！補水，動一動。|Intermission! Drink up and move.|ここで休憩！水を飲んで体を動かそう。|쉬는 시간! 물 마시고 움직이자.
+汪！喝水再去散個步。|Woof! Water first, then a walk.|ワン！水を飲んで散歩に行こう。|멍! 물 마시고 산책 가자.
+放下竹子，一起休息。|Put down the bamboo and rest with me.|竹を置いて、一緒に休もう。|대나무는 내려놓고 같이 쉬자.
+補充水分，繼續探險！|Refill on water, then explore on!|水分補給して、探検を続けよう！|물 보충하고 탐험을 계속하자!
+孤單|Lonely|さびしい|외로움
+撒嬌|Cuddly|甘えたい|애교 중
+心情 %@ · 體力 %@ · 陪伴 %@|Joy %@ · Energy %@ · Company %@|気分 %@ · 体力 %@ · ふれあい %@|기분 %@ · 체력 %@ · 교감 %@
+使用 Claude 聊天、碎念與問答（Haiku 5.5）|Use Claude for chats, murmurs and questions (Haiku 5.5)|会話・つぶやき・質問にClaudeを使う（Haiku 5.5）|대화, 혼잣말, 질문에 Claude 사용(Haiku 5.5)
+透過這台 Mac 已登入的 Claude Code，會使用你的帳號額度。聊天與碎念只傳角色、時段、心情和是否忙碌，問答會傳你輸入的文字。任務回覆與摘要留在本機。|Uses Claude Code signed in on this Mac and counts toward your account usage. Chats and murmurs send only character, time of day, mood and whether you’re busy. Questions send what you type. Task replies and summaries stay local.|このMacでログイン済みのClaude Codeを使い、アカウントの利用枠を消費します。会話とつぶやきはキャラ・時間帯・気分・忙しさのみ、質問は入力した文章を送信。作業の返信と要約は端末内に残ります。|이 Mac에 로그인된 Claude Code를 사용하며 계정 사용량에 포함됩니다. 대화와 혼잣말은 캐릭터, 시간대, 기분, 바쁨 여부만, 질문은 입력한 글을 전송합니다. 작업 답변과 요약은 로컬에 남습니다.
+測試連線|Test connection|接続テスト|연결 테스트
+找不到 Claude Code|Claude Code not found|Claude Codeが見つかりません|Claude Code를 찾을 수 없음
+未啟用|Off|オフ|꺼짐
+今天 %@ / %@ 次|Today: %@ / %@ calls|今日 %@ / %@ 回|오늘 %@ / %@회
+已達上限，改用內建台詞|Limit reached, using preset lines|上限に達したため定型文を使用|한도 도달, 기본 대사 사용
+請在終端機執行 claude auth login|Run claude auth login in Terminal|ターミナルで claude auth login を実行してください|터미널에서 claude auth login을 실행하세요
+暫時無法使用，稍後再試|Unavailable for now, will retry later|一時的に利用できません。後で再試行します|지금은 사용할 수 없어요. 나중에 다시 시도합니다
+Claude 暫時無法回答。|Claude can’t answer right now.|Claudeは今答えられません。|Claude가 지금은 답할 수 없어요.
+此設定適用所有角色。每次 AI 問答會附上當前角色的長期記憶與最近筆記。|Applies to all pets. Each question includes the active pet’s long-term memories and recent notes.|全キャラ共通。質問ごとに現在のキャラの長期記憶と最近のメモを送信します。|모든 친구에게 적용됩니다. 질문마다 현재 친구의 장기 기억과 최근 메모를 보냅니다.
+記憶|Memories|記憶|기억
+長期記憶|Long-term|長期記憶|장기 기억
+最近筆記|Recent notes|最近のメモ|최근 메모
+記憶內容|Memory text|記憶の内容|기억 내용
+儲存|Save|保存|저장
+刪除|Delete|削除|삭제
+新增|Add|追加|추가
+角色|Pet|キャラ|친구
+長期保留|Keep|長期保存|계속 보관
+記住這天|Keep this day|この日を記憶|이날 기억하기
+新增長期記憶，例如：我喜歡黑咖啡|Add a long-term memory, e.g. I like black coffee|長期記憶を追加（例：ブラックコーヒーが好き）|장기 기억 추가(예: 블랙커피를 좋아해요)
+還沒有長期記憶。|No long-term memories yet.|長期記憶はまだありません。|아직 장기 기억이 없어요.
+在助理輸入「記住 …」會出現在這裡。|Type 記住 + a note in the assistant to add one here.|アシスタントで「記住 + 内容」と入力するとここに表示されます。|어시스턴트에 記住 + 내용을 입력하면 여기에 표시됩니다.
+最近筆記滿 12 筆會移除最舊的，長期記憶會一直保留。只存在這台 Mac，請勿存密碼。|After 12 recent notes the oldest is removed. Long-term memories stay. Stored only on this Mac. Don’t save passwords.|最近のメモは12件を超えると古い順に消えます。長期記憶は残ります。このMacだけに保存。パスワードは保存しないでください。|최근 메모는 12개를 넘으면 오래된 것부터 삭제됩니다. 장기 기억은 유지됩니다. 이 Mac에만 저장되며 비밀번호는 저장하지 마세요.
+讓 AI 使用記憶|Let AI use memories|AIに記憶の利用を許可|AI가 기억을 사용하도록 허용
+關閉後記憶仍保留，但不會提供給任何 AI。|When off, memories are kept but never given to any AI.|オフにすると記憶は残りますが、どのAIにも渡しません。|끄면 기억은 남지만 어떤 AI에도 제공되지 않습니다.
+本機問答與碎念參考角色記憶|Use memories in local chat and murmurs|ローカルAIの会話とつぶやきで記憶を参照|로컬 대화와 혼잣말에서 기억 사용
+Claude 問答附上角色記憶|Include memories in Claude questions|Claudeへの質問に記憶を添付|Claude 질문에 기억 포함
+OpenAI 問答附上角色記憶|Include memories in OpenAI questions|OpenAIへの質問に記憶を添付|OpenAI 질문에 기억 포함
+刪除這筆記憶？|Delete this memory?|この記憶を削除しますか？|이 기억을 삭제할까요?
+請輸入 1～150 字。|Enter 1–150 characters.|1～150文字で入力してください。|1~150자를 입력하세요.
+已經有相同的記憶。|That memory already exists.|同じ記憶がすでにあります。|같은 기억이 이미 있어요.
+沒有找到這筆記憶。|No matching memory found.|該当する記憶がありません。|일치하는 기억이 없어요.
+找到好幾筆，請說得更完整：|Several match. Please be more specific:|複数見つかりました。もう少し詳しく入力してください：|여러 개가 있어요. 더 자세히 입력하세요:
+%@ 已忘記「%@」。|%@ forgot “%@”.|%@が「%@」を忘れました。|%@이(가) “%@”을(를) 잊었어요.
+長期記憶已滿 30 筆，請先刪除不需要的。|Long-term memory is full (30). Delete one first.|長期記憶が30件に達しました。不要なものを削除してください。|장기 기억 30개가 가득 찼어요. 먼저 하나를 삭제하세요.

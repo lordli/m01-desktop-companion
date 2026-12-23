@@ -16,7 +16,13 @@ struct Job: Identifiable {
     var awaitingSince:Double?
     var edits=0
     var recap=""
-    var label:String { source + (id == source ? "" : " · "+id.suffix(5).uppercased()) }
+    var label:String {
+        guard id != source else{return source}
+        let code=id.suffix(5).uppercased()
+        guard let name=Tasks.projects[id] else{return source+" · "+code}
+        // Two sessions in the same folder still need the code to tell them apart.
+        return source+" · "+name+(Tasks.projects.values.filter{$0==name}.count>1 ? " "+code:"")
+    }
     var running:Bool { phase != .interrupt && phase != .error }
     func elapsed(_ t:Double)->String {
         let n = max(0,Int(t-start))
@@ -48,6 +54,7 @@ final class Journal {
     }
 }
 final class Tasks {
+    static var projects=[String:String]()
     let names = ["Codex","Claude Code"]
     struct Notice {
         let text:String
@@ -90,23 +97,34 @@ final class Tasks {
             }
         }
     }
-    private var localListener:DispatchSourceRead?
+    private var localListeners=[DispatchSourceRead]()
     func listenLocal(){
-        localListener?.cancel()
-        localListener=nil
-        guard enabled,!preview,!prefs.bool(forKey:"noRecap"),!prefs.bool(forKey:"noLocalAI"),LocalAI.engine != nil else{return}
-        let fd=m01Recap(LocalAI.folder,nil)
+        localListeners.forEach{$0.cancel()}
+        localListeners=[]
+        guard enabled,!preview else{return}
+        listen(on:"project.sock"){[weak self] in self?.readProject($0)}
+        guard !prefs.bool(forKey:"noRecap"),!prefs.bool(forKey:"noLocalAI"),LocalAI.engine != nil else{return}
+        listen(on:"recap.sock"){[weak self] in self?.readPacket($0)}
+    }
+    private func listen(on name:String,_ receive:@escaping(String)->Void){
+        let fd=m01Recap(LocalAI.folder,name,nil)
         guard fd>=0 else{return}
         let source=DispatchSource.makeReadSource(fileDescriptor:fd,queue:.main)
-        source.setEventHandler{[weak self] in
+        source.setEventHandler{
             var bytes=[UInt8](repeating:0,count:2048)
             let n=recv(fd,&bytes,2048,MSG_DONTWAIT)
             guard n>0,n<2048 else{return}
-            self?.readPacket(String(decoding:bytes.prefix(n),as:UTF8.self))
+            receive(String(decoding:bytes.prefix(n),as:UTF8.self))
         }
         source.setCancelHandler{close(fd)}
         source.resume()
-        localListener=source
+        localListeners.append(source)
+    }
+    func readProject(_ packet:String){
+        let parts=packet.split(separator:"\n",omittingEmptySubsequences:false).map(String.init)
+        guard parts.count==3,["codex","claude"].contains(parts[0]),parts[1].count==16,parts[1].allSatisfy({$0.isHexDigit}),
+              (1...24).contains(parts[2].count) else{return}
+        Self.projects[(parts[0]=="codex" ? "Codex-":"Claude Code-")+parts[1]]=parts[2]
     }
     func readPacket(_ packet:String){
         let parts=packet.split(separator:"\n",maxSplits:3,omittingEmptySubsequences:false).map(String.init)
@@ -182,7 +200,7 @@ final class Tasks {
         return job
     }
     func focus(_ t:Double)->Job? {
-        active = active.filter{$0.value.expiry>t}
+        for id in active.keys where active[id]!.expiry<=t {active[id]=nil;Self.projects[id]=nil}
         for p in [Phase.ask,.error,.interrupt,.edit,.start] {
             if let j=active.values.filter({$0.phase==p}).min(by:{$0.start<$1.start}) {return j}
         }
@@ -194,7 +212,7 @@ final class Tasks {
             $0.phase == .ask && $0.expiry>t && t-($0.awaitingSince ?? t)>=120
         }){
             active[job.id]?.awaitingSince=nil
-            return job.label+L(" 已等你確認兩分鐘，方便時看看授權內容。")
+            return job.label+L(" 兩分鐘前要求授權。若已允許可以忽略，否則請看一下。")
         }
         guard minutes>0,let job=running.first(where:{
             !$0.warned && $0.phase != .ask && t-$0.start>=Double(minutes*60) && $0.expiry>t
@@ -223,7 +241,7 @@ extension Controller {
             item.target = self
             item.tag = f.rawValue
         }
-        changeFriend(Friend(rawValue:UserDefaults.standard.object(forKey:friendKey) as? Int ?? (secondary ? 1 : 0)) ?? .robot)
+        changeFriend(Friend(rawValue:prefs.object(forKey:friendKey) as? Int ?? (secondary ? 1 : 0)) ?? .robot)
         if secondary {return}
         setupExtras()
         let toggle = menu.addItem(withTitle:"任務完成通知",action:#selector(toggleTasks(_:)),keyEquivalent:"")
@@ -236,7 +254,8 @@ extension Controller {
         guard let f = Friend(rawValue:item.tag) else{return}
         changeFriend(f)
         earn(.visit)
-        UserDefaults.standard.set(f.rawValue,forKey:friendKey)
+        greet()
+        prefs.set(f.rawValue,forKey:friendKey)
     }
     func changeFriend(_ f:Friend){
         if runtime.meetSide != 0 {primary.endMeeting(uptime())}
@@ -254,12 +273,12 @@ extension Controller {
         }
         tasks.listenLocal()
         item.state = tasks.enabled ? .on : .off
-        UserDefaults.standard.set(!tasks.enabled,forKey:"tasksMuted")
+        prefs.set(!tasks.enabled,forKey:"tasksMuted")
     }
     @objc func testTasks(){
         guard tasks.enabled else {NSSound.beep();return}
         pet.orderFrontRegardless()
-        if mode == "睡覺" {mode = "停留"}
+        if mode == .sleep {mode = .stay}
         tasks.pending.append(Tasks.Notice(text:"測試任務",done:true))
     }
 }

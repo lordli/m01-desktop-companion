@@ -51,21 +51,3 @@ enum LocalAI {
         }
     }
 }
-
-extension LocalAI {
-    static func dialogue(_ a:Friend,_ b:Friend,_ receive:@escaping([String])->Void){
-        let prompt=L(a.label)+" ("+L(a.trait)+") + "+L(b.label)+" ("+L(b.trait)+")"
-        let topic=["窗邊曬太陽","在 Dock 散步","追逐游標","午睡","探險"].randomElement()!
-        generate("用"+Language.name+"寫兩隻寵物的碎念對話，主題是"+topic+"。第一隻提問，第二隻回答。只輸出兩行，每行一句，不加角色名、引號或說明，每句最多十個字。",prompt){text in
-            receive(parseDialogue(text))
-        }
-    }
-    static func parseDialogue(_ text:String)->[String] {
-        let lines=text.split(whereSeparator:{$0.isNewline}).map{line -> String in
-            let words=line.split(whereSeparator:{$0=="：" || $0==":"}).last ?? line
-            return String(words).trimmingCharacters(in:CharacterSet(charactersIn:" 「」『』“”\""))
-        }
-        guard lines.count==2,lines[0] != lines[1],lines.allSatisfy({(2...45).contains($0.count)}) else{return []}
-        return lines
-    }
-}
