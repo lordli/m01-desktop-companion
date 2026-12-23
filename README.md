@@ -112,7 +112,7 @@ M-01 是住在 Mac 桌面上的 3D 寵物。當 Codex 和 Claude Code 同時工�
 
 [安裝與執行](#安裝與執行) · [控制中心](#控制中心) · [七隻角色與動作](Docs/Poses.jpg) · [養成畫面](Docs/Growth.png) · [日記範例](Docs/Diary.png)
 
-[40 秒介紹影片](M-01-Companion.mp4) 展示早期版本的桌面互動。新版功能請看本頁截圖，畫面使用測試資料。[影片製作說明](Film/README.md)
+[64 秒介紹影片](M-01-Companion-3.9.mp4) 展示 3.9 版，角色動作取自 App，桌面、行程與 PR 為示意。[早期版本的 40 秒影片](M-01-Companion.mp4)仍保留。[影片製作說明](Film/README.md)
 
 ## 安裝與執行
 

@@ -9,13 +9,17 @@ D=T/'sprites'
 night='#10142E';white='#FFFFFF';ice='#A1F5FF';yellow='#FFE580';indigo='#4A45C8';paper='#F7F6F2'
 ping=glob.glob('/System/Library/AssetsV2/*Font*/*/AssetData/PingFang.ttc')[0]
 avenir='/System/Library/Fonts/Avenir Next.ttc'
+hangul='/System/Library/Fonts/AppleSDGothicNeo.ttc'
 cache=functools.lru_cache
 @cache(160)
 def font(size,style):
+    if style==99:return ImageFont.truetype(hangul,size,index=6)
     return ImageFont.truetype(avenir if style<0 else ping,size,index=-style if style<0 else style)
+def face(s,style):return 99 if any('가'<=c<='힣' for c in s) else style
+def wide(s,size,style=10):return font(size,face(s,style)).getlength(s)
 def txt(pos,s,size,color=night,style=10,anchor='lm',stroke=0):
     x,y=pos
-    dr.text((round(x),round(y)),s,fill=color,font=font(size,style),anchor=anchor,stroke_width=stroke)
+    dr.text((round(x),round(y)),s,fill=color,font=font(size,face(s,style)),anchor=anchor,stroke_width=stroke)
 def mid(x,y,s,size,col=night,style=10,stroke=0):txt((x,y),s,size,col,style,'mm',stroke)
 def clamp(t):return max(0,min(1,t))
 def ease(t):t=clamp(t);return t*t*(3-2*t)
@@ -35,7 +39,7 @@ def brand(dark=False):
     icon(94,79,c)
     txt((183,80),'M-01',39,c,-8)
 def bubble(x,y,s,size=40,fill=night,c=white,q=1,tail=0):
-    w=font(size,10).getlength(s)+78
+    w=wide(s,size)+78
     h=size+55
     y+=40*(1-pop(q))
     rect(x-w/2,y-h/2,w,h,h/2,fill)
@@ -58,7 +62,8 @@ def bg(i):
     ('#10122A','#1B2146','#393499',.5,.67),
     ('#EBE9FE','#C9D9FF','#FEF6FF',.35,.44),
     ('#F9DFB9','#FFF2D9','#FFF8ED',.32,.54),
-    ('#B9E9F2','#E0EAFF','#EBFAFD',.68,.54)][i]
+    ('#B9E9F2','#E0EAFF','#EBFAFD',.68,.54),
+    ('#FFD3E1','#FFEFE6','#FFF6F4',.5,.6)][i]
     yy,xx=np.mgrid[:H,:W].astype('float32');xx/=W;yy/=H
     k=np.exp(-((xx-x)**2*10+(yy-y)**2*3.6))[:,:,None]
     base=rgb(a)+(rgb(b)-rgb(a))*yy[:,:,None]
@@ -88,9 +93,13 @@ def shadow(x,y,w,alpha=105):
     w=int(w)
     a=shade(w,round(w/6),alpha)
     im.paste((22,19,56),(round(x-w/2),round(y-a.height/2),round(x-w/2)+w,round(y-a.height/2)+a.height),a)
+@cache(None)
+def frames(f,act):return len(list(D.glob(f'{f}-{act}-*.png')))
 def pet(f,x,floor,w,t,act='idle',sh=True):
-    count={'idle':120,'walk':60,'win':30,'ask':60,'work':60}[act]
-    index=int(t*30+.01)%count
+    # Loops wrap around; one-off actions hold their last frame.
+    count=frames(f,act)
+    index=int(max(0,t)*30+.01)
+    index=min(index,count-1) if act in ('feed','bath','gift','five') else index%count
     w=max(2,round(w))
     if sh:shadow(x,floor,int(w*.83))
     a=Image.open(D/f'{f}-{act}-{index}.png').convert('RGBA')
@@ -124,22 +133,25 @@ def intro(t):
 def cast(t):
     begin(bg(1).copy());brand()
     mid(960,196,'今天，想跟誰一起工作？',78,night,10,1)
-    for i,(name,note,c) in enumerate(zip(['M-01','橘子','棉花','墨墨'],['維修機器人','虎斑貓','垂耳兔','耳機企鵝'],['#C4CCFF','#FFDEAA','#FFCFE0','#A9E7DF'])):
-        x=306+436*i
-        y=329+740*(1-pop((t-i*.14)/.64))
-        active=ease((t-.72-i*.83)/.2)*(1-ease((t-1.43-i*.83)/.19))
-        y-=26*active
+    names=['M-01','橘子','棉花','墨墨','阿栗','糰子','芽芽']
+    notes=['維修機器人','虎斑貓','垂耳兔','耳機企鵝','柴犬','熊貓','小恐龍']
+    tints=['#C4CCFF','#FFDEAA','#FFCFE0','#A9E7DF','#FFD0AE','#D5EBC4','#B4EFD8']
+    for i,(name,note,c) in enumerate(zip(names,notes,tints)):
+        x=189+257*i
+        y=355+740*(1-pop((t-i*.1)/.64))
+        active=ease((t-1.1-i*.62)/.18)*(1-ease((t-1.62-i*.62)/.18))
+        y-=30*active
         if y>1070:continue
-        rect(x-202,y,404,630,61,c)
-        if active>.4:star(x+130,y+86,35*active,white)
-        pet(i,x,y+378,410+39*active,t+i*.59,'idle')
-        mid(x,y+473,name,62,night,-8 if i==0 else 10)
-        mid(x,y+552,note,34,night,6)
+        rect(x-119,y,238,560,46,c)
+        if active>.4:star(x+78,y+62,30*active,white)
+        pet(i,x,y+338,318+34*active,t+i*.59,'idle')
+        mid(x,y+420,name,46,night,-8 if i==0 else 10)
+        mid(x,y+486,note,28,night,6)
 def desk(t):
     begin(bg(2).copy())
     rect(0,0,W,56,0,'#EDF1FF')
     txt((51,27),'M-01     檔案     編輯     顯示     視窗',23)
-    txt((1862,28),'星期二    10:24',23,night,6,'rm')
+    txt((1862,28),'星期三    10:24',23,night,6,'rm')
     circle(1538,277,129,'#FFF3BC')
     txt((115,223),'用滑鼠把牠拎起來',76,night,10,stroke=1)
     txt((119,334),'鬆開手，牠就彈一下，停在視窗上。',39,night,6)
@@ -168,14 +180,18 @@ def desk(t):
         dr.ellipse((cx-r,cy-r,cx+r,cy+r),outline=white,width=4)
     cursor(cx,cy,1.13)
     if t>3.62:bubble(934,515,'這個角落歸我了。',36,q=(t-3.62)/.36,tail=115)
+def click(x,y,t):
+    if 0<t<.32:
+        r=24+51*t/.32
+        dr.ellipse((x-r,y-r,x+r,y+r),outline=white,width=4)
 def duo(t):
     begin(bg(3).copy());brand(True)
-    if t<6:
+    if t<4.2:
         mid(960,178,'一隻顧 Codex，一隻顧 Claude Code',70,white,10,1)
         mid(960,285,'戴上安全帽，表示 AI 正在工作。',39,ice,6)
-    elif t<8.84:
-        mid(960,177,'等你授權，牠會提醒你',73,white,10,1)
-        mid(960,281,'看見紅色驚嘆號，就回到原本的工具確認。',38,ice,6)
+    elif t<8.9:
+        mid(960,177,'等你授權，點牠就切過去',73,white,10,1)
+        mid(960,281,'看見紅色驚嘆號，點一下寵物，回到原本的 App。',38,ice,6)
     else:
         mid(960,180,'回覆來了！',84,white,10,1)
         mid(960,289,'牠會跳起來，撒一把彩紙。',39,ice,6)
@@ -183,81 +199,167 @@ def duo(t):
         x=545+i*830
         floor=917
         st=t-.5-i*.79
-        fin=t-(8.84+i*1.03)
-        ask=i==0 and 6<=t<8.84
+        fin=t-(8.9+i*1.03)
+        ask=i==0 and 4.2<=t<7.9
         act='idle' if st<0 else 'ask' if ask else 'work'
         if fin>=0:act='win' if fin<.82 else 'idle'
         pulse=(1-clamp(st/.65))*sin(max(st,0)*11)*30
         shadow(x,floor,634,178)
         pet(i,x,floor-pulse,596,fin if fin>=0 else t,act,False)
         mid(x,991,name,48,white,-2)
-        if fin>=0:bubble(x,402,'Codex 回覆好了，請查收！' if i==0 else 'Claude Code 回好了喵！',34,white,night,fin/.35)
+        if fin>=0:bubble(x,402,'Codex 回覆好了，請查收！' if i==0 else 'Claude Code 回好了喵，換你啦。',34,white,night,fin/.35)
         elif st>=0:status(x,388,('等你確認' if ask else '編輯中' if st>2 else '處理中'),'#FF615A' if ask else ice)
     dr.line((960,473,960,956),'#484980',2)
-def agenda(t):
+    if 5.9<t<8.25:
+        # The window that asked comes forward; approval always happens there, never in the pet.
+        y=478+640*(1-pop((t-5.9)/.42))+640*ease((t-7.95)/.28)
+        if y<1075:
+            rect(742,y+10,790,424,30,'#0A0C20');rect(742,y,790,424,30,'#FAFAFF');dotbar(786,y+42)
+            mid(1137,y+40,'Codex',30,night,-2)
+            dr.line((743,y+80,1531,y+80),'#D7D7EA',2)
+            txt((794,y+140),'要執行這個指令嗎？',38)
+            rect(794,y+185,686,82,18,'#E9E8F8');txt((824,y+225),'bash test.sh',34,night,-2)
+            rect(1080,y+308,184,74,37,'#E3E3EF');mid(1172,y+343,'拒絕',32)
+            rect(1286,y+308,194,74,37,'#33327F' if t>7.6 else indigo);mid(1383,y+343,'允許',32,white)
+    if 4.6<t<8.25:
+        a=ease((t-4.6)/.95);b=ease((t-6.55)/.85)
+        x=1130+(560-1130)*a+(1392-560)*b;y=1010+(690-1010)*a+(832-690)*b
+        click(x,y,t-5.68);click(x,y,t-7.55)
+        cursor(x,y,1.13)
+def pulls(t):
+    begin(bg(4).copy());brand()
+    tag(126,228,'GitHub PR')
+    txt((119,362),'PR 有消息，',79,night,10,stroke=1)
+    txt((119,473),'牠第一個告訴你。',79,night,10,stroke=1)
+    done=2.6;merged=5.9
+    state=0 if t<done else 1 if t<merged else 2
+    for i in range(2):
+        y=580+i*134
+        rect(128,y,790,114,32,white)
+        st=state if i==0 else 0
+        col=['#8A93AB','#1F9D5F','#7A4FD0'][st]
+        k=1+.35*max(0,1-abs(t-(done if st==1 else merged)-.12)/.14) if st else 1
+        circle(190,y+57,25*k,col)
+        if st==0:
+            a=(t*300+i*90)%360
+            dr.arc((178,y+45,202,y+69),a,a+250,white,5)
+        else:dr.line([(179,y+57),(187,y+66),(202,y+48)],white,6,joint='curve')
+        txt((242,y+54),['app #128','site #42'][i],38,night,-2)
+        txt((880,y+55),[['檢查中','檢查通過','已合併'],['等待審查']*3][i][st],32,col,10,'rm')
+    txt((137,905),'數字一直掛在身上，點一下就能查看。',36,'#4B4A78',10)
+    circle(1400,560,379,'#C9C4FF')
+    x=1385-220*(1-ease(t/.9))
+    act='flag' if state==1 else 'win' if state==2 and t-merged<.82 else 'idle'
+    pet(0,x,922,800,t-merged if act=='win' else t-done if act=='flag' else t,act)
+    text=f'PR {1 if state==2 else 2}'
+    col='#1F9D5F' if state==1 else '#64708A'
+    w=wide(text,44,-8)+58
+    k=1+.16*max(0,1-abs(t-(done if state<2 else merged)-.14)/.16)
+    dr.rounded_rectangle((x+240-w*k/2,846-37*k,x+240+w*k/2,846+37*k),radius=round(37*k),fill=col,outline=white,width=5)
+    mid(x+240,844,text,round(44*k),white,-8)
+    if state==1:bubble(1385,176,'app #128 檢查通過了，可以合併。',38,night,white,(t-done)/.4,30)
+    if state==2:bubble(1385,176,'app #128 合併了，辛苦啦！',38,night,white,(t-merged)/.4,30)
+def morning(t):
+    begin(bg(6).copy())
+    rng=random.Random(5)
+    for _ in range(95):
+        x=rng.random()*2050;y=(rng.random()*1200+t*(820+260*rng.random()))%1200-60
+        dr.line((x,y,x-9,y+38),'#8DB6E6',3)
+    brand()
+    tag(126,228,'今日簡報','#2F62B5')
+    txt((119,362),'還沒出門，',79,night,10,stroke=1)
+    txt((119,473),'牠先把傘撐好了。',79,night,10,stroke=1)
+    for i,(k,v,c) in enumerate([('天氣','13°C · 有雨','#CFE4FF'),('行程','14:00 設計討論','#FFDFAC'),('待辦','整理提案素材','#CBEFD9')]):
+        q=pop((t-.5-i*.3)/.45)
+        x=128-960*(1-q);y=575+i*110
+        rect(x,y,781,92,30,white)
+        rect(x+20,y+17,112,58,20,c);mid(x+76,y+44,k,30)
+        txt((x+164,y+44),v,36,night,10)
+    pet(2,1415-220*(1-ease(t/.96)),942,860,t,'rain')
+    if t>2.6:bubble(1330,150,'還有 10 分鐘 · 設計討論',42,night,white,(t-2.6)/.4,58)
+def meter(x,y,name,v,c):
+    txt((x-196,y),name,32)
+    rect(x-108,y-14,238,28,14,white)
+    if v>6:rect(x-108,y-14,238*v/100,28,14,c)
+    txt((x+222,y),str(round(v)),32,night,-8,'rm')
+def care(t):
     begin(bg(5).copy());brand()
-    tag(126,228,'行事曆提醒','#9A4B29')
-    txt((119,372),'再忙，也別忘了',79,night,10,stroke=1)
-    txt((119,483),'下一場會議。',79,night,10,stroke=1)
-    rect(128,628,781,194,38,white)
-    rect(165,666,116,116,26,'#FFDFAC')
-    mid(223,725,'22',54,night,-8)
-    txt((323,695),'設計討論',42)
-    txt((324,764),'14:00 – 14:30',32,'#5D5566',-2)
-    txt((137,907),'開啟行事曆權限後，提前 10 分鐘提醒。',33,'#735442',6)
-    circle(1393,555,379,'#FFC478')
-    pet(2,1415-220*(1-ease(t/.96)),912,827,t,'walk' if t<1 else 'idle')
-    if t>1.19:bubble(1374,231,'還有 10 分鐘 · 設計討論',42,night,white,(t-1.19)/.4,58)
-    for i in range(2):star(1053+711*i,644-238*i,33+7*sin(4*t),white)
-def cozy(t):
-    begin(bg(6).copy());brand()
-    mid(960,201,'偶爾，也聽牠們碎念幾句。',75,night,10,1)
-    for i,(f,s) in enumerate([(1,'鍵盤還熱嗎？想躺。'),(3,'噓…副歌來了。')]):
-        x=550+i*837
-        pet(f,x,931,669,t+.34*i,'idle')
-        if t>i*1.97+.28:bubble(x,386,s,42,night,white,(t-i*1.97-.28)/.45,0)
-    for j in range(4):
-        x=1690+54*sin(t*2+j)
-        if t>2+j*.38:
-            y=670-105*((t-2-j*.38)%2.3)
-            circle(x,y,10,indigo);dr.line((x+8,y,x+8,y-40,x+26,y-32),indigo,6)
+    mid(960,190,'餓了餵點心，髒了洗個澡。',78,night,10,1)
+    mid(960,296,'每隻都有自己愛吃的，忙起來忘了也不會生病。',37,'#735442',6)
+    circle(520,640,290,'#FFDCA6');circle(1400,640,290,'#CFE6DC')
+    pet(4,520,878,690,t,'feed')
+    pet(5,1400,878,690,t-.15,'bath')
+    meter(520,985,'飽足',52+30*ease((t-1.5)/2.6),'#F08A2C')
+    meter(1400,985,'清潔',46+54*ease((t-1.3)/3),'#21BDB0')
+def pals(t):
+    begin(bg(7).copy());brand()
+    mid(960,180,'相處久了，就成了好朋友。',78,night,10,1)
+    five=t>=4
+    for f,x in [(2,722),(1,1198)]:
+        pet(f,x,842,640,t-4 if five else t,'five' if five else 'gift')
+    if .35<t<2.2:bubble(610,330,'我摘了小花給你。',38,q=(t-.35)/.35,tail=30)
+    if 2.55<t<4:bubble(1300,300,'才沒有很高興…謝謝喵。',38,q=(t-2.55)/.35,tail=-30)
+    if 4.9<t<5.3:
+        for a in range(10):
+            r=50+300*(t-4.9);star(960+r*cos(a*pi/5),600+r*sin(a*pi/5),18*(1-(t-4.9)/.4),yellow if a%2 else '#FF8FB0')
+    v=.08+.58*ease((t-.8)/4)
+    rect(460,938,1000,22,11,white);rect(460,938,1000*v,22,11,'#E0456E')
+    for i,name in enumerate(['剛認識','朋友','好友','摯友']):
+        x=460+1000*[0,.2,.5,.8][i];on=v>=[0,.2,.5,.8][i]
+        circle(x,949,20,'#E0456E' if on else '#E9C6D0');circle(x,949,8,white)
+        mid(x,1008,name,32,night if on else '#A98791',10)
+def memory(t):
+    begin(bg(1).copy());brand()
+    mid(960,180,'說過的事牠記得，碎念還會五種語言。',70,night,10,1)
+    mid(960,284,'也能選用 Claude 或本機模型，陪你多聊幾句。',37,'#4B4A78',6)
+    pet(3,520,940,600,t,'idle')
+    pet(6,1390,940,600,t+.4,'idle')
+    if t<2.5:
+        s='記住 我喜歡熱拿鐵'
+        n=int(clamp((t-.45)/1.3)*len(s))
+        rect(200,378,640,92,28,white,indigo,3)
+        txt((234,422),s[:n],36,night,10)
+        if int(t*3)%2==0 or 0<n<len(s):
+            x=240+wide(s[:n],36);dr.line((x,402,x,446),indigo,4)
+    else:bubble(520,424,'記住了「我喜歡熱拿鐵」。',38,q=(t-2.5)/.35,tail=20)
+    lines=['吼！小小聲的那種。','Roar! A tiny one.','がおー！小声でね。','吼！小小声的那种。','어흥! 작게 말이야.']
+    k=min(4,int(max(0,t-.6)/1.05))
+    if t>.6:bubble(1390,424,lines[k],42,indigo,white,(t-.6-k*1.05)/.25 if t<5.9 else 1,-20)
 def end(t):
     begin(bg(3).copy())
     mid(960,238,'M-01',176,white,-8)
     mid(960,410,'你的 AI 桌面夥伴',65,ice,10,1)
-    for i,f in enumerate([2,0,1,3]):
-        x=352+i*405
-        y=935+550*(1-pop((t-i*.09)/.6))
-        shadow(x,y,398,150)
-        pet(f,x,y,470+43*(f==0),t+.68*i,sh=False)
-    for i,(x,y) in enumerate([(480,351),(1441,180),(123,747),(1760,600)]):star(x,y,32+9*sin(5*t+i),[yellow,ice][i%2])
+    for i,f in enumerate([4,2,1,0,3,5,6]):
+        x=213+i*249
+        y=935+550*(1-pop((t-abs(i-3)*.1)/.6))
+        shadow(x,y,300,150)
+        pet(f,x,y,352+58*(f==0),t+.68*i,sh=False)
+    for i,(x,y) in enumerate([(480,351),(1441,180),(123,560),(1790,520)]):star(x,y,32+9*sin(5*t+i),[yellow,ice][i%2])
+SCENES=[(0,intro),(4,cast),(10,desk),(15,duo),(27,pulls),(36,morning),(42,care),(48,pals),(54,memory),(60,end)]
+LENGTH=64
 def frame(n):
     t=n/30
-    if t<4:intro(t)
-    elif t<9:cast(t-4)
-    elif t<14:desk(t-9)
-    elif t<26:duo(t-14)
-    elif t<31:agenda(t-26)
-    elif t<36:cozy(t-31)
-    else:end(t-36)
-    for e in [4,9,14,26,31,36]:
+    at,scene=[x for x in SCENES if x[0]<=t][-1]
+    scene(t-at)
+    for i,(e,_) in enumerate(SCENES[1:]):
         a=t-e
         if abs(a)<.25:
             x=-1500+4920*((a+.25)/.5)
-            dr.polygon([(x-1420,0),(x+1130,0),(x+1420,H),(x-1130,H)],fill=ice if e in [14,36,4] else yellow)
-    if t>39.5:return Image.blend(im,Image.new('RGB',(W,H),night),ease((t-39.5)/.47))
+            dr.polygon([(x-1420,0),(x+1130,0),(x+1420,H),(x-1130,H)],fill=yellow if i%2 else ice)
+    if t>LENGTH-.5:return Image.blend(im,Image.new('RGB',(W,H),night),ease((t-LENGTH+.5)/.47))
     return im
 if __name__=='__main__':
     if len(sys.argv)==2:
-        sheet=Image.new('RGB',(1440,5*405))
-        for i,t in enumerate([2.3,7,10.7,13.31,17.3,21.1,24.3,29,34,38.5]):
+        times=[2.3,8.4,12.4,17.5,21.6,24.4,28.8,31.6,34.2,39.8,45,49.6,53.1,56,58.2,63]
+        sheet=Image.new('RGB',(1920,360*((len(times)+2)//3)))
+        for i,t in enumerate(times):
             a=frame(round(t*30))
-            sheet.paste(a.resize((720,405)),((i%2)*720,i//2*405))
+            sheet.paste(a.resize((640,360)),((i%3)*640,i//3*360))
             if i==0:a.save(T/'poster.jpg',quality=95)
         sheet.save(T/'sheet.jpg',quality=94)
     else:
         a,b=map(int,sys.argv[2:4])
-        proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1920x1080','-r','30','-i','-','-c:v','libx264','-threads','3','-preset','veryfast','-crf','16','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709',str(T/f'clip{a}.mp4')],stdin=subprocess.PIPE)
+        proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1920x1080','-r','30','-i','-','-c:v','libx264','-threads','2','-preset','veryfast','-crf','16','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709',str(T/f'clip{a}.mp4')],stdin=subprocess.PIPE)
         for n in range(a,b):proc.stdin.write(frame(n).tobytes())
         proc.stdin.close()
         assert proc.wait()==0

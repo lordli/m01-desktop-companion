@@ -1,41 +1,106 @@
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)
-let b = Bot(frame:CGRect(x:0,y:0,width:400,height:400))
+let controller = Controller(), c = controller, b = c.bot, play = c.play
 b.assemble()
 for node in b.stage.rootNode.childNodes where node.geometry is SCNPlane {node.isHidden = true}
-let prop = Props()
-prop.build(b)
+c.props.build(b)
+play.build(b)
 let render = SCNRenderer(device:MTLCreateSystemDefaultDevice(),options:nil)
 render.scene = b.stage
 render.pointOfView = b.pointOfView
 b.stage.background.contents = NSColor.clear
-let folder = CommandLine.arguments[1]
-for f in Friend.allCases {
+let folder = CommandLine.arguments[2]
+// The idle sway every clip starts from; a is the position in the loop.
+func rest(_ a:Double,_ t:Double,_ turn:Double){
+    b.base.eulerAngles = V(0,turn+0.31*sin(a),0)
+    b.base.position.y = 0
+    b.head.eulerAngles = V(-0.22+0.065*cos(2*a),0.15*sin(a+0.35),0.105*sin(a+0.5))
+    b.head.position.y = 0.93+0.032*sin(2*a)
+    b.animateFriend(t,false,false)
+    play.clear()
+    play.umbrella.isHidden = true
+    for (i,arm) in b.arms.enumerated() {
+        arm.eulerAngles = V(0,0,(i==0 ? -1.0:1.0)*0.35)
+        arm.scale = V(1,1,1)
+        arm.isHidden = b.friend == .robot
+    }
+}
+func face(_ side:Double){
+    c.runtime.meetSide = CGFloat(side)
+    b.base.eulerAngles.y = -side*0.2
+    b.head.eulerAngles.y = -side*0.61
+}
+for f in CommandLine.arguments[3].split(separator:",").map({Friend(rawValue:Int($0)!)!}) {
     b.dress(f)
-    let types = f.rawValue<2 ? ["idle","walk","work","win","ask"] : ["idle","walk"]
-    for type in types {
-        if type=="ask" && f == .cat {continue}
-        let n = type=="win" ? 30: type=="idle" ? 120:60
-        let dim = type=="idle" && f == .robot ? 1000:type=="walk" ? 500:700
+    func clip(_ name:String,_ n:Int,_ dim:Int,_ pose:(Double,Double)->Void){
         for i in 0..<n {
             autoreleasepool {
                 let t = Double(i)/30.0, a = Double.pi*2*Double(i)/Double(n)
-                let walk = type=="walk", work = type=="work", win = type=="win"
-                let sign = f == .cat ? -1.0:1
-                let bounce = win && t<0.8 ? abs(sin(t*7.854)) : 0
-                b.base.eulerAngles.y = walk ? 0.80 : work ? 0.04 : sign*(-0.33+0.31*sin(a))
-                b.base.position.y = (walk ? abs(sin(2*a))*0.07:0)+bounce*0.36
-                b.head.eulerAngles = V(-0.22+0.065*cos(2*a),walk ? 0.19:0.15*sin(a+0.35),type=="ask" ? 0.16*sin(2*a):0.105*sin(a+0.5))
-                b.head.position.y = 0.93+0.032*sin(2*a)
-                b.animateFriend(t,walk,false)
+                rest(a,t,f == .cat ? 0.33:-0.33)
+                c.props.pose(b,nil,t,-1)
                 for eye in b.eyes {eye.scale.y = max(0.1,min(1,abs(Double(i)-Double(n)*0.69)/2.5))}
-                for wheel in b.wheels {wheel.eulerAngles.x = walk ? 4*a:0}
-                prop.pose(b,work ? .edit : type=="ask" ? .ask:nil,t,win ? 0.8:-1)
+                pose(t,Double(i)/Double(n))
                 let img = render.snapshot(atTime:t,with:CGSize(width:dim,height:dim),antialiasingMode:.multisampling4X)
                 let png = NSBitmapImageRep(cgImage:img.cgImage(forProposedRect:nil,context:nil,hints:nil)!).representation(using:.png,properties:[:])!
-                let path = folder+"/\(f.rawValue)-\(type)-\(i).png"
-                try! png.write(to:URL(fileURLWithPath:path))
+                try! png.write(to:URL(fileURLWithPath:folder+"/\(f.rawValue)-\(name)-\(i).png"))
             }
         }
+    }
+    func action(_ kind:Pastime,_ n:Int){clip(kind == .feed ? "feed":"bath",n,800){_,u in
+        for arm in b.arms {arm.isHidden = false}
+        play.paint(b,kind,u)
+    }}
+    func five(_ side:Double){clip("five",60,800){t,_ in
+        // Same reach as Controller.animatePlay, peaking one second in.
+        face(side)
+        let lift = min(1,max(0,1.7-abs(t-1)*1.7)), arm = b.arms[side>0 ? 0:1]
+        b.base.eulerAngles = V(0,0,0)
+        arm.isHidden = false
+        arm.eulerAngles.z = -side*(0.35+1.58*lift)
+        arm.scale.y = 1+0.54*lift
+        if side<0 && abs(t-1)<0.34 {play.flash.position = V(-side*1.88,0.27,0.52);play.flash.isHidden = false}
+    }}
+    func gift(_ side:Double){
+        c.secondary = side>0
+        clip("gift",120,800){t,_ in face(side);c.together(.gift,t*1.7,t)}
+        c.secondary = false
+    }
+    b.cold = false;b.outfit([])
+    clip("idle",120,f == .robot ? 1000:700){_,_ in}
+    switch f {
+    case .robot,.cat:
+        clip("work",60,700){t,_ in b.base.eulerAngles.y = 0.04;c.props.pose(b,.edit,t,-1)}
+        clip("win",30,900){t,_ in
+            b.base.position.y += t<0.8 ? 0.36*abs(sin(t*7.854)):0
+            c.props.pose(b,nil,t,0.8)
+        }
+        if f == .cat {gift(1);five(1)}
+        else {
+            clip("ask",60,700){t,_ in c.props.pose(b,.ask,t,-1)}
+            clip("flag",120,900){t,u in
+                b.base.eulerAngles.y = -0.1+0.1*sin(u*Double.pi*2)
+                c.runtime.sign = .passed
+                let sign = play.signs[.passed]!,arm = b.arms[1],w = sin(u*Double.pi*4)
+                // Same pose as Controller.holdSign.
+                arm.isHidden = false;arm.eulerAngles.z = 1.75+0.08*w
+                sign.isHidden = false;sign.scale = V(1,1,1)
+                sign.position = V(1.55,0.15+0.05*w,1.05)
+                sign.eulerAngles = V(0,-0.15,0.08*w-0.1)
+            }
+        }
+    case .rabbit:
+        b.cold = true;b.outfit([])
+        clip("rain",120,900){t,_ in
+            c.surroundings(Ambience(umbrella:true,scarf:true),t)
+            play.umbrella.isHidden = false
+            play.umbrella.position = V(0.95,1.28,-1.5)
+            play.umbrella.eulerAngles = V(0,0,-0.38)
+            play.umbrella.scale = V(0.88,0.88,0.88)
+        }
+        b.cold = false;b.outfit([])
+        gift(-1);five(-1)
+    case .shiba:action(.feed,180)
+    case .panda:action(.bath,180)
+    default:break
     }
 }
