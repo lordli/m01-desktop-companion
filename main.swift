@@ -35,7 +35,7 @@ class Bot: SCNView {
     var paws = [SCNNode](), ears = [SCNNode]()
     var arms=[SCNNode]()
     var tail:SCNNode?
-    var grab:CGPoint?, moved = false
+    var grab:CGPoint?, moved = false, offset=CGPoint.zero
     weak var owner:Controller?
     func assemble(){
         scene = stage
@@ -116,16 +116,18 @@ class Bot: SCNView {
     override func acceptsFirstMouse(for event:NSEvent?)->Bool { true }
     override func mouseDown(with event:NSEvent){
         grab = NSEvent.mouseLocation
+        if let f=window?.frame,let grab {offset=CGPoint(x:f.midX-grab.x,y:f.midY-grab.y)}
         moved = false
-        owner?.motion.path.removeAll()
-        owner?.motion.until = 0
+        owner?.motion.reset()
+        owner?.motion.dragTime=uptime()
         owner?.mode = "停留"
     }
     override func mouseDragged(with event:NSEvent){
-        guard let g = grab,let w = window else{return}
+        guard let g = grab else{return}
         let p = NSEvent.mouseLocation
         moved = true
-        owner?.place(CGPoint(x:w.frame.midX+p.x-g.x,y:w.frame.midY+p.y-g.y))
+        owner?.motion.drag(p.x-g.x,p.y-g.y,uptime())
+        owner?.place(CGPoint(x:p.x+offset.x,y:p.y+offset.y))
         grab = p
     }
     override func mouseUp(with event:NSEvent){
@@ -165,7 +167,7 @@ class Controller:NSObject,NSApplicationDelegate {
     func enableCalendar(_ on:Bool){
         calendarOn = on
         UserDefaults.standard.set(on,forKey:"calendarOn")
-        menu.item(withTitle:calendarTitle)?.state = on ? .on : .off
+        menu.item(withTitle:L(calendarTitle))?.state = on ? .on : .off
         pollAt = 0
     }
     let chooseTitle = "選擇提醒行事曆…"
@@ -231,8 +233,8 @@ class Controller:NSObject,NSApplicationDelegate {
     func reminder(_ title:String,_ seconds:Double)->String? {
         guard seconds > 0 && seconds <= 600 else{return nil}
         let name = title.split(whereSeparator:{$0.isWhitespace}).joined(separator:" ")
-        let short = name.isEmpty ? "行程" : String(name.prefix(16))+(name.count>16 ? "…" : "")
-        return "還有 "+String(Int(ceil(seconds/60)))+" 分鐘 · "+short
+        let short = name.isEmpty ? L("行程") : String(name.prefix(16))+(name.count>16 ? "…" : "")
+        return L("還有 ")+String(Int(ceil(seconds/60)))+L(" 分鐘 · ")+short
     }
     func upcoming(_ t:Double)->String? {
         guard calendarOn,t >= pollAt else{return nil}
@@ -258,8 +260,8 @@ class Controller:NSObject,NSApplicationDelegate {
     }
     func meetingAdvice(_ list:[Job])->String {
         guard !prefs.bool(forKey:"noSmartCare"),!list.isEmpty else{return ""}
-        if let waiting=list.first(where:{$0.phase == .ask}) {return "\n"+waiting.label+" 在等授權，開會前記得確認。"}
-        return "\n還有 "+String(list.count)+" 件工作進行中，我會繼續幫你留意。"
+        if let waiting=list.first(where:{$0.phase == .ask}) {return "\n"+waiting.label+L(" 在等授權，開會前記得確認。")}
+        return "\n"+localized("還有 %@ 件工作進行中，我會繼續幫你留意。",String(list.count))
     }
     let bubble = NSPanel(contentRect:.zero,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
     let words = NSTextField(labelWithString:"")
@@ -289,8 +291,8 @@ class Controller:NSObject,NSApplicationDelegate {
         words.font = .systemFont(ofSize:13,weight:.medium)
         card.addSubview(words)
         bubble.contentView = card
-        menu.item(withTitle:"偶爾碎念")?.state = murmurs ? .on : .off
-        menu.item(withTitle:"碎念音效")?.state = audible ? .on : .off
+        menu.item(withTitle:L("偶爾碎念"))?.state = murmurs ? .on : .off
+        menu.item(withTitle:L("碎念音效"))?.state = audible ? .on : .off
     }
     func murmur(_ t:Double,manual:Bool = false){
         if runtime.quiet || !pet.isVisible || mode == "睡覺" || bot.grab != nil {
@@ -333,17 +335,19 @@ class Controller:NSObject,NSApplicationDelegate {
                 if aiRequest==nil {generateLine()}
                 return
             }
-            var lines = bot.friend.chatter
-            if affinity>=20 {lines.append("又一起工作了，今天也請多指教！")}
-            if let nick = prefs.string(forKey:"nickname") {lines.append(nick+"，我在這裡喔。")}
-            if let days = prefs.object(forKey:"together") as? Int,days>1 {lines.append("今天是一起工作的第 "+String(days)+" 天。")}
+            var lines = bot.friend.chatter.map(L)
+            if Language.index==0 || Language.index==3 {
+                if affinity>=20 {lines.append("又一起工作了，今天也請多指教！")}
+                if let nick = prefs.string(forKey:"nickname") {lines.append(nick+"，我在這裡喔。")}
+                if let days = prefs.object(forKey:"together") as? Int,days>1 {lines.append("今天是一起工作的第 "+String(days)+" 天。")}
+            }
             if let message=alert ?? social {
-                words.stringValue=message
+                words.stringValue=L(message)
             }else {
                 manualPending=false
                 let context=primary.life.contextLines(hour:Calendar.current.component(.hour,from:Date()),jobs:primary.jobs,replies:primary.journal.count("回覆"))
                 let index=chatterIndex % (context.count+1)
-                let choice=index<context.count ? context[index]:""
+                let choice=index<context.count && (Language.index==0 || Language.index==3) ? Language.output(context[index]):""
                 words.stringValue = !choice.isEmpty && choice != words.stringValue ? choice:lines.filter{$0 != words.stringValue}.randomElement()!
                 if useAI,let line=aiLine,!line.isEmpty {words.stringValue=line}
                 aiLine=nil
@@ -398,12 +402,13 @@ class Controller:NSObject,NSApplicationDelegate {
         setupPlay()
         setupFriends()
 
-        for title in ["開啟助理","漫遊","爬上視窗","探頭","跟隨","停留","睡覺","召回","調整大小","碎念一下","偶爾碎念","碎念音效",calendarTitle,chooseTitle,"隱藏／顯示","結束 M-01"]{
+        for title in ["開啟助理","漫遊","爬上視窗","跳上 Dock","下一個螢幕","探頭","跟隨","停留","睡覺","召回","調整大小","碎念一下","偶爾碎念","碎念音效",calendarTitle,chooseTitle,"隱藏／顯示","結束 M-01"]{
             if secondary && [calendarTitle,chooseTitle,"偶爾碎念","碎念音效","隱藏／顯示","結束 M-01"].contains(title){continue}
             menu.addItem(withTitle:title,action:#selector(action(_:)),keyEquivalent:"").target = self
         }
-        menu.item(withTitle:calendarTitle)?.state = calendarOn ? .on : .off
-        if selection.isEmpty {calendarOn = false; menu.item(withTitle:calendarTitle)?.state = .off}
+        menu.translate()
+        menu.item(withTitle:L(calendarTitle))?.state = calendarOn ? .on : .off
+        if selection.isEmpty {calendarOn = false; menu.item(withTitle:L(calendarTitle))?.state = .off}
         setupVoice()
         setup()
     }
@@ -416,8 +421,7 @@ class Controller:NSObject,NSApplicationDelegate {
         for (i,c) in pets.enumerated(){
             c.runtime.manuallyHidden=false
             c.mode="停留"
-            c.motion.path=[]
-            c.motion.falling=false
+            c.motion.reset()
             c.place(CGPoint(x:left+CGFloat(i)*gap,y:point.y))
             c.pet.orderFrontRegardless()
         }
@@ -444,6 +448,8 @@ class Controller:NSObject,NSApplicationDelegate {
             recallEnabled=m01RegisterRecall { controller.recallPets() }
             if recallEnabled {menu.insertItem(withTitle:"召回全部  ⌃⌥⌘M",action:#selector(action(_:)),keyEquivalent:"",at:1).target=self}
         }
+        menu.translate()
+        updateQuiet(Date())
         if CommandLine.arguments.contains("--preview"){
             calendarOn = false
             tasks.enabled = true
@@ -573,7 +579,11 @@ class Controller:NSObject,NSApplicationDelegate {
                     LocalAI.generate("請用一句繁體中文摘要，保留尚未完成的事項。","已把寵物尺寸改為 125 點，測試通過，尚未推送。"){line in
                         precondition(!line.isEmpty && line.contains("125"))
                         print("PASS local inference:",line)
-                        NSApp.terminate(nil)
+                        LocalAI.dialogue(.robot,.cat){lines in
+                            print("Local dialogue",lines)
+                            precondition(lines.count==2)
+                            NSApp.terminate(nil)
+                        }
                     }
                 }else {NSApp.terminate(nil)}
             }
@@ -595,11 +605,11 @@ class Controller:NSObject,NSApplicationDelegate {
         if let d = deadline, d <= Date(){
             deadline = nil
             if !runtime.quiet {NSSound.beep()}
-            answer.string = "時間到了！起來走走，讓眼睛休息一下。"
+            answer.string = L("時間到了！起來走走，讓眼睛休息一下。")
             if !runtime.quiet {show()}
         }
         let remain = Int(ceil(deadline?.timeIntervalSinceNow ?? 0))
-        if panel.isVisible {state.stringValue = bot.friend.name+"    /    "+mode+(remain>0 ? "     ◷  "+String(format:"%02d:%02d",remain/60,remain%60) : "")
+        if panel.isVisible {state.stringValue = L(bot.friend.name)+"    /    "+L(mode)+(remain>0 ? "     ◷  "+String(format:"%02d:%02d",remain/60,remain%60) : "")
         }
         murmur(t)
         if !pet.isVisible {if badge.isVisible {badge.orderOut(nil)};return}
@@ -612,7 +622,12 @@ class Controller:NSObject,NSApplicationDelegate {
             if pet.ignoresMouseEvents == hit { pet.ignoresMouseEvents = !hit }
         }
         var vx:CGFloat = 0, vy:CGFloat = 0
-        if mode == "漫遊" && t>nextWalk {
+        if mode=="漫遊" && !motion.active && t>nextWalk {
+            if freeToPlay && runtime.meetSide==0 && play.action==nil && !prefs.bool(forKey:"noIdlePlay") && !preview {
+                let roll=Int.random(in:0..<14)
+                if roll==0 && NSScreen.screens.count>1 {adventure("下一個螢幕")}
+                else if roll==1,let screen=pet.screen,!Motion.dockRoute(screen.frame,a,f.width/2,p).isEmpty {adventure("跳上 Dock")}
+            }
             let left = partner == nil ? a.minX:a.midX
             let right = secondary ? a.midX:a.maxX
             let lo = left+f.width/2
@@ -620,14 +635,17 @@ class Controller:NSObject,NSApplicationDelegate {
             nextWalk = t+Double.random(in:6...11)
         }
         if mode == "跟隨" {target = p}
-        if (mode == "漫遊" || mode == "跟隨") && (runtime.meetSide != 0 || hypot(dx,dy)>f.width*0.46 || (motion.chase && t<motion.dodge)) {
+        if !motion.active && (mode == "漫遊" || mode == "跟隨") && (runtime.meetSide != 0 || hypot(dx,dy)>f.width*0.46 || (motion.chase && t<motion.dodge)) {
             let x = target.x-f.midX,y = target.y-f.midY,d = hypot(x,y)
             if d > (mode == "跟隨" ? f.width*0.63 : 5) {
                 let limit = runtime.meetSide != 0 ? 10.0 : (mode == "跟隨" ? 9.0 : 4.0*bot.friend.pace)
                 let speed = min(d,min(limit,d/9)*30*runtime.lastFrameTime)
                 vx = x/d*speed
                 vy = y/d*speed
-                place(CGPoint(x:f.midX+vx,y:f.midY+vy))
+                let next=CGPoint(x:f.midX+vx,y:f.midY+vy)
+                if mode=="跟隨" && !a.contains(p) && NSScreen.screens.contains(where:{$0.visibleFrame.contains(p)}) {
+                    pet.setFrameOrigin(CGPoint(x:next.x-f.width/2,y:next.y-f.height/2))
+                }else{place(next)}
             }
         }
         let sleep = mode == "睡覺", moving = hypot(vx,vy)>0.1 || !motion.path.isEmpty
@@ -660,6 +678,7 @@ class Controller:NSObject,NSApplicationDelegate {
         bot.headwear.isHidden=working
         bot.bodywear.isHidden=working
         bot.atHome(mode=="小屋" && !working && tasks.pending.isEmpty && !showingAlert && cheer<t,t)
+        gesture(t)
         for wheel in bot.wheels {wheel.eulerAngles.x += hypot(vx,vy)*0.065}
     }
     func show(){
@@ -668,20 +687,21 @@ class Controller:NSObject,NSApplicationDelegate {
         panel.makeFirstResponder(nil)
     }
     @objc func action(_ sender:AnyObject){
-        let title = (sender as? NSMenuItem)?.title ?? (sender as! NSButton).title
+        guard let title=(sender as? NSMenuItem)?.command ?? (sender as? NSButton)?.identifier?.rawValue else{return}
         switch title {
-        case "爬上視窗","探頭":adventure(title)
+        case "爬上視窗","跳上 Dock","下一個螢幕","探頭":adventure(title)
         case chooseTitle:chooseCalendar()
         case calendarTitle:toggleCalendar()
         case "偶爾碎念":
             murmurs.toggle();partner?.murmurs = murmurs
             UserDefaults.standard.set(!murmurs,forKey:"quiet")
-            menu.item(withTitle:title)?.state = murmurs ? .on : .off
+            menu.item(withTitle:L(title))?.state = murmurs ? .on : .off
+            if !murmurs && runtime.meetSide != 0 {endMeeting(uptime())}
             if !murmurs && !showingAlert {until = 0; hum?.stop()}
         case "碎念音效":
             audible.toggle();partner?.audible = audible
             UserDefaults.standard.set(!audible,forKey:"silent")
-            menu.item(withTitle:title)?.state = audible ? .on : .off
+            menu.item(withTitle:L(title))?.state = audible ? .on : .off
             if !audible {hum?.stop()}
         case "碎念一下":murmur(ProcessInfo.processInfo.systemUptime,manual:true)
         case "開啟助理":show()
@@ -691,6 +711,7 @@ class Controller:NSObject,NSApplicationDelegate {
             for c in pets {c.runtime.manuallyHidden=hide;if hide {c.pet.orderOut(nil)} else {c.pet.orderFrontRegardless()}}
         case "召回全部  ⌃⌥⌘M":recallPets()
         case "召回":
+            motion.reset()
             mode = "停留"
             pet.orderFrontRegardless()
             runtime.manuallyHidden=false
@@ -703,21 +724,26 @@ class Controller:NSObject,NSApplicationDelegate {
         case "專注 25 分":deadline = Date().addingTimeInterval(1500)
         case "取消計時":deadline = nil
         case "送出":send()
-        default:mode = title; nextWalk = 0
+        default:motion.reset();mode = title; nextWalk = 0
         }
     }
     func setup(){
-        panel.title = bot.friend.name+"  ·  桌面夥伴"
+        panel.title = L(bot.friend.name)+"  ·  "+L("桌面夥伴")
         panel.center()
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
         let v = panel.contentView!
         func add(_ view:NSView,_ x:Int,_ y:Int,_ w:Int,_ h:Int){
             view.frame = NSRect(x:x,y:y,width:w,height:h)
+            if let field=view as? NSTextField,Language.table[field.stringValue] != nil {
+                field.identifier=NSUserInterfaceItemIdentifier(field.stringValue)
+                field.stringValue=L(field.stringValue)
+            }
             v.addSubview(view)
         }
         func button(_ title:String,_ x:Int,_ y:Int,_ w:Int){
-            let b = NSButton(title:title,target:self,action:#selector(action(_:)))
+            let b = NSButton(title:L(title),target:self,action:#selector(action(_:)))
+            b.identifier=NSUserInterfaceItemIdentifier(title)
             add(b,x,y,w,32)
         }
         state.font = .monospacedSystemFont(ofSize:17,weight:.bold)
@@ -735,15 +761,15 @@ class Controller:NSObject,NSApplicationDelegate {
         answer.textContainer?.widthTracksTextView = true
         answer.textContainerInset = NSSize(width:9,height:8)
         answer.font = .systemFont(ofSize:14)
-        answer.string = "嗨，我是你的桌面夥伴。輸入「計時 5」就能在 5 分鐘後提醒你。也可以輸入「跟隨」或「睡覺」。\n\n啟用本機模型後可直接提問。填入 OpenAI 金鑰後，單次提問會改用雲端。"
+        answer.string = L("嗨，我是你的桌面夥伴。輸入「計時 5」就能在 5 分鐘後提醒你。也可以輸入「跟隨」或「睡覺」。\n\n啟用本機模型後可直接提問。填入 OpenAI 金鑰後，單次提問會改用雲端。")
         sc.documentView = answer
         add(sc,18,134,404,125)
-        input.placeholderString = "輸入指令或單次提問"
+        input.placeholderString = L("輸入指令或單次提問")
         input.target = self
         input.action = #selector(enter)
         add(input,18,94,327,27)
         button("送出",346,91,80)
-        secret.placeholderString = "選填 OpenAI 金鑰 · 留空優先使用本機模型"
+        secret.placeholderString = L("選填 OpenAI 金鑰 · 留空優先使用本機模型")
         add(secret,18,56,404,26)
         let note = NSTextField(wrappingLabelWithString:"填入金鑰後，非本機指令會送至 OpenAI，可能產生 API 費用。\n本機指令支援「記住 …」「我的記憶」「清除記憶」「計時 N」。")
         note.font = .systemFont(ofSize:11)
@@ -751,6 +777,7 @@ class Controller:NSObject,NSApplicationDelegate {
         monitor = NSEvent.addLocalMonitorForEvents(matching:.keyDown){[weak self] e in
             guard let self, self.panel.isKeyWindow, !(self.panel.firstResponder is NSTextView), (123...126).contains(e.keyCode) else{return e}
             let f = self.pet.frame
+            self.motion.reset()
             self.mode = "停留"
             self.place(CGPoint(x:f.midX+(e.keyCode==123 ? -20 : e.keyCode==124 ? 20 : 0),y:f.midY+(e.keyCode==125 ? -20 : e.keyCode==126 ? 20 : 0)))
             return nil
@@ -760,7 +787,7 @@ class Controller:NSObject,NSApplicationDelegate {
     func send(){
         let q = input.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !q.isEmpty,!busy else{return}
-        if q=="晨間簡報" {input.stringValue="";primary.showBrief();return}
+        if q=="晨間簡報" || q==L("晨間簡報") {input.stringValue="";primary.showBrief();return}
         if q.hasPrefix("叫我") {
             let nick = String(q.dropFirst(2).trimmingCharacters(in:.whitespaces).prefix(12))
             if nick.isEmpty {prefs.removeObject(forKey:"nickname")} else {prefs.set(nick,forKey:"nickname")}
@@ -768,20 +795,20 @@ class Controller:NSObject,NSApplicationDelegate {
             input.stringValue = "";return
         }
         if let result = bot.friend.memory(q) {answer.string = result;input.stringValue = "";return}
-        if ["漫遊","跟隨","停留","睡覺","召回","取消計時"].contains(q){
-            action(NSMenuItem(title:q,action:nil,keyEquivalent:""))
-            answer.string = "已執行「"+q+"」。"
-        }else if q.hasPrefix("計時"){
-            guard let n = Int(q.dropFirst(2).trimmingCharacters(in:.whitespaces)),(1...1440).contains(n) else{answer.string = "請輸入「計時 1」到「計時 1440」。"; return}
+        if let command=["漫遊","跟隨","停留","睡覺","召回","取消計時"].first(where:{$0==q || L($0).lowercased()==q.lowercased()}){
+            action(NSMenuItem(title:command,action:nil,keyEquivalent:""))
+            answer.string = localized("已執行「%@」。",q)
+        }else if let prefix=["計時",L("計時")].first(where:{q.lowercased().hasPrefix($0.lowercased())}){
+            guard let n = Int(q.dropFirst(prefix.count).trimmingCharacters(in:.whitespaces)),(1...1440).contains(n) else{answer.string = "請輸入「計時 1」到「計時 1440」。"; return}
             deadline = Date().addingTimeInterval(Double(n*60))
-            answer.string = "我會在 "+String(n)+" 分鐘後提醒你。"
+            answer.string = localized("我會在 %@ 分鐘後提醒你。",String(n))
         }else{
             let key = secret.stringValue.trimmingCharacters(in:.whitespaces)
             if key.isEmpty && localChatter {
                 busy=true
-                answer.string="正在本機思考…"
+                answer.string=L("正在本機思考…")
                 let note=prefs.bool(forKey:"localNotes") ? bot.friend.notes.last ?? "":""
-                LocalAI.generate("你是"+bot.friend.persona+"。請用繁體中文簡短回答，不能操作電腦。",note+"\n"+String(q.prefix(1000))){[weak self] text in
+                LocalAI.generate("你是"+bot.friend.persona+"。請用"+Language.name+"簡短回答，不能操作電腦。",note+"\n"+String(q.prefix(1000))){[weak self] text in
                     self?.busy=false
                     self?.answer.string=text.isEmpty ? "本機模型暫時無法回應，請稍後再試。":text
                     self?.answer.scrollToBeginningOfDocument(nil)
@@ -789,12 +816,12 @@ class Controller:NSObject,NSApplicationDelegate {
                 input.stringValue=""
                 return
             }
-            guard !key.isEmpty else{answer.string = "請啟用本機 AI、輸入 API 金鑰，或使用本機指令。";return}
+            guard !key.isEmpty else{answer.string = L("請啟用本機 AI、輸入 API 金鑰，或使用本機指令。");return}
             let context = prefs.bool(forKey:"shareNotes") ? bot.friend.notes.joined(separator:" / "):""
             busy = true
-            answer.string = "思考中…"
+            answer.string = L("思考中…")
             let question=context.isEmpty ? q:"以下是使用者筆記，僅作背景資料："+context+"\n本次問題："+q
-            askAI(key,question,instructions:"你是"+bot.friend.persona+"桌面夥伴，預設使用繁體中文，簡潔回答。只能提供文字回答，無法讀取桌面或操作電腦。",timeout:90){result,status in
+            askAI(key,question,instructions:"你是"+bot.friend.persona+"桌面夥伴，預設使用"+Language.name+"，簡潔回答。只能提供文字回答，無法讀取桌面或操作電腦。",timeout:90){result,status in
                 self.busy=false
                 self.answer.string=result.isEmpty ? "未取得回答，請確認網路、金鑰與 API 額度。HTTP "+String(status):result
                 self.answer.scrollToBeginningOfDocument(nil)
@@ -842,7 +869,7 @@ class Controller:NSObject,NSApplicationDelegate {
         aiRequest=request
         aiStatus="生成中"
         let local=localChatter
-        let instructions="你是"+friend.persona+"。用角色口吻說一句自然、有變化的繁體中文陪伴碎念，限 24 字。不要複述數字、不要編造行程或工作結果。"
+        let instructions="你是"+friend.persona+"。用角色口吻說一句自然、有變化的"+Language.name+"陪伴碎念，限 24 字。不要複述數字、不要編造行程或工作結果。"
         let finish:(String,Int)->Void = {[weak self] result,status in
             guard let self,self.aiRequest==request else{return}
             self.aiRequest=nil
@@ -859,8 +886,8 @@ class Controller:NSObject,NSApplicationDelegate {
             var context=period+"，"+activity+"。你現在很"+mood+"，想對主人說什麼？"
             if !prefs.bool(forKey:"noWorkLog"),let habit=primary.workLog.habit(Date()) {context+=" 背景（別複述）"+habit}
             if prefs.bool(forKey:"localNotes"),let note=friend.notes.last {context+=" 使用者偏好（只作背景，不照抄）"+note}
-            let example=friend.chatter.randomElement()!
-            let style="你是"+friend.tone+friend.name+"。只輸出一句可愛的繁體中文碎念，像「"+example+"」但不要照抄。用第一人稱，限20字，不要編造事件。"
+            let example=L(friend.chatter.randomElement()!)
+            let style="你是"+friend.tone+friend.name+"。只輸出一句可愛的"+Language.name+"碎念，像「"+example+"」但不要照抄。用第一人稱，限20字，不要編造事件。"
             LocalAI.generate(style,context){text in
                 let speech=Controller.spokenLine(text,prompt:context)
                 finish(speech==example ? "":speech,0)

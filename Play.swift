@@ -28,7 +28,9 @@ extension Friend {
         case .five:lines=[["同步成功，擊個掌！","能量同步完成！"],["來碰個肉球！","啪！不准捏喵。"],["把手給我，好嗎？","接住你的好心情了。"],["來，拍在重拍上！","啪！剛好合拍。"],["碰一下爪子！","汪！好搭檔。"],["來個慢動作擊掌。","軟綿綿的一掌。"],["探險隊集合！","收到！小爪出擊。"]]
         case .rest:lines=[["進入雙人省電模式。","充電中…"],["分你半張墊子喵。","呼嚕嚕…"],["靠在一起暖一點。","好夢，晚點見。"],["播首搖籃曲吧。","音量調到最小了。"],["我幫你守門。","我也有點睏了。"],["睡墊分你一半。","靠在一起睡吧。"],["找個山洞午睡吧。","尾巴也收好了。"]]
         }
-        return lines[rawValue][answer ? 1:0]
+        let line=lines[rawValue][answer ? 1:0]
+        if Language.index==0 || Language.index==3 {return Language.output(line)}
+        return L(lines[0][answer ? 1:0])
     }
 }
 
@@ -173,7 +175,7 @@ extension Controller {
     }
     var freeToPlay:Bool {
         !runtime.quiet && pet.isVisible && bot.grab==nil && tasks.active.isEmpty && tasks.pending.isEmpty &&
-        deadline==nil && motion.path.isEmpty && !motion.falling && !showingAlert
+        deadline==nil && !motion.active && motion.touch<=uptime() && !showingAlert
     }
     func performPlay(_ choice:Pastime){
         guard freeToPlay else{return}
@@ -189,8 +191,8 @@ extension Controller {
         meetNow()
     }
     @objc func choosePlay(_ item:NSMenuItem){
-        if let choice=Pastime(rawValue:item.title) {performPlay(choice)}
-        else if let game=Duo(rawValue:item.title) {
+        if let choice=Pastime(rawValue:item.command) {performPlay(choice)}
+        else if let game=Duo(rawValue:item.command) {
             if primary.partner==nil || prefs.bool(forKey:"noSocial") {primary.meetNow()}
             else {primary.playTogether(game)}
         }

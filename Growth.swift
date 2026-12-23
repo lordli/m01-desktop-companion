@@ -13,14 +13,25 @@ struct Growth:Codable {
         var names=[String](),moments=[String](),activities=[String]()
         var story:String {
             var lines=[String]()
-            if replies>0 {lines.append("我陪你等到了 "+String(replies)+" 則工作回覆。")}
-            if pats>0 {lines.append("被摸了 "+String(pats)+" 次頭，今天很幸福！")}
-            if games>0 {lines.append("今天和夥伴玩了 "+String(games)+" 回，一起"+activities.joined(separator:"、")+"。")}
-            if water && rest {lines.append("你記得喝水，也給自己留了休息時間。")}
-            else if water {lines.append("一起補充了水分。")}
-            else if rest {lines.append("今天有好好休息。")}
-            if lines.isEmpty {lines.append("今天又見面了，陪你慢慢開始。")}
-            return (lines+moments).joined(separator:" ")
+            if replies>0 {lines.append(localized("我陪你等到了 %@ 則工作回覆。",String(replies)))}
+            if pats>0 {lines.append(localized("被摸了 %@ 次頭，今天很幸福！",String(pats)))}
+            if games>0 {lines.append(localized("今天和夥伴玩了 %@ 回，一起%@。",String(games),activities.map(L).joined(separator:", ")))}
+            if water && rest {lines.append(L("你記得喝水，也給自己留了休息時間。"))}
+            else if water {lines.append(L("一起補充了水分。"))}
+            else if rest {lines.append(L("今天有好好休息。"))}
+            if lines.isEmpty {lines.append(L("今天又見面了，陪你慢慢開始。"))}
+            let events=moments.map{event -> String in
+                if event.hasPrefix("升到 ") {return L("升到 ")+event.dropFirst(3)}
+                if event.hasSuffix(" 回小屋歇了一會兒。") {
+                    return localized("%@ 回小屋歇了一會兒。",L(String(event.prefix(while:{$0 != " "}))))
+                }
+                if event.hasPrefix("獲得「"),event.hasSuffix("。") {
+                    let parts=event.dropFirst(3).dropLast().components(separatedBy:"」，解鎖")
+                    if parts.count==2 {return localized("獲得「%@」，解鎖%@。",L(parts[0]),L(parts[1]))}
+                }
+                return event
+            }
+            return (lines+events).joined(separator:" ")
         }
     }
     var xp=0,replies=0,games=0,days=0
@@ -102,7 +113,7 @@ extension Controller {
     @objc func goHome(){
         if mode=="小屋" {mode="漫遊";nextWalk=0;return}
         if runtime.meetSide != 0 {primary.endMeeting(uptime())}
-        motion.falling=false;motion.path=[];play.action=nil
+        motion.reset();play.action=nil
         mode="小屋"
         earn(.home)
     }

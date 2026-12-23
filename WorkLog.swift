@@ -59,6 +59,6 @@ struct WorkLog:Codable {
         let tool=history.filter{$0.source=="Codex"}.count*2 >= history.count ? "Codex":"Claude Code"
         let groups=Dictionary(grouping:history){cal.component(.hour,from:$0.start)/4}
         let h=(groups.keys.sorted().max{groups[$0]!.count<groups[$1]!.count} ?? 0)*4
-        return "過去 "+String(days.count)+" 個工作日常用 "+tool+"，最常在 "+String(h)+"–"+String(h+4)+" 時開始任務。"
+        return localized("過去 %@ 個工作日常用 %@，最常在 %@ 時開始任務。",String(days.count),tool,String(h)+"–"+String(h+4))
     }
 }

@@ -37,7 +37,7 @@ final class Life {
         let today = prefs.string(forKey:"day") == day
         let a = today ? prefs.integer(forKey:"count.Codex"):0
         let b = today ? prefs.integer(forKey:"count.Claude Code"):0
-        return "今天收到 Codex \(a) 則、Claude Code \(b) 則回覆。"
+        return localized("今天收到 Codex %@ 則、Claude Code %@ 則回覆。",String(a),String(b))
     }
     var nextBrief=uptime()+15
     var prepared:(day:String,time:Double,todos:[String]?)?
@@ -67,9 +67,10 @@ final class Life {
     }
     static func breakLine(_ f:Friend,count:Int,hour:Int)->String {
         if !prefs.bool(forKey:"noSmartCare"){
-            if count>0 {return "已經忙了 50 分鐘，還有 "+String(count)+" 件任務在跑。我來盯著，先起來走走吧。"}
+            if count>0 {return localized("已經忙了 50 分鐘，還有 %@ 件任務在跑。我來盯著，先起來走走吧。",String(count))}
             if hour>=22 || hour<6 {return "夜深了，已經連續工作 50 分鐘，考慮收工休息嗎？"}
         }
+        if Language.index != 0 {return L("工作一段時間了，喝水、活動一下吧。")}
         return ["工作一段時間了，喝水、活動一下吧。","陪我伸個懶腰，再喝口水喵。","先休息一下，喝口水吧。","中場休息！補水，動一動。","汪！喝水再去散個步。","放下竹子，一起休息。","補充水分，繼續探險！"][f.rawValue]
     }
     func check(_ t:Double,_ f:Friend,_ count:@autoclosure ()->Int)->String? {
@@ -92,7 +93,7 @@ final class Life {
                     let pct = n*100/maxCap
                     let wasLow = low
                     low = pct<=20 && (d["Power Source State"] as? String) == "Battery Power"
-                    if low && !wasLow && !prefs.bool(forKey:"noBattery"){messages.append("Mac 剩下 \(pct)% 電量，找個插座吧。")}
+                    if low && !wasLow && !prefs.bool(forKey:"noBattery"){messages.append(localized("Mac 剩下 %@%% 電量，找個插座吧。",String(pct)))}
                 }
             }
             if Calendar.current.component(.hour,from:Date())>=18 && prefs.string(forKey:"summaryDate") != day && !prefs.bool(forKey:"noSummary") {
@@ -189,7 +190,7 @@ extension Controller {
     }
     @objc func extra(_ item:NSMenuItem){
         let on = item.state != .on
-        switch item.title {
+        switch item.command {
         case "雙寵物模式":pair(on);prefs.set(!on,forKey:"solo");return
         case "晨間簡報":showBrief();return
         case "今日摘要":
@@ -231,7 +232,7 @@ extension Controller {
             let field:NSTextField = city ? NSTextField():NSSecureTextField()
             field.frame = NSRect(x:0,y:0,width:290,height:26)
             if city {field.stringValue = prefs.string(forKey:"city") ?? ""}
-            a.accessoryView = field;a.addButton(withTitle:"套用");a.addButton(withTitle:"取消")
+            a.accessoryView = field;a.addButton(withTitle:L("套用"));a.addButton(withTitle:L("取消"))
             NSApp.activate(ignoringOtherApps:true)
             guard a.runModal() == .alertFirstButtonReturn else{return}
             let value = field.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
@@ -241,9 +242,9 @@ extension Controller {
         case 9:
             if on {
                 let a = NSAlert()
-                a.messageText = "將目前角色的筆記隨提問送給 OpenAI？"
-                a.informativeText = "此設定適用所有角色。每次 AI 問答會附上當前角色最近 12 筆筆記。"
-                a.addButton(withTitle:"允許");a.addButton(withTitle:"取消")
+                a.messageText = L("將目前角色的筆記隨提問送給 OpenAI？")
+                a.informativeText = L("此設定適用所有角色。每次 AI 問答會附上當前角色最近 12 筆筆記。")
+                a.addButton(withTitle:L("允許"));a.addButton(withTitle:L("取消"))
                 guard a.runModal() == .alertFirstButtonReturn else{return}
             }
             prefs.set(on,forKey:"shareNotes")

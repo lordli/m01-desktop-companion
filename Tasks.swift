@@ -163,12 +163,12 @@ final class Tasks {
             let failed = suffix == ".error"
             job.phase = failed ? .error : .interrupt
             job.expiry=time+8
-            pending.append(Notice(text:job.label+(failed ? " 發生錯誤，請查看。" : " 已中斷。"),source:source))
+            pending.append(Notice(text:job.label+" "+L(failed ? "發生錯誤，請查看。" : "已中斷。"),source:source))
         default:
             if !prefs.bool(forKey:"noRecap") {
                 var parts=[String]()
-                if !topics.isEmpty {parts.append("提到"+topics.joined(separator:"、"))}
-                if job.edits>0 {parts.append("編輯請求 "+String(job.edits)+" 次")}
+                if !topics.isEmpty {parts.append(L("提到")+topics.joined(separator:"、"))}
+                if job.edits>0 {parts.append(localized("編輯請求 %@ 次",String(job.edits)))}
                 if active[key] != nil {parts.append(job.elapsed(time))}
                 job.recap=parts.joined(separator:" · ")
             }
@@ -194,14 +194,14 @@ final class Tasks {
             $0.phase == .ask && $0.expiry>t && t-($0.awaitingSince ?? t)>=120
         }){
             active[job.id]?.awaitingSince=nil
-            return job.label+" 已等你確認兩分鐘，方便時看看授權內容。"
+            return job.label+L(" 已等你確認兩分鐘，方便時看看授權內容。")
         }
         guard minutes>0,let job=running.first(where:{
             !$0.warned && $0.phase != .ask && t-$0.start>=Double(minutes*60) && $0.expiry>t
         }) else{return nil}
         active[job.id]?.warned=true
         let prompt=["要看看進度嗎？","伸個懶腰再看看喵？","先喝口水，好嗎？","休息一首歌的時間吧！","要不要散個步？","歇一會兒吧。","看看探險進度嗎？"][friend.rawValue]
-        return job.label+" 已跑 "+String(Int((t-job.start)/60))+" 分鐘，"+prompt
+        return job.label+localized(" 已跑 %@ 分鐘，",String(Int((t-job.start)/60)))+(Language.index==0 ? prompt:L("要看看進度嗎？"))
     }
     func take(_ f:Friend = .robot)->String? {
         guard enabled,!pending.isEmpty else{return nil}
@@ -210,7 +210,7 @@ final class Tasks {
         lastDone = first.done
         if !lastDone {return first.text}
         let voice = [" 回覆好了，請查收！"," 回好了喵，換你啦。"," 有回覆囉，慢慢看。"," 回覆到站，輪到你了！"," 汪！回覆送到。"," 有新回覆，慢慢看。"," 吼！帶回新消息了！"][f.rawValue]
-        return first.text + voice + (first.recap.isEmpty ? "":"\n"+first.recap)
+        return first.text + " " + L(String(voice.dropFirst())) + (first.recap.isEmpty ? "":"\n"+first.recap)
     }
     deinit { if let observer {DistributedNotificationCenter.default().removeObserver(observer)}; for token in tokens {notify_cancel(token)} }
 }
@@ -239,10 +239,11 @@ extension Controller {
         UserDefaults.standard.set(f.rawValue,forKey:friendKey)
     }
     func changeFriend(_ f:Friend){
+        if runtime.meetSide != 0 {primary.endMeeting(uptime())}
         bot.dress(f)
         bot.outfit(f.clothes)
         for item in friends.items {item.state = item.tag == f.rawValue ? .on : .off}
-        panel.title = f.name+"  ·  桌面夥伴"
+        panel.title = L(f.name)+"  ·  "+L("桌面夥伴")
     }
     @objc func toggleTasks(_ item:NSMenuItem){
         tasks.enabled.toggle()

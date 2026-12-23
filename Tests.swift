@@ -301,10 +301,11 @@ extension Controller {
         precondition(frameRate(t)<=10)
         pair(true)
         let b=partner!
+        testDesktop()
         for c in pets {
             precondition(c.pet.frame.size == NSSize(width:125,height:125))
             for width:CGFloat in [180,250,125] {
-                c.action(c.menu.item(withTitle:"調整大小")!)
+                c.action(c.menu.item(withTitle:L("調整大小"))!)
                 precondition(c.pet.frame.size == NSSize(width:width,height:width) && c.bot.frame.size == c.pet.frame.size)
             }
         }
@@ -348,6 +349,7 @@ extension Controller {
         view.cacheDisplay(in:view.bounds,to:bitmap)
         try! bitmap.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:FileManager.default.currentDirectoryPath+"/Dashboard.png"))
         for page in 1...8 {
+            if CommandLine.arguments.contains("--languages") {language([0,1,2,3,4,1,2,4,1][page])}
             let v=NSHostingView(rootView:Board(c:self,page:page==8 ? 6:page,diary:page==8))
             runtime.dashboard!.win.contentView=v
             v.layoutSubtreeIfNeeded()
@@ -357,6 +359,62 @@ extension Controller {
             let file="Page"+String(page)+".png"
             try! bitmap.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:FileManager.default.currentDirectoryPath+"/"+file))
         }
+        language(0)
         print("PASS route handoff and dashboard render")
+    }
+}
+
+extension Controller {
+    func testDesktop(){
+        let m=Motion(),screen=NSRect(x:-1200,y:40,width:1200,height:900)
+        let p=CGPoint(x:-600,y:180)
+        precondition(Motion.dockRoute(screen,screen,64,p).isEmpty)
+        for a in [NSRect(x:-1200,y:100,width:1200,height:810),NSRect(x:-1140,y:40,width:1140,height:870),NSRect(x:-1200,y:40,width:1140,height:870)] {
+            let route=Motion.dockRoute(screen,a,64,p)
+            precondition(route.count==22 && route.allSatisfy{a.contains($0)} && route[15] != route.last)
+        }
+        m.dragTime=1;m.drag(42,20,1.02)
+        precondition(m.speed>0 && m.lateral>0)
+        let x=m.slide(-65,screen,64,0.05)
+        precondition(x == -64 && m.lateral<0)
+        precondition(LocalAI.parseDialogue("貓：一起玩嗎？\n兔：好呀！")==["一起玩嗎？","好呀！"])
+        precondition(LocalAI.parseDialogue("只有一句").isEmpty)
+        let previous=Language.index
+        for row in Language.table.values {
+            precondition(row.count==5 && row.allSatisfy{!$0.isEmpty && $0.filter{$0=="%"}.count==row[0].filter{$0=="%"}.count})
+        }
+        for i in Language.names.indices {
+            language(i)
+            precondition(menu.item(withTitle:L("桌面互動與提醒"))?.submenu?.item(withTag:2)?.command=="游標追逐")
+            precondition(menu.item(withTitle:L("跳上 Dock"))?.command=="跳上 Dock")
+            precondition(partner?.menu.item(withTitle:L("調整大小"))?.command=="調整大小")
+            precondition(L("設定")==["設定","Settings","設定","设定","설정"][i])
+            precondition(Friend.allCases.flatMap{$0.chatter}.allSatisfy{Language.table[$0] != nil})
+        }
+        language(previous)
+        place(CGPoint(x:area.midX,y:area.midY))
+        let t=uptime(),f=pet.frame
+        mode="漫遊";motion.chase=true;play.action=nil
+        let center=CGPoint(x:f.midX,y:f.midY)
+        motion.pointer=center
+        physics(t,center)
+        precondition(motion.touch>t)
+        gesture(t+0.36)
+        precondition(bot.arms[motion.paw].scale.y>1)
+        physics(t+2,CGPoint(x:center.x-54,y:center.y))
+        precondition(target.x>center.x || target.x==area.maxX-f.width/2)
+        physics(t+4,CGPoint(x:center.x-210,y:center.y))
+        precondition(target.x==center.x-210)
+        motion.reset();motion.chase=false;mode="停留"
+        motion.ledges=[NSRect(x:area.midX-200,y:area.minY,width:400,height:200)]
+        adventure("爬上視窗")
+        for i in 1...180 {physics(t+Double(i)/30,center)}
+        precondition(motion.seat != nil && motion.path.isEmpty)
+        gesture(t+6)
+        motion.ledges=[]
+        physics(t+7,center)
+        precondition(motion.seat==nil)
+        motion.reset();place(center)
+        print("PASS Dock edges and hidden Dock, throw, dialogue parser and 5 languages")
     }
 }

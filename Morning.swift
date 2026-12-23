@@ -11,7 +11,7 @@ extension Controller {
             ($0.isAllDay || $0.startDate>=now) && $0.status != .canceled &&
             $0.attendees?.contains(where:{$0.isCurrentUser && $0.participantStatus == .declined}) != true
         }.sorted{$0.startDate<$1.startDate}.map{
-            ($0.isAllDay ? "全天":$0.startDate.formatted(date:.omitted,time:.shortened))+"  "+($0.title ?? "行程")
+            ($0.isAllDay ? L("全天"):$0.startDate.formatted(date:.omitted,time:.shortened))+"  "+($0.title ?? L("行程"))
         }
     }
     func enableTodos(_ enabled:Bool){
@@ -37,17 +37,17 @@ extension Controller {
         events.fetchReminders(matching:query){items in
             let rows=items?.compactMap{item->(Date,String)? in
                 guard let due=item.dueDateComponents.flatMap({Calendar.current.date(from:$0)}),due<day.end else{return nil}
-                return (due,(due<day.start ? "逾期 · ":"")+(item.title ?? "待辦"))
+                return (due,(due<day.start ? L("逾期 · "):"")+(item.title ?? L("待辦")))
             }.sorted{$0.0<$1.0}.map{$0.1}
             DispatchQueue.main.async {receive(prefs.bool(forKey:"morningTodos") ? rows:nil)}
         }
     }
     static func brief(weather:String,agenda:[String]?,todos:[String]?,compact:Bool)->String {
-        var lines=[compact ? "早安！今天的安排":"今日簡報"]
-        lines.append(weather.isEmpty ? "天氣 · 尚無資料":String(weather.prefix(42)))
-        for (name,items) in [("行程",agenda),("待辦",todos)] {
-            guard let items else {lines.append(name+" · 未啟用或無法讀取");continue}
-            let count=name+" "+String(items.count)+" 項"
+        var lines=[compact ? L("早安！今天的安排"):L("今日簡報")]
+        lines.append(weather.isEmpty ? L("天氣 · 尚無資料"):String(weather.prefix(42)))
+        for (name,items) in [(L("行程"),agenda),(L("待辦"),todos)] {
+            guard let items else {lines.append(name+L(" · 未啟用或無法讀取"));continue}
+            let count=name+" "+String(items.count)+L(" 項")
             if compact {
                 let first=items.first?.split(whereSeparator:{$0.isWhitespace}).joined(separator:" ") ?? ""
                 lines.append(count+(first.isEmpty ? "":" · "+String(first.prefix(24))+(first.count>24 ? "…":"")))
@@ -62,7 +62,7 @@ extension Controller {
         guard !busy else{show();return}
         show()
         busy=true
-        answer.string="正在整理今日簡報…"
+        answer.string=L("正在整理今日簡報…")
         todayTodos{[weak self] todos in
             guard let self else{return}
             self.busy=false

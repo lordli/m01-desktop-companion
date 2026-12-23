@@ -18,6 +18,7 @@ final class Runtime {
     var motion = false, muted = false, battery=false, automaticHide=false, manuallyHidden=false
     var meetSide:CGFloat=0
     var socialLine:String?
+    var conversation=[String](),generating=false
     var dialogStep=0
     var fps=30
     var single:DispatchWorkItem?
@@ -86,7 +87,7 @@ extension Controller {
         guard c.jobs.isEmpty && c.pet.isVisible && p.pet.isVisible && c.pet.screen==p.pet.screen else{
             c.tasks.message("等兩隻都在同一個桌面休息時再試吧。");return
         }
-        c.pets.forEach{$0.mode="漫遊";$0.motion.falling=false;$0.motion.path=[];if !$0.showingAlert {$0.until=0}}
+        c.pets.forEach{$0.mode="漫遊";$0.motion.reset();if !$0.showingAlert {$0.until=0}}
         if c.play.requested==nil {c.play.requested=Duo.allCases.randomElement()}
         c.runtime.nextMeeting=0
         c.meeting(uptime())
@@ -94,12 +95,13 @@ extension Controller {
     func endMeeting(_ t:Double){
         for c in pets {c.runtime.meetSide=0;c.runtime.socialLine=nil;c.nextWalk=t+1}
         play.requested=nil
+        runtime.conversation=[];runtime.generating=false
         runtime.metAt=0;runtime.nextMeeting=t+Double.random(in:120...245)
     }
     func meeting(_ t:Double) {
         guard let other=partner else{return}
         let allow = !runtime.quiet && !prefs.bool(forKey:"noSocial") && pet.screen==other.pet.screen &&
-            pets.allSatisfy{$0.pet.isVisible && $0.mode=="漫遊" && $0.bot.grab==nil && $0.tasks.active.isEmpty && $0.deadline==nil && $0.tasks.pending.isEmpty}
+            pets.allSatisfy{!$0.motion.active && $0.pet.isVisible && $0.mode=="漫遊" && $0.bot.grab==nil && $0.tasks.active.isEmpty && $0.deadline==nil && $0.tasks.pending.isEmpty}
         if !allow {if runtime.meetSide != 0 {endMeeting(t)};return}
         if runtime.meetSide==0 {
             if t<runtime.nextMeeting || until>t || other.until>t {return}
@@ -110,6 +112,14 @@ extension Controller {
             runtime.meetSide = pet.frame.midX>=other.pet.frame.midX ? 1:-1
             other.runtime.meetSide = -runtime.meetSide
             runtime.dialogStep=0;runtime.lastMeeting=t
+            if play.game == .chat && murmurs && localChatter {
+                runtime.generating=true
+                LocalAI.dialogue(bot.friend,other.bot.friend){[weak self] lines in
+                    guard let self,self.runtime.lastMeeting==t,self.runtime.generating else{return}
+                    self.runtime.generating=false
+                    if self.localChatter && self.murmurs {self.runtime.conversation=lines}
+                }
+            }
         }
         let elapsed=runtime.metAt==0 ? 0:t-runtime.metAt
         let chase=play.game == .chase
@@ -125,16 +135,18 @@ extension Controller {
         if runtime.metAt==0 {
             if t-runtime.lastMeeting>14 {endMeeting(t);return}
             guard pets.allSatisfy({hypot($0.pet.frame.midX-$0.target.x,$0.pet.frame.midY-$0.target.y)<13}) else{return}
+            if runtime.generating && t-runtime.lastMeeting<4 {return}
+            runtime.generating=false
             runtime.metAt=t
             for c in pets {c.bond(1);if play.game != .rest {c.cheer=t+0.8}}
         }
         let dt=t-runtime.metAt
         if runtime.dialogStep==0 {
-            if murmurs {runtime.socialLine=bot.friend.banter(play.game,false)}
+            if murmurs {runtime.socialLine=runtime.conversation.first ?? bot.friend.banter(play.game,false)}
             runtime.dialogStep=1
         }
         if dt>3.65 && runtime.dialogStep==1 {
-            if murmurs {other.runtime.socialLine=other.bot.friend.banter(play.game,true)}
+            if murmurs {other.runtime.socialLine=runtime.conversation.last ?? other.bot.friend.banter(play.game,true)}
             if play.game == .chat {for c in pets {c.cheer=t+0.8}}
             runtime.dialogStep=2
         }
@@ -147,9 +159,9 @@ extension Controller {
     }
     static let quietChoices = [("關閉",0),("30 分鐘",30),("1 小時",60),("2 小時",120),("直到手動關閉",-1)]
     var quietTitle:String {
-        guard prefs.bool(forKey:"quietMode") else{return "簡報勿擾"}
-        guard let end=prefs.object(forKey:"quietEnd") as? Date else{return "🌙 勿擾中 · 手動關閉"}
-        return "🌙 勿擾至 "+end.formatted(date:.omitted,time:.shortened)
+        guard prefs.bool(forKey:"quietMode") else{return L("簡報勿擾")}
+        guard let end=prefs.object(forKey:"quietEnd") as? Date else{return L("🌙 勿擾中 · 手動關閉")}
+        return L("🌙 勿擾至")+" "+end.formatted(date:.omitted,time:.shortened)
     }
     func setupQuietMenu(){
         quietItem.title=quietTitle
@@ -226,7 +238,7 @@ extension Controller {
         if !pet.isVisible {return 1}
         if mode=="睡覺" {return 2}
         let saver=prefs.bool(forKey:"eco") || runtime.battery
-        if spinUntil>t || heartUntil>t || play.action != nil || bot.grab != nil || motion.falling || !motion.path.isEmpty || runtime.motion || runtime.meetSide != 0 || !tasks.running.isEmpty || cheer>t || motion.until>t {return saver ? 20:30}
+        if spinUntil>t || heartUntil>t || play.action != nil || bot.grab != nil || motion.active || motion.touch>t || t-motion.landed<0.32 || runtime.motion || runtime.meetSide != 0 || !tasks.running.isEmpty || cheer>t || motion.until>t {return saver ? 20:30}
         return saver ? 6:10
     }
     func pump(){
