@@ -1,7 +1,7 @@
 語言|Language|言語|언어
 控制中心|Control Center|コントロールセンター|제어 센터
 桌面夥伴|Desktop companion|デスクトップの仲間|데스크톱 친구
-桌面夥伴  3.8|Companion 3.8|デスクペット 3.8|친구 3.8
+桌面夥伴  3.9|Companion 3.9|デスクペット 3.9|친구 3.9
 總覽|Overview|概要|개요
 夥伴|Pets|仲間|친구
 工作|Tasks|タスク|작업
@@ -45,7 +45,7 @@
 空閒時雙寵互動|Let idle pets play together|暇なときに一緒に遊ぶ|대기 중 함께 놀기
 一起玩|Play together|一緒に遊ぶ|함께 놀기
 測試工作動畫|Test work animation|仕事の動きをテスト|작업 애니메이션 테스트
-工作、提醒與勿擾期間暫停玩耍。單擊開助理，雙擊切換工作視窗。|Play pauses for tasks, alerts and DND. Click for help, double-click to switch apps.|作業・通知・集中中は遊びを中断。クリックでアシスタント、ダブルクリックでアプリを切り替えます。|작업, 알림 및 방해 금지 중에는 놀이를 쉽니다. 클릭하면 도우미, 더블 클릭하면 작업 창이 열립니다.
+工作、提醒與勿擾期間暫停玩耍。單擊開助理，雙擊切換工作視窗。提醒顯示時，點一下直接前往。|Play pauses for tasks, alerts and DND. Click for help, double-click to switch apps. Click a notice to go there.|作業・通知・集中中は遊びを中断。クリックでアシスタント、ダブルクリックでアプリを切り替えます。通知中はクリックで直接移動します。|작업, 알림 및 방해 금지 중에는 놀이를 쉽니다. 클릭하면 도우미, 더블 클릭하면 작업 창이 열립니다. 알림이 뜨면 클릭해서 바로 이동합니다.
 按工作階段分開計時。短代號用來分辨同一工具的不同對話。|Each session has its own timer and short ID.|セッションごとに計時し、短いIDで会話を区別します。|세션별로 시간을 측정하고 짧은 ID로 대화를 구분합니다.
 目前沒有進行中的工作|No tasks running|進行中のタスクはありません|진행 중인 작업 없음
 切換|Switch|切り替え|전환
@@ -650,3 +650,24 @@ Claude 問答附上角色記憶|Include memories in Claude questions|Claudeへ�
 彈回去了…呵呵。|Bounced right back… hehe.|はね返った…ふふ。|튕겨 나갔네… 후후.
 恐龍對決，吼！|Dino duel, roar!|恐竜対決、ガオー！|공룡 대결, 어흥!
 小爪防禦！|Tiny claw defence!|ちび爪ガード！|작은 발톱 방어!
+%@ 檢查通過了，可以合併。|%@ passed its checks. Ready to merge.|%@ のチェックが通りました。マージできます。|%@ 검사를 통과했어요. 병합할 수 있어요.
+%@ 檢查通過了。|%@ passed its checks.|%@ のチェックが通りました。|%@ 검사를 통과했어요.
+%@ 的檢查沒過。|%@ failed a check.|%@ のチェックが失敗しました。|%@ 검사가 실패했어요.
+%@ 沒分到 GitHub 的機器，檢查沒有跑，重跑就好。|%@ never got a GitHub machine, so nothing ran. Just rerun it.|%@ は GitHub のマシンが割り当てられず未実行です。再実行してください。|%@ GitHub 기기를 배정받지 못해 실행되지 않았어요. 다시 실행하세요.
+%@ 在等你審查。|%@ is waiting for your review.|%@ があなたのレビューを待っています。|%@ 리뷰를 기다리고 있어요.
+有 %@ 個 PR 在等你審查。|%@ PRs are waiting for your review.|%@ 件の PR がレビュー待ちです。|PR %@개가 리뷰를 기다리고 있어요.
+%@ 被核准了！|%@ was approved!|%@ が承認されました！|%@ 승인되었어요!
+%@ 有人要求修改。|%@ has requested changes.|%@ に修正依頼が届きました。|%@ 수정 요청이 있어요.
+%@ 合併了，辛苦啦！|%@ was merged. Nice work!|%@ がマージされました。おつかれさま！|%@ 병합됐어요. 수고했어요!
+GitHub PR 通知|GitHub PR notices|GitHub PR 通知|GitHub PR 알림
+透過這台 Mac 已登入的 gh 查詢你的 PR，所有帳號一起看。不儲存權杖，不讀取標題與內容。|Uses gh as signed in on this Mac and covers every account. No tokens are stored; titles and contents are never read.|この Mac でログイン済みの gh を使い、全アカウントの PR を確認します。トークンは保存せず、タイトルや内容は読みません。|이 Mac에 로그인된 gh로 모든 계정의 PR을 확인합니다. 토큰을 저장하지 않고 제목과 내용은 읽지 않습니다.
+等待第一次查詢|Waiting for the first check|最初の確認を待っています|첫 확인을 기다리는 중
+%@ 個帳號 · %@ 個開啟中的 PR · %@ 更新|%@ accounts · %@ open PRs · updated %@|%@ アカウント · オープン中の PR %@ 件 · %@ 更新|계정 %@개 · 열린 PR %@개 · %@ 업데이트
+找不到 gh，請先安裝 GitHub CLI|gh not found. Install GitHub CLI first.|gh が見つかりません。GitHub CLI をインストールしてください|gh를 찾을 수 없습니다. GitHub CLI를 설치하세요
+請在終端機執行 gh auth login|Run gh auth login in Terminal|ターミナルで gh auth login を実行してください|터미널에서 gh auth login을 실행하세요
+暫時連不到 GitHub，稍後再試|Can’t reach GitHub right now. Will retry.|GitHub に接続できません。後で再試行します|지금 GitHub에 연결할 수 없습니다. 나중에 다시 시도합니다
+有衝突|Conflicts|競合あり|충돌
+要求修改|Changes requested|修正依頼|수정 요청
+已核准|Approved|承認済み|승인됨
+立即查詢|Check now|今すぐ確認|지금 확인
+等你審查|Your review|レビュー待ち|리뷰 대기

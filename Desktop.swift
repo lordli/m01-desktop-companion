@@ -211,7 +211,7 @@ extension Controller {
         } else if !on,let c = partner {
             endMeeting(uptime());tasks.active.merge(c.tasks.active){a,_ in a}
             tasks.pending += c.tasks.pending
-            c.badge.orderOut(nil);c.pet.orderOut(nil);c.panel.orderOut(nil);c.bubble.orderOut(nil)
+            c.badge.orderOut(nil);c.pet.orderOut(nil);c.panel.orderOut(nil);c.bubble.orderOut(nil);c.chip.orderOut(nil)
             menu.item(withTitle:L("Claude 夥伴"))?.submenu = nil
             if let monitor = c.monitor {NSEvent.removeMonitor(monitor)}
             partner = nil
@@ -352,6 +352,7 @@ extension Controller {
     }
     func setupBadge(){
         props.build(bot)
+        setupChip()
         badge.isOpaque = false;badge.backgroundColor = .clear
         badge.ignoresMouseEvents = true;badge.hidesOnDeactivate = false
         badge.level = .floating
