@@ -14,6 +14,7 @@ final class Dashboard: NSObject,NSWindowDelegate {
         win.contentView=NSHostingView(rootView:Board(c:c))
         win.center()
     }
+    func show(_ c:Controller,page:Int){win.contentView=NSHostingView(rootView:Board(c:c,page:page))}
     func open(){
         NSApp.activate(ignoringOtherApps:true)
         win.makeKeyAndOrderFront(nil)
@@ -278,6 +279,7 @@ struct Board:View {
             Image(systemName:icon).foregroundStyle(tint)
             Text(p.name).fontWeight(.semibold).lineLimit(1)
             Spacer()
+            if p.asked {Text(L("等你審查")).foregroundStyle(accent)}
             if p.conflict {Text(L("有衝突")).foregroundStyle(.orange)}
             if p.reviews.contains(where:{$0.state=="CHANGES_REQUESTED"}) {Text(L("要求修改")).foregroundStyle(.orange)}
             else if !p.reviews.isEmpty {Text(L("已核准")).foregroundStyle(.green)}
@@ -343,7 +345,10 @@ struct Board:View {
             Divider()
             prefToggle("GitHub PR 通知","github")
             Text(L("透過這台 Mac 已登入的 gh 查詢你的 PR，所有帳號一起看。不儲存權杖，不讀取標題與內容。")).font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
-            Text(GitHub.status).font(.caption).foregroundStyle(muted)
+            HStack {
+                Text(GitHub.status).font(.caption).foregroundStyle(muted)
+                Button(L("立即查詢")){GitHub.next=0;refresh()}.disabled(!GitHub.on)
+            }
             Divider()
             prefToggle("使用 Claude 聊天、碎念與問答（Haiku 5.5）","claude")
             Text(L("透過這台 Mac 已登入的 Claude Code，會使用你的帳號額度。聊天與碎念只傳角色、時段、心情和是否忙碌，問答會傳你輸入的文字。任務回覆與摘要留在本機。")).font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)

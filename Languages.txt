@@ -669,3 +669,5 @@ GitHub PR 通知|GitHub PR notices|GitHub PR 通知|GitHub PR 알림
 有衝突|Conflicts|競合あり|충돌
 要求修改|Changes requested|修正依頼|수정 요청
 已核准|Approved|承認済み|승인됨
+立即查詢|Check now|今すぐ確認|지금 확인
+等你審查|Your review|レビュー待ち|리뷰 대기

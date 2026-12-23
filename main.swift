@@ -274,6 +274,8 @@ class Controller:NSObject,NSApplicationDelegate {
     let bubble = NSPanel(contentRect:.zero,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
     let words = NSTextField(labelWithString:"")
     var onTap:(()->Void)?
+    let chip = NSPanel(contentRect:.zero,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
+    let chipLabel = NSTextField(labelWithString:"")
     var hum:NSSound?
     var nextHum = ProcessInfo.processInfo.systemUptime + 15, until = 0.0
     var showingAlert=false,manualPending=false
@@ -329,7 +331,6 @@ class Controller:NSObject,NSApplicationDelegate {
         let event = ready && task == nil ? upcoming(t):nil
         let canRemind = ready && task == nil && event == nil && !secondary && deadline == nil
         let reminder = canRemind ? morning(t) ?? life.check(t,bot.friend,jobs.count):nil
-        if canRemind {GitHub.tick(t)}
         let news=canRemind && reminder==nil && !GitHub.queue.isEmpty ? GitHub.queue.removeFirst():nil
         if let news {primary.journal.append(news.text,"提醒")}
         if event != nil || reminder != nil {primary.journal.append(event != nil ? "行事曆即將開始":"生活提醒","提醒")}
@@ -632,6 +633,9 @@ class Controller:NSObject,NSApplicationDelegate {
         if panel.isVisible {state.stringValue = L(bot.friend.name)+"    /    "+L(mode.rawValue)+(remain>0 ? "     ◷  "+String(format:"%02d:%02d",remain/60,remain%60) : "")
         }
         murmur(t)
+        // Checking must not wait for a free bubble, or busy sessions would delay it.
+        if !secondary && !runtime.quiet && deadline==nil {GitHub.tick(t)}
+        wearChip()
         if !pet.isVisible {if badge.isVisible {badge.orderOut(nil)};return}
         physics(t,NSEvent.mouseLocation)
         planPlay(t)

@@ -5,7 +5,13 @@ import SceneKit
 enum GitHub {
     struct Pull:Identifiable {
         var id="",repo="",number=0,url="",check="",oid="",reviews=[(id:String,state:String)]()
-        var ready=false,conflict=false,comments=0
+        var ready=false,conflict=false,comments=0,asked=false
+        enum Turn:Int {case waiting,yours,trouble}
+        var turn:Turn {
+            if asked {return .yours}
+            if conflict || ["FAILURE","ERROR"].contains(check) || reviews.contains(where:{$0.state=="CHANGES_REQUESTED"}) {return .trouble}
+            return ready ? .yours:.waiting
+        }
         var name:String {repo+" #"+String(number)}
         // Only ever opens github.com, whatever the reply says.
         var link:URL? {URL(string:url).flatMap{$0.scheme=="https" && $0.host=="github.com" ? $0:nil}}
@@ -28,7 +34,7 @@ enum GitHub {
     struct News {var kind:Kind,text:String,url:URL?,pull:Pull?=nil}
     // What each account has already been told. Memory only: a restart starts quietly from the current state.
     final class Account {
-        var open=[Pull](),asked=Set<String>(),gone=Set<String>(),first=true
+        var open=[Pull](),wanted=[Pull](),asked=Set<String>(),gone=Set<String>(),first=true
         var checks=[String:String](),reviews=[String:Set<String>](),since=[String:Double]()
         var busy=false
         func digest(_ data:[String:Any],_ t:Double)->[News] {
@@ -51,10 +57,14 @@ enum GitHub {
             }
             let ids=Set(now.map{$0.id})
             gone.formUnion(Set(open.map{$0.id}).subtracting(ids));gone.subtract(ids)
-            for p in GitHub.nodes(data["merged"]).map(Pull.init) where gone.remove(p.id) != nil {
+            for row in GitHub.nodes(data["merged"]) {
+                let p=Pull(row),at=(row["mergedAt"] as? String).flatMap{ISO8601DateFormatter().date(from:$0)}
+                // Merged after the switch was turned on but before the first look still counts.
+                guard gone.remove(p.id) != nil || (first && at.map{$0>GitHub.began} == true) else{continue}
                 news.append(News(kind:.merged,text:localized("%@ 合併了，辛苦啦！",p.name),url:p.link))
             }
-            let wanted=GitHub.nodes(data["review"]).map(Pull.init),new=wanted.filter{!asked.contains($0.id)}
+            wanted=GitHub.nodes(data["review"]).map{var p=Pull($0);p.asked=true;return p}
+            let new=wanted.filter{!asked.contains($0.id)}
             if !first,let p=new.first {
                 news.append(new.count==1 ? News(kind:.review,text:localized("%@ 在等你審查。",p.name),url:p.link):
                     News(kind:.review,text:localized("有 %@ 個 PR 在等你審查。",String(new.count)),url:URL(string:"https://github.com/pulls/review-requested")))
@@ -68,13 +78,17 @@ enum GitHub {
             return news
         }
     }
-    static var live=false
+    static var live=false,began=Date()
     static var accounts=[String:Account](),queue=[News](),problem="",next=0.0,updated:Date?
     private static var round=0,left=0
     static var on:Bool {prefs.bool(forKey:"github") && (!preview || live)}
-    static var pulls:[Pull] {accounts.keys.sorted().flatMap{accounts[$0]!.open}}
+    // Both accounts may see the same pull request: one wrote it, the other reviews it.
+    static var pulls:[Pull] {
+        var seen=Set<String>()
+        return accounts.keys.sorted().flatMap{accounts[$0]!.wanted+accounts[$0]!.open}.filter{seen.insert($0.id).inserted}
+    }
     static var path:String? {["/opt/homebrew/bin/gh","/usr/local/bin/gh"].first{FileManager.default.isExecutableFile(atPath:$0)}}
-    static func reset(){round+=1;left=0;next=0;accounts=[:];queue=[];problem="";updated=nil}
+    static func reset(){began=Date();round+=1;left=0;next=0;accounts=[:];queue=[];problem="";updated=nil}
     static var status:String {
         if !prefs.bool(forKey:"github") {return L("未啟用")}
         if !problem.isEmpty {return L(problem)}
@@ -87,7 +101,7 @@ enum GitHub {
      mine:search(query:"is:pr is:open author:@me archived:false sort:updated-desc",type:ISSUE,first:50){nodes{...on PullRequest{id number url mergeable mergeStateStatus repository{name} comments{totalCount}
       latestOpinionatedReviews(first:20){nodes{id state}} commits(last:1){nodes{commit{oid statusCheckRollup{state}}}}}}}
      review:search(query:"is:pr is:open user-review-requested:@me archived:false",type:ISSUE,first:50){nodes{...on PullRequest{id number url repository{name}}}}
-     merged:search(query:"is:pr is:merged author:@me sort:updated-desc",type:ISSUE,first:20){nodes{...on PullRequest{id number url repository{name}}}}
+     merged:search(query:"is:pr is:merged author:@me sort:updated-desc",type:ISSUE,first:20){nodes{...on PullRequest{id number url mergedAt repository{name}}}}
     }
     """
     static let reason="query($id:ID!){node(id:$id){...on PullRequest{commits(last:1){nodes{commit{statusCheckRollup{contexts(first:100){nodes{...on CheckRun{conclusion annotations(first:10){nodes{message}}} ...on StatusContext{state}}}}}}}}}}"
@@ -101,7 +115,7 @@ enum GitHub {
     }
     static func tick(_ t:Double){
         guard on,t>=next,left==0 else{return}
-        next=t+300;left=1
+        next=t+120;left=1
         let mine=round
         DispatchQueue.global(qos:.utility).async {
             let (tokens,failure)=signedIn()
@@ -207,6 +221,44 @@ extension Playground {
 }
 
 extension Controller {
+    // A small tag the pet wears for as long as any pull request is open.
+    func setupChip(){
+        chip.isOpaque=false;chip.backgroundColor = .clear
+        chip.hidesOnDeactivate=false;chip.level = .floating
+        chip.collectionBehavior=[.canJoinAllSpaces,.ignoresCycle]
+        let card=Card()
+        card.wantsLayer=true;card.layer?.cornerRadius=11
+        card.layer?.borderWidth=1.5;card.layer?.borderColor=NSColor.white.cgColor
+        card.tap={[weak self] in self?.openPulls()}
+        chipLabel.font = .monospacedDigitSystemFont(ofSize:12,weight:.bold)
+        chipLabel.textColor = .white
+        card.addSubview(chipLabel)
+        chip.contentView=card
+    }
+    func openPulls(){
+        let list=GitHub.pulls
+        if list.count==1,let url=list[0].link {NSWorkspace.shared.open(url)}
+        else {openDashboard();runtime.dashboard?.show(self,page:2)}
+    }
+    func wearChip(){
+        let list=GitHub.pulls
+        guard !secondary,prefs.bool(forKey:"github"),!list.isEmpty,pet.isVisible,!runtime.quiet else{
+            if chip.isVisible {chip.orderOut(nil)}
+            return
+        }
+        let text="PR "+String(list.count)
+        if chipLabel.stringValue != text || chip.frame.width<10 {
+            chipLabel.stringValue=text
+            chipLabel.sizeToFit()
+            chipLabel.setFrameOrigin(NSPoint(x:8,y:3.5))
+            chip.setContentSize(NSSize(width:chipLabel.frame.width+16,height:22))
+        }
+        let turn=list.map{$0.turn.rawValue}.max()!
+        chip.contentView?.layer?.backgroundColor=[rgb(0x64708a),rgb(0x1f9d5f),rgb(0xd63c4f)][turn].cgColor
+        let a=area,f=pet.frame,size=chip.frame.size
+        chip.setFrameOrigin(CGPoint(x:min(a.maxX-size.width,max(a.minX,f.midX+f.width*0.2)),y:max(a.minY,f.minY+f.height*0.1)))
+        if !chip.isVisible {chip.orderFrontRegardless()}
+    }
     // The bubble or the pet leads to whatever the current notice is about.
     func waitingTap()->(()->Void)? {
         if let onTap,until>uptime() {return onTap}

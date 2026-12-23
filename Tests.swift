@@ -914,6 +914,12 @@ extension Controller {
         precondition(a.digest(page([pr(1,"FAILURE","b")],review:[pr(6,""),pr(7,"")]),600)[0].text=="有 2 個 PR 在等你審查。")
         _ = a.digest(page([pr(1,"PENDING","c")]),700);precondition(a.busy)
         _ = a.digest(page([pr(1,"PENDING","c")]),2600);precondition(!a.busy)
+        GitHub.began=ISO8601DateFormatter().date(from:"2026-01-01T00:00:00Z")!
+        func merged(_ n:Int,_ at:String)->[String:Any] {pr(n,"").merging(["mergedAt":at]){$1}}
+        let late=GitHub.Account()
+        n=late.digest(page([],merged:[merged(1,"2026-01-01T00:00:05Z"),merged(2,"2025-12-31T23:59:59Z")]),0)
+        precondition(n.count==1 && n[0].kind == .merged && n[0].text.contains("#1"))
+        precondition(late.digest(page([],merged:[merged(1,"2026-01-01T00:00:05Z")]),60).isEmpty)
         for bad in ["http://github.com/x","https://github.com.evil.test/x","file:///etc/passwd","javascript:1",""] {precondition(GitHub.Pull(pr(1,"",url:bad)).link==nil,bad)}
         // Failures without a machine read differently from real ones.
         func why(_ rows:[[String:Any]])->[String:Any] {["node":["commits":["nodes":[["commit":["statusCheckRollup":["contexts":["nodes":rows]]]]]]]]}
@@ -962,6 +968,24 @@ extension Controller {
         mode = .roam;other.mode = .roam;announce(GitHub.News(kind:.merged,text:"",url:nil),uptime())
         precondition(play.requested == .five)
         play.requested=nil;endMeeting(uptime());cheer=0;other.cheer=0;runtime.sign=nil
+        // The tag counts everything open once and takes the colour of the most pressing one.
+        let mine=GitHub.Account(),work=GitHub.Account()
+        prefs.set(true,forKey:"github");GitHub.accounts=["a":mine,"b":work]
+        wearChip();precondition(!chip.isVisible)
+        _ = mine.digest(page([pr(1,"PENDING",state:"BLOCKED")]),0);wearChip()
+        precondition(chip.isVisible && chipLabel.stringValue=="PR 1" && GitHub.pulls[0].turn == .waiting && chip.frame.intersects(pet.frame))
+        _ = work.digest(page([],review:[pr(1,""),pr(2,"")]),0);wearChip()
+        precondition(chipLabel.stringValue=="PR 2" && GitHub.pulls.contains{$0.asked && $0.turn == .yours})
+        _ = mine.digest(page([pr(1,"SUCCESS"),pr(3,"SUCCESS",state:"DIRTY")]),0);wearChip()
+        precondition(chipLabel.stringValue=="PR 3" && GitHub.pulls.map{$0.turn.rawValue}.max()==2)
+        for (i,colour) in ["PENDING","SUCCESS","FAILURE"].enumerated(){
+            _ = mine.digest(page([pr(4,colour,state:colour=="SUCCESS" ? "CLEAN":"BLOCKED")]),0);work.wanted=[];wearChip()
+            let v=chip.contentView!,image=v.bitmapImageRepForCachingDisplay(in:v.bounds)!
+            v.cacheDisplay(in:v.bounds,to:image)
+            try! image.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"chip-\(i).png"))
+        }
+        runtime.muted=true;wearChip();precondition(!chip.isVisible);runtime.muted=false
+        prefs.set(false,forKey:"github");wearChip();precondition(!chip.isVisible)
         // Settings and the work page.
         let account=GitHub.Account()
         _ = account.digest(page([pr(1,"SUCCESS",reviews:[("R","APPROVED")]),pr(2,"FAILURE",state:"DIRTY"),pr(3,"PENDING",reviews:[("Q","CHANGES_REQUESTED")])]),0)
