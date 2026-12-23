@@ -15,7 +15,7 @@ enum Claude {
     private static var day:Double {Calendar.current.startOfDay(for:Date()).timeIntervalSince1970}
     static var used:Int {prefs.double(forKey:"claudeDay")==day ? prefs.integer(forKey:"claudeUsed"):0}
     static var status:String {
-        if path==nil {return L("找不到 Claude Code")}
+        if path==nil && stub==nil {return L("找不到 Claude Code")}
         if !on {return L("未啟用")}
         let count=localized("今天 %@ / %@ 次",String(used),String(limit))
         if used>=limit {return count+" · "+L("已達上限，改用內建台詞")}
