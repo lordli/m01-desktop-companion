@@ -33,7 +33,9 @@
 
 ## 發布前檢查
 
-每個 PR 與 `main` 更新時，GitHub 會自動建置並執行回歸測試（[check.yml](.github/workflows/check.yml)），畫面截圖保留 7 天。未通過不會擋下合併，合併前請先看結果。本機模型與 Claude 的檢查不在其中，需在自己的 Mac 上執行。
+開 PR 前先在本機對要推送的提交執行 `bash build.sh && bash test.sh --languages`，約 20 秒，通過即可合併，不必等 GitHub。
+
+GitHub 也會對改到程式的 PR 建置並執行回歸測試（[check.yml](.github/workflows/check.yml)），當作另一台機器的備援，畫面截圖保留 7 天。只改文件或影片時不執行，合併後也不重跑。需要時可在 [Actions](https://github.com/lordli/m01-desktop-companion/actions/workflows/check.yml) 頁面按「Run workflow」，例如打版本標籤前。本機模型與 Claude 的檢查不在其中，需在自己的 Mac 上執行。
 
 在專案根目錄執行。測試共用同一份隔離設定，請逐一執行，不要同時跑。
 
