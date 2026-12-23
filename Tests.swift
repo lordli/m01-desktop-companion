@@ -204,7 +204,72 @@ extension Controller {
             precondition(runtime.meetSide==0 && other.runtime.meetSide==0)
         }
         for c in pets {c.animatePlay(t);c.runtime.delighted=0;c.runtime.contact=0;c.cheer=0}
-        print("PASS 24 poses, five emotions, four duo activities and task preemption")
+        print("PASS 42 poses, five emotions, four duo activities and task preemption")
+    }
+    func testGrowth(){
+        precondition(preview)
+        let now=Date()
+        var g=Growth()
+        precondition(!g.unlocked(.hat) && g.unlocked(.glasses))
+        for _ in 0..<2 {g.earn(.water,.robot,now:now);g.earn(.rest,.cat,now:now)}
+        precondition(g.xp==20 && g.days==1 && g.diary[0].names.count==2)
+        g.earn(.reply,.shiba,now:now)
+        precondition(g.unlocked(.hat) && g.xp==40 && g.diary[0].story.contains("初次見面"))
+        for i in 1...31 {g.earn(.visit,.shiba,now:Calendar.current.date(byAdding:.day,value:i,to:now)!)}
+        precondition(g.days==32 && g.diary.count==30 && !g.diary[0].water)
+        for _ in 1...99 {g.earn(.reply,.cat)}
+        for _ in 1...50 {g.earn(.duo(.five,.panda),.dino)}
+        precondition(g.diary[0].story.contains("擊掌") && g.diary[0].names.contains("糰子"))
+        precondition(g.games==50 && g.unlocked(.pack) && !g.unlocked(.crown))
+        g.xp=2898;g.earn(.pat,.panda)
+        precondition(g.level==30 && g.unlocked(.crown))
+        growth=g
+        mode="停留";until=0;showingAlert=false;cheer=0
+        for f in Friend.allCases {
+            prefs.removeObject(forKey:"wear."+f.name)
+            changeFriend(f)
+            wear(.hat);wear(.scarf);wear(.glasses);wear(.pack)
+            bot.head.position.y=0.93;bot.head.eulerAngles=V(-0.16,0.08,0)
+            bot.base.eulerAngles=V(0,-0.23,0)
+            bot.animateFriend(1,false,false)
+            for e in bot.eyes {e.scale.y=1}
+            func capture(_ tag:String) {
+                let data=NSBitmapImageRep(data:bot.snapshot().tiffRepresentation!)!
+                try! data.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:tag+"-"+String(f.rawValue)+".png"))
+            }
+            capture("wear")
+            wear(.crown)
+            precondition(!f.clothes.contains(.hat) && f.clothes.contains(.crown))
+            capture("crown")
+            bot.outfit([])
+            bot.atHome(true,1)
+            capture("home")
+            bot.atHome(false,1)
+            prefs.removeObject(forKey:"wear."+f.name)
+        }
+        changeFriend(.shiba)
+        goHome();tick()
+        precondition(mode=="小屋" && !bot.house.isHidden)
+        tasks.receive("Codex",".start",uptime());tick()
+        precondition(bot.house.isHidden && bot.headwear.isHidden)
+        tasks.active=[:];tick()
+        precondition(!bot.house.isHidden)
+        goHome();tick()
+        precondition(bot.house.isHidden)
+        growth=Growth()
+        earn(.reply);earn(.water);earn(.pat)
+        precondition(Growth.load().xp==32)
+        earn(.duo(.five,.panda))
+        for f in Friend.allCases {
+            precondition(!f.banter(.five,true).isEmpty && !f.tone.isEmpty && !f.label.isEmpty)
+            let queue=Tasks()
+            queue.enabled=true
+            queue.receive("Codex",".start",1)
+            precondition(queue.care(901,minutes:15,friend:f) != nil)
+            queue.receive("Codex","",902)
+            precondition(queue.take(f) != nil)
+        }
+        print("PASS growth, daily reset, five achievements, seven outfits, cottage, work priority and diary")
     }
     func testCompanion(){
         precondition(preview)
@@ -265,6 +330,7 @@ extension Controller {
         precondition(runtime.dialogStep==2)
         endMeeting(t+10)
         print("PASS sleep/idle, two-pet meeting, bond and dialogue")
+        testGrowth()
         changeFriend(.robot);b.changeFriend(.cat)
         route("Claude Code",".start",id:"52ff9")
         route("Codex",".start",id:"41e32")
@@ -281,8 +347,8 @@ extension Controller {
         guard let bitmap=view.bitmapImageRepForCachingDisplay(in:view.bounds) else{fatalError("No bitmap")}
         view.cacheDisplay(in:view.bounds,to:bitmap)
         try! bitmap.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:FileManager.default.currentDirectoryPath+"/Dashboard.png"))
-        for page in 1...5 {
-            let v=NSHostingView(rootView:Board(c:self,page:page))
+        for page in 1...8 {
+            let v=NSHostingView(rootView:Board(c:self,page:page==8 ? 6:page,diary:page==8))
             runtime.dashboard!.win.contentView=v
             v.layoutSubtreeIfNeeded()
             v.displayIfNeeded()

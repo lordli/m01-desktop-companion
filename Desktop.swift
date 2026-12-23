@@ -105,7 +105,7 @@ extension Controller {
         c.play.engaged=uptime()
         if !c.showingAlert && (suffix==".ask" || suffix==".start") {c.until=0}
         if !preview {
-            if suffix.isEmpty {life.record(name)}
+            if suffix.isEmpty {life.record(name);c.earn(.reply)}
             if let kind=[".start":"開始",".ask":"等待授權",".error":"錯誤",".interrupt":"中斷","":"回覆"][suffix] {
                 journal.append(job.label+(job.recap.isEmpty ? "":"  "+job.recap),kind)
                 if ["中斷","錯誤","回覆"].contains(kind) {journal.add(kind);workLog.record(job,kind,stamp)}

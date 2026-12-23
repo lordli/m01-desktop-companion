@@ -25,19 +25,20 @@ private let accent=Color(red:0.26,green:0.27,blue:0.81)
 private let muted=Color(red:0.34,green:0.39,blue:0.5)
 private let canvas=Color(red:0.955,green:0.964,blue:0.985)
 struct Board:View {
-    init(c:Controller,page:Int=0) {self.c=c;_page=State(initialValue:page)}
+    init(c:Controller,page:Int=0,diary:Bool=false) {self.c=c;_page=State(initialValue:page);_journalPage=State(initialValue:diary)}
     unowned var c:Controller
     @State private var page=0
     @State private var revision=0
     @State private var notice=""
     @State private var confirmClear=false
     @State private var clearWork=false
-    let sections=["總覽","夥伴","工作","通知","設定","工作週報"]
-    let glyph=["square.grid.2x2.fill","pawprint.fill","laptopcomputer","bell.fill","slider.horizontal.3","chart.bar.fill"]
+    @State private var journalPage=false
+    let sections=["總覽","夥伴","工作","通知","設定","工作週報","養成","寵物小屋"]
+    let glyph=["square.grid.2x2.fill","pawprint.fill","laptopcomputer","bell.fill","slider.horizontal.3","chart.bar.fill","medal.fill","house.fill"]
     func refresh(){revision+=1}
     var body:some View {
         HStack(spacing:0){
-            VStack(alignment:.leading,spacing:9){
+            VStack(alignment:.leading,spacing:5){
                 HStack(spacing:10){
                     HStack(spacing:5){ForEach(0..<2,id:\.self){_ in Capsule().fill(Color.cyan).frame(width:5,height:15)}}
                         .frame(width:39,height:30).background(.white.opacity(0.14),in:RoundedRectangle(cornerRadius:12))
@@ -54,16 +55,18 @@ struct Board:View {
                     .foregroundStyle(page==i ? .white:.white.opacity(0.72))
                 }
                 Spacer()
-                Label("桌面夥伴  3.2",systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
+                Label("桌面夥伴  3.3",systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
             }.padding(.top,55).padding(.bottom,25).padding(.horizontal,16).frame(width:174).background(navy).foregroundStyle(.white)
             TimelineView(.periodic(from:.now,by:1)){context in
                 let _=revision
                 VStack(alignment:.leading,spacing:17){
                     HStack {
-                        Text(page==0 ? "今天的工作":sections[page]).font(.system(size:26,weight:.bold))
+                        Text(page==0 ? "今天的工作":(page==6 && journalPage ? "寵物日記":sections[page])).font(.system(size:26,weight:.bold))
                         Spacer()
                         if page==0 {
                             Text(context.date.formatted(.dateTime.month().day().weekday().locale(Locale(identifier:"zh_TW")))).foregroundStyle(muted)
+                        }else if page==6 {
+                            Button(journalPage ? "返回成就":"寵物日記"){journalPage.toggle()}
                         }else if page==3 {
                             Button("清除紀錄"){confirmClear=true}.disabled(c.journal.rows.isEmpty)
                         }
@@ -73,6 +76,8 @@ struct Board:View {
                     else if page==2 {jobList}
                     else if page==3 {history(false)}
                     else if page==5 {week(context.date)}
+                    else if page==6 {if journalPage {diary}else{growthPage}}
+                    else if page==7 {cottage}
                     else {options}
                     Spacer(minLength:0)
                 }.padding(.horizontal,28).padding(.top,37).padding(.bottom,17)
@@ -173,7 +178,12 @@ struct Board:View {
     var friends:some View {
         ScrollView{
             VStack(alignment:.leading,spacing:15){
-                menuToggle("雙寵物模式")
+                HStack {
+                    menuToggle("雙寵物模式")
+                    Spacer()
+                    Button("Lv. "+String(c.growth.level)+" · 養成"){page=6}
+                    Button("小屋與穿搭"){page=7}
+                }
                 ForEach(c.pets,id:\.role){p in
                     HStack{
                         VStack(alignment:.leading,spacing:8){
@@ -195,7 +205,7 @@ struct Board:View {
                             Button{
                                 if let item=p.friends.item(withTag:f.rawValue){p.selectFriend(item);refresh()}
                             }label:{
-                                VStack(spacing:1){portrait(f,80);Text(f.name).font(.caption).padding(.bottom,10)}
+                                VStack(spacing:1){portrait(f,54);Text(f.name).font(.caption).padding(.bottom,10)}
                             }.buttonStyle(.plain).background(f==p.bot.friend ? accent.opacity(0.12):.clear,in:RoundedRectangle(cornerRadius:12))
                         }
                     }.padding(14).background(.white,in:RoundedRectangle(cornerRadius:17))
@@ -348,6 +358,113 @@ struct Board:View {
                     prefs.set(v,forKey:"chatterSpeed"); for p in c.pets {p.nextHum=uptime()+p.runtime.interval};refresh()
                 })){Text("約 3 分鐘").tag(0);Text("約 5 分鐘").tag(1);Text("約 10 分鐘").tag(2)}.pickerStyle(.segmented)
             }.padding(18).frame(maxWidth:.infinity,alignment:.leading).background(.white,in:RoundedRectangle(cornerRadius:18))
+        }
+    }
+}
+
+extension Board {
+    var growthPage:some View {
+        let g=c.growth
+        let today=g.diary.first
+        return ScrollView {
+            VStack(alignment:.leading,spacing:13) {
+                HStack {
+                    portrait(c.bot.friend,82)
+                    VStack(alignment:.leading,spacing:6){
+                        HStack {
+                            Text("Lv. "+String(g.level)).font(.title.bold())
+                            Spacer()
+                            Text(String(g.xp%100)+" / 100 XP").monospacedDigit()
+                        }
+                        ProgressView(value:Double(g.xp%100),total:100)
+                        Text("一起度過 "+String(g.days)+" 天   ·   今天 +"+String(today?.xp ?? 0)+" XP").font(.caption)
+                    }
+                }.padding(.horizontal,16).padding(.vertical,6).foregroundStyle(.white).tint(.cyan).background(navy,in:RoundedRectangle(cornerRadius:18))
+                Text("每日任務").font(.headline)
+                HStack(spacing:10){
+                    Button(today?.water==true ? "✓ 已喝水":"喝水打卡  +10"){c.earn(.water);refresh()}.disabled(today?.water==true)
+                    Button(today?.rest==true ? "✓ 已休息":"休息打卡  +10"){c.earn(.rest);refresh()}.disabled(today?.rest==true)
+                    Label((today?.replies ?? 0)>0 ? "已收到今日首則回覆":"首次工作回覆  +20",systemImage:(today?.replies ?? 0)>0 ? "checkmark.circle.fill":"circle").foregroundStyle(accent)
+                }
+                Text("之後每則回覆 +10 XP，摸頭 +2，完成雙寵互動 +5。每 100 XP 升一級。").font(.caption).foregroundStyle(muted)
+                HStack {
+                    Text("成就與獎勵").font(.headline)
+                    Spacer()
+                    Button("前往小屋換裝"){page=7}
+                }
+                VStack(spacing:12){
+                    ForEach(g.badges,id:\.title){b in
+                        HStack(spacing:10){
+                            Image(systemName:b.count>=b.target ? "medal.fill":"lock.fill").foregroundStyle(b.count>=b.target ? Color.orange:muted)
+                            Text(b.title).fontWeight(.semibold)
+                            Text(b.unit).foregroundStyle(muted)
+                            Spacer()
+                            Text(String(min(b.count,b.target))+" / "+String(b.target)).monospacedDigit()
+                            Text(b.reward).frame(width:100,alignment:.trailing).foregroundStyle(accent)
+                        }
+                    }
+                }.padding(16).background(.white,in:RoundedRectangle(cornerRadius:16))
+            }
+        }
+    }
+    var diary:some View {
+        ScrollView {
+            VStack(alignment:.leading,spacing:12){
+                Text("寵物日記 · 最近 30 個陪伴日").font(.headline)
+                ForEach(c.growth.diary,id:\.date){d in
+                    VStack(alignment:.leading,spacing:8){
+                        HStack{
+                            Text(d.date.formatted(date:.abbreviated,time:.omitted)).fontWeight(.bold)
+                            Text(d.names.joined(separator:"、")).foregroundStyle(muted)
+                            Spacer()
+                            Text("+\(d.xp) XP").foregroundStyle(accent)
+                        }
+                        Text(d.story).fixedSize(horizontal:false,vertical:true)
+                    }.padding(16).background(.white,in:RoundedRectangle(cornerRadius:16))
+                }
+                Text("只記陪伴和活動次數，未收錄任務原文、摘要或行事曆標題。").font(.caption).foregroundStyle(muted)
+            }
+        }
+    }
+    func shelf(_ p:Controller,_ gear:[Gear])->some View {
+        HStack {
+            ForEach(gear,id:\.rawValue){item in
+                let open=c.growth.unlocked(item)
+                let worn=p.bot.friend.clothes.contains(item)
+                let prefix=open ? (worn ? "✓ ":""):"🔒 "
+                Button(prefix+item.rawValue){p.wear(item);refresh()}.disabled(!open)
+            }
+        }
+    }
+    func roomCard(_ p:Controller)->some View {
+        HStack(spacing:15){
+            VStack {
+                portrait(p.bot.friend,95)
+                Button(p.mode=="小屋" ? "出門漫遊":"回小屋休息"){p.goHome();refresh()}
+            }
+            VStack(alignment:.leading,spacing:9){
+                Text(p.bot.friend.name+"  ·  "+p.mood).font(.headline)
+                Text(p.role).font(.caption).foregroundStyle(muted)
+                shelf(p,[.glasses,.scarf,.hat])
+                shelf(p,[.pack,.crown])
+            }
+            Spacer()
+        }.padding(16).background(.white,in:RoundedRectangle(cornerRadius:16))
+    }
+    var cottage:some View {
+        let count=Gear.allCases.filter{c.growth.unlocked($0)}.count
+        return ScrollView {
+            VStack(alignment:.leading,spacing:14){
+                HStack {
+                    Text("收藏櫃 · "+String(count)+" / "+String(Gear.allCases.count)).font(.headline)
+                    Spacer()
+                    Button("查看解鎖條件"){journalPage=false;page=6}
+                }
+                ForEach(c.pets,id:\.role){p in
+                    roomCard(p)
+                }
+                Text("點選配件立即穿戴，再點一次卸下。每隻角色記住自己的穿搭。工作時暫時收起配件和小屋。").font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
+            }
         }
     }
 }

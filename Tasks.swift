@@ -200,7 +200,7 @@ final class Tasks {
             !$0.warned && $0.phase != .ask && t-$0.start>=Double(minutes*60) && $0.expiry>t
         }) else{return nil}
         active[job.id]?.warned=true
-        let prompt=["要看看進度嗎？","伸個懶腰再看看喵？","先喝口水，好嗎？","休息一首歌的時間吧！"][friend.rawValue]
+        let prompt=["要看看進度嗎？","伸個懶腰再看看喵？","先喝口水，好嗎？","休息一首歌的時間吧！","要不要散個步？","歇一會兒吧。","看看探險進度嗎？"][friend.rawValue]
         return job.label+" 已跑 "+String(Int((t-job.start)/60))+" 分鐘，"+prompt
     }
     func take(_ f:Friend = .robot)->String? {
@@ -209,7 +209,7 @@ final class Tasks {
         let first = pending.removeFirst()
         lastDone = first.done
         if !lastDone {return first.text}
-        let voice = [" 回覆好了，請查收！"," 回好了喵，換你啦。"," 有回覆囉，慢慢看。"," 回覆到站，輪到你了！"][f.rawValue]
+        let voice = [" 回覆好了，請查收！"," 回好了喵，換你啦。"," 有回覆囉，慢慢看。"," 回覆到站，輪到你了！"," 汪！回覆送到。"," 有新回覆，慢慢看。"," 吼！帶回新消息了！"][f.rawValue]
         return first.text + voice + (first.recap.isEmpty ? "":"\n"+first.recap)
     }
     deinit { if let observer {DistributedNotificationCenter.default().removeObserver(observer)}; for token in tokens {notify_cancel(token)} }
@@ -235,10 +235,12 @@ extension Controller {
     @objc func selectFriend(_ item:NSMenuItem){
         guard let f = Friend(rawValue:item.tag) else{return}
         changeFriend(f)
+        earn(.visit)
         UserDefaults.standard.set(f.rawValue,forKey:friendKey)
     }
     func changeFriend(_ f:Friend){
         bot.dress(f)
+        bot.outfit(f.clothes)
         for item in friends.items {item.state = item.tag == f.rawValue ? .on : .off}
         panel.title = f.name+"  ·  桌面夥伴"
     }

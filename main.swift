@@ -27,6 +27,8 @@ func box(_ w:CGFloat,_ h:CGFloat,_ d:CGFloat,_ r:CGFloat)->SCNBox {
     return b
 }
 class Bot: SCNView {
+    let heart=SCNNode()
+    let headwear=SCNNode(),bodywear=SCNNode(),house=SCNNode()
     let stage = SCNScene(), base = SCNNode(), head = SCNNode()
     var eyes = [SCNNode](), wheels = [SCNNode]()
     var friend = Friend.robot
@@ -135,9 +137,11 @@ class Bot: SCNView {
 class Controller:NSObject,NSApplicationDelegate {
     weak var leader:Controller?
     let runtime = Runtime(), journal = Journal()
+    lazy var growth=Growth.load()
     lazy var workLog=WorkLog.load()
     let friends = NSMenu()
     let tasks = Tasks()
+    var heartUntil=0.0,spinUntil=0.0
     var cheer = 0.0
     static let smallFrame = NSRect(x:0,y:0,width:125,height:125)
     let pet = NSPanel(contentRect:Controller.smallFrame,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
@@ -374,6 +378,7 @@ class Controller:NSObject,NSApplicationDelegate {
     func startPet(){
         bot.owner = self
         bot.assemble()
+        bot.buildHouse()
         pet.contentView = bot
         pet.isOpaque = false
         pet.backgroundColor = .clear
@@ -389,6 +394,7 @@ class Controller:NSObject,NSApplicationDelegate {
         menu.addItem(withTitle:"控制中心",action:#selector(openDashboard),keyEquivalent:"").target=self
         menu.addItem(withTitle:"摸摸頭",action:#selector(pat),keyEquivalent:"").target=self
         if !secondary {menu.addItem(withTitle:"一起玩",action:#selector(meetNow),keyEquivalent:"").target=self}
+        menu.addItem(withTitle:"回小屋／出門",action:#selector(goHome),keyEquivalent:"").target=self
         setupPlay()
         setupFriends()
 
@@ -434,6 +440,7 @@ class Controller:NSObject,NSApplicationDelegate {
                 prefs.set(prefs.integer(forKey:"together")+1,forKey:"together")
             }
             pair(!prefs.bool(forKey:"solo"))
+            for p in pets {p.earn(.visit)}
             recallEnabled=m01RegisterRecall { controller.recallPets() }
             if recallEnabled {menu.insertItem(withTitle:"召回全部  ⌃⌥⌘M",action:#selector(action(_:)),keyEquivalent:"",at:1).target=self}
         }
@@ -641,6 +648,18 @@ class Controller:NSObject,NSApplicationDelegate {
         work(t)
         for eye in bot.eyes {eye.scale.y = sleep || t.truncatingRemainder(dividingBy:4.2)<0.14 ? 0.13 : 1}
         animatePlay(t)
+        let working = !tasks.active.isEmpty
+        bot.heart.isHidden=working || t>=heartUntil || runtime.quiet
+        if !bot.heart.isHidden {
+            bot.heart.position=V(1.43,1.67-(heartUntil-t)*0.51,0.4)
+            bot.heart.opacity=min(1,(heartUntil-t)*3)
+        }
+        if t<spinUntil && !working && !runtime.quiet {
+            bot.base.eulerAngles.y+=(secondary ? -1:1)*(1-(spinUntil-t)/1.2)*2*Double.pi
+        }
+        bot.headwear.isHidden=working
+        bot.bodywear.isHidden=working
+        bot.atHome(mode=="小屋" && !working && tasks.pending.isEmpty && !showingAlert && cheer<t,t)
         for wheel in bot.wheels {wheel.eulerAngles.x += hypot(vx,vy)*0.065}
     }
     func show(){

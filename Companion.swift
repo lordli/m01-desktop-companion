@@ -44,10 +44,12 @@ extension Controller {
     }
     @objc func pat(){
         if mode=="睡覺" {mode="停留"}
+        if uptime()-runtime.contact>=5 {earn(.pat)}
+        if primary.growth.days>=30 {heartUntil=uptime()+1.5}
         bond(3)
         cheer=uptime()+0.8
         if tasks.running.isEmpty && tasks.pending.isEmpty && !runtime.quiet {
-            runtime.socialLine=["電量補滿了，謝謝！","呼嚕…再摸一下。","最喜歡你摸摸我的耳朵。","一起搖擺吧！"][bot.friend.rawValue]
+            runtime.socialLine=["電量補滿了，謝謝！","呼嚕…再摸一下。","最喜歡你摸摸我的耳朵。","一起搖擺吧！","汪！尾巴搖不停了。","抱緊一點，好暖和。","小恐龍的勇氣加一！"][bot.friend.rawValue]
             if !showingAlert {until=0}
         }
     }
@@ -137,6 +139,8 @@ extension Controller {
             runtime.dialogStep=2
         }
         if dt>=play.game.duration {
+            earn(.duo(play.game,other.bot.friend))
+            if growth.games>=50 {for c in pets {c.cheer=t+0.8;c.spinUntil=t+1.2}}
             prefs.set((prefs.integer(forKey:"dialogIndex")+1)%Duo.allCases.count,forKey:"dialogIndex")
             endMeeting(t)
         }
@@ -192,6 +196,7 @@ extension Controller {
         guard t>=runtime.nextCheck else{return}
         runtime.nextCheck=t+2
         updateQuiet(Date())
+        if growth.diary.first?.date != Calendar.current.startOfDay(for:Date()) {for p in pets {p.earn(.visit)}}
         var battery=false
         if let info=IOPSCopyPowerSourcesInfo()?.takeRetainedValue(){
             battery=IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue() as String? == "Battery Power"
@@ -221,7 +226,7 @@ extension Controller {
         if !pet.isVisible {return 1}
         if mode=="睡覺" {return 2}
         let saver=prefs.bool(forKey:"eco") || runtime.battery
-        if play.action != nil || bot.grab != nil || motion.falling || !motion.path.isEmpty || runtime.motion || runtime.meetSide != 0 || !tasks.running.isEmpty || cheer>t || motion.until>t {return saver ? 20:30}
+        if spinUntil>t || heartUntil>t || play.action != nil || bot.grab != nil || motion.falling || !motion.path.isEmpty || runtime.motion || runtime.meetSide != 0 || !tasks.running.isEmpty || cheer>t || motion.until>t {return saver ? 20:30}
         return saver ? 6:10
     }
     func pump(){

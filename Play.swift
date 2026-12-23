@@ -17,16 +17,16 @@ enum Duo:String,CaseIterable {
     var duration:Double {self == .rest ? 14:8}
 }
 extension Friend {
-    var trait:String {["精準好奇","傲嬌愛玩","溫柔慢熟","節奏控"][rawValue]}
-    var favorite:Pastime {[Pastime.treasure,.ball,.nap,.stretch][rawValue]}
-    var pace:Double {[1.0,1.22,0.82,1.1][rawValue]}
+    var trait:String {["精準好奇","傲嬌愛玩","溫柔慢熟","節奏控","活力十足","慢條斯理","愛冒險"][rawValue]}
+    var favorite:Pastime {[Pastime.treasure,.ball,.nap,.stretch,.ball,.nap,.treasure][rawValue]}
+    var pace:Double {[1.0,1.22,0.82,1.1,1.3,0.75,1.12][rawValue]}
     func banter(_ game:Duo,_ answer:Bool)->String {
         let lines:[[String]]
         switch game {
-        case .chat:lines=[["發現一顆亮點，你看到了嗎？","掃描完畢，一切正常！"],["鍵盤暖暖的，要來躺嗎？","我才沒有偷懶喵。"],["要不要一起休息一下？","好呀，我把耳朵借給你。"],["聽，風扇也有節拍！","收到，幫你配個鼓點。"]]
-        case .chase:lines=[["啟動追蹤模式！","引擎全開！"],["追得到我的尾巴嗎？","等我一下喵！"],["我們小跑一圈吧。","等等我的長耳朵。"],["跟著節拍跑！","滑壘也算吧？"]]
-        case .five:lines=[["同步成功，擊個掌！","能量同步完成！"],["來碰個肉球！","啪！不准捏喵。"],["把手給我，好嗎？","接住你的好心情了。"],["來，拍在重拍上！","啪！剛好合拍。"]]
-        case .rest:lines=[["進入雙人省電模式。","充電中…"],["分你半張墊子喵。","呼嚕嚕…"],["靠在一起暖一點。","好夢，晚點見。"],["播首搖籃曲吧。","音量調到最小了。"]]
+        case .chat:lines=[["發現一顆亮點，你看到了嗎？","掃描完畢，一切正常！"],["鍵盤暖暖的，要來躺嗎？","我才沒有偷懶喵。"],["要不要一起休息一下？","好呀，我把耳朵借給你。"],["聽，風扇也有節拍！","收到，幫你配個鼓點。"],["要去散步嗎？","我跟著你，汪！"],["分你半根竹子。","我坐在旁邊陪你。"],["去桌角探險吧！","吼，我來帶路。"]]
+        case .chase:lines=[["啟動追蹤模式！","引擎全開！"],["追得到我的尾巴嗎？","等我一下喵！"],["我們小跑一圈吧。","等等我的長耳朵。"],["跟著節拍跑！","滑壘也算吧？"],["跑得贏我嗎？","汪！快追上了！"],["我用滾的比較快。","慢一點，等我！"],["小恐龍出發！","我的尾巴跟上啦。"]]
+        case .five:lines=[["同步成功，擊個掌！","能量同步完成！"],["來碰個肉球！","啪！不准捏喵。"],["把手給我，好嗎？","接住你的好心情了。"],["來，拍在重拍上！","啪！剛好合拍。"],["碰一下爪子！","汪！好搭檔。"],["來個慢動作擊掌。","軟綿綿的一掌。"],["探險隊集合！","收到！小爪出擊。"]]
+        case .rest:lines=[["進入雙人省電模式。","充電中…"],["分你半張墊子喵。","呼嚕嚕…"],["靠在一起暖一點。","好夢，晚點見。"],["播首搖籃曲吧。","音量調到最小了。"],["我幫你守門。","我也有點睏了。"],["睡墊分你一半。","靠在一起睡吧。"],["找個山洞午睡吧。","尾巴也收好了。"]]
         }
         return lines[rawValue][answer ? 1:0]
     }
@@ -102,7 +102,7 @@ final class Playground {
             b.head.eulerAngles.z *= 1-ease
             mouth.isHidden=false
             if mouth.parent !== b.head {b.head.addChildNode(mouth)}
-            mouth.position=V(0,robot ? -0.26:-0.345,robot ? 0.91:1.067)
+            mouth.position=b.friend == .dino ? V(0,-0.38,1.27):V(0,robot ? -0.26:-0.345,robot ? 0.91:1.067)
             mouth.scale=V(0.11*ease,0.14*ease,0.066*ease)
             if robot {mouth.childNodes.first?.geometry?.firstMaterial?.diffuse.contents=cyan}
             else {mouth.childNodes.first?.geometry?.firstMaterial?.diffuse.contents=ink}
@@ -162,6 +162,7 @@ final class Playground {
 extension Controller {
     func feeling(_ t:Double)->String {
         if mode=="睡覺" {return "好夢中"}
+        if mode=="小屋" && tasks.active.isEmpty {return "在家休息"}
         if tasks.active.values.contains(where:{$0.phase == .ask || $0.phase == .error}) {return "擔心"}
         if !tasks.active.isEmpty {return "專心"}
         if play.action == .nap || play.action == .yawn || (runtime.meetSide != 0 && primary.play.game == .rest) {return "疲倦"}
@@ -264,6 +265,9 @@ extension Controller {
                 case .robot:bot.head.eulerAngles.y+=0.12*sin(t*1.5)
                 case .cat:bot.ears.first?.eulerAngles.z+=0.19*pow(max(0,sin(t*3)),8)
                 case .rabbit:bot.head.position.y+=0.05*sin(t*2.8)
+                case .shiba:bot.head.eulerAngles.z+=0.18*sin(t*2.4)
+                case .panda:bot.base.eulerAngles.z+=0.065*sin(t*1.8)
+                case .dino:bot.head.position.y+=0.075*abs(sin(t*2.2))
                 case .penguin:bot.arms.last?.eulerAngles.z+=0.19*sin(t*6)
                 }
             }

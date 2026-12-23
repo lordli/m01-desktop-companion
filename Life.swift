@@ -3,7 +3,7 @@ import Cocoa
 import IOKit.ps
 
 extension Friend {
-    var tone:String {["有禮而精準的維修機器人","傲嬌又貪吃的小貓","溫柔體貼的垂耳兔","聽音樂、說冷笑話的企鵝"][rawValue]}
+    var tone:String {["有禮而精準的維修機器人","傲嬌又貪吃的小貓","溫柔體貼的垂耳兔","聽音樂、說冷笑話的企鵝","熱情愛散步的柴犬","悠閒愛吃竹子的熊貓","勇敢好奇的小恐龍"][rawValue]}
     var noteKey:String {"notes."+name}
     var notes:[String] {prefs.stringArray(forKey:noteKey) ?? []}
     var persona:String {name+"，你是"+tone}
@@ -70,7 +70,7 @@ final class Life {
             if count>0 {return "已經忙了 50 分鐘，還有 "+String(count)+" 件任務在跑。我來盯著，先起來走走吧。"}
             if hour>=22 || hour<6 {return "夜深了，已經連續工作 50 分鐘，考慮收工休息嗎？"}
         }
-        return ["工作一段時間了，喝水、活動一下吧。","陪我伸個懶腰，再喝口水喵。","先休息一下，喝口水吧。","中場休息！補水，動一動。"][f.rawValue]
+        return ["工作一段時間了，喝水、活動一下吧。","陪我伸個懶腰，再喝口水喵。","先休息一下，喝口水吧。","中場休息！補水，動一動。","汪！喝水再去散個步。","放下竹子，一起休息。","補充水分，繼續探險！"][f.rawValue]
     }
     func check(_ t:Double,_ f:Friend,_ count:@autoclosure ()->Int)->String? {
         if preview {return nil}
