@@ -67,12 +67,12 @@ extension Controller {
         let chosen=prefs.string(forKey:"jump."+name)
         let bundle = chosen ?? (source==nil ? job?.host:nil) ?? (name=="Codex" ? "com.openai.codex":"com.anthropic.claudefordesktop")
         guard apps[bundle] != nil,let url=NSWorkspace.shared.urlForApplication(withBundleIdentifier:bundle) else {
-            tasks.message("找不到 "+name+"，請在控制中心設定。");return
+            tasks.message(localized("找不到 %@，請在控制中心設定。",name));return
         }
         let config=NSWorkspace.OpenConfiguration()
         config.activates=true
         NSWorkspace.shared.openApplication(at:url,configuration:config){[weak self] _,error in
-            if error != nil {DispatchQueue.main.async {self?.tasks.message("無法切換至 "+name)}}
+            if error != nil {DispatchQueue.main.async {self?.tasks.message(localized("無法切換至 %@",name))}}
         }
     }
     @objc func openDashboard(){

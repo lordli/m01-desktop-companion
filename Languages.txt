@@ -1,7 +1,7 @@
 語言|Language|言語|언어
 控制中心|Control Center|コントロールセンター|제어 센터
 桌面夥伴|Desktop companion|デスクトップの仲間|데스크톱 친구
-桌面夥伴  3.4|Companion 3.4|デスクペット 3.4|친구 3.4
+桌面夥伴  3.4.1|Companion 3.4.1|デスクペット 3.4.1|친구 3.4.1
 總覽|Overview|概要|개요
 夥伴|Pets|仲間|친구
 工作|Tasks|タスク|작업
@@ -305,7 +305,7 @@ M-01　維修機器人|M-01 · Repair bot|M-01　整備ロボット|M-01 수리 
 逾期 · |Overdue · |期限切れ · |기한 지남 ·␠
 正在整理今日簡報…|Preparing your brief…|まとめを準備中…|브리핑 준비 중…
 本機摘要 · |Local summary · |ローカル要約 · |로컬 요약 ·␠
- 已等你確認兩分鐘，方便時看看授權內容。| has been waiting for approval for 2 minutes.| は承認待ちで2分経ちました。| 승인 대기 2분이 지났어요.
+ 兩分鐘前要求授權。若已允許可以忽略，否則請看一下。| asked for approval 2 minutes ago. Ignore this if you already allowed it.| が2分前に承認を求めました。許可済みなら気にしないでね。| 2분 전에 승인을 요청했어요. 이미 허용했다면 무시하세요.
  已跑 %@ 分鐘，| has run for %@ min. | は%@分経過。| %@분 경과.␠
 要看看進度嗎？|Check progress?|進み具合を見る？|진행 상황을 볼까?
 編輯請求 %@ 次|Edit requests: %@|編集依頼 %@回|편집 요청 %@회
@@ -337,3 +337,41 @@ Mac 剩下 %@%% 電量，找個插座吧。|Battery at %@%%. Time to plug in.|�
 夜深了，已經連續工作 50 分鐘，考慮收工休息嗎？|It’s late. How about a break after 50 minutes?|もう夜遅いよ。50分頑張ったし休もうか。|늦었어요. 50분 일했으니 쉬어 볼까요?
  在等授權，開會前記得確認。| needs approval before your meeting.| は承認待ち。会議前に確認してね。| 승인 대기 중. 회의 전에 확인하세요.
 還有 %@ 件工作進行中，我會繼續幫你留意。|Tasks running: %@. I’ll keep watch.|%@件進行中。見ておくね。|%@건 진행 중. 지켜볼게요.
+打開雙寵物模式就能一起玩。|Turn on two-pet mode to play together.|ペットを2匹表示にすると一緒に遊べます。|두 친구 모드를 켜면 함께 놀 수 있어요.
+先在控制中心開啟夥伴互動。|Turn on pet interactions in Control Center first.|先にコントロールセンターで交流をオンにしてね。|먼저 제어 센터에서 친구 상호작용을 켜 주세요.
+等兩隻都在同一個桌面休息時再試吧。|Try again when both pets are resting on the same screen.|2匹が同じ画面で休んでいる時に試してね。|두 친구가 같은 화면에서 쉴 때 다시 해 보세요.
+找不到 %@，請在控制中心設定。|Can’t find %@. Set it in Control Center.|%@が見つかりません。コントロールセンターで設定してください。|%@을(를) 찾을 수 없어요. 제어 센터에서 설정하세요.
+無法切換至 %@|Couldn’t switch to %@|%@に切り替えられません|%@(으)로 전환할 수 없어요
+還沒記下事情。試試「記住 我喜歡咖啡」。|No notes yet. Try 記住 followed by a note.|メモはまだありません。「記住 + 内容」で保存できます。|아직 메모가 없어요. 記住 + 내용으로 저장해 보세요.
+%@ 的筆記已清除。|%@’s notes were cleared.|%@のメモを消去しました。|%@의 메모를 삭제했어요.
+請在「記住」後輸入 1～150 字。|Type 1–150 characters after 記住.|「記住」の後に1～150文字を入力してください。|記住 뒤에 1~150자를 입력하세요.
+%@ 記住了「%@」。只存在這台 Mac。|%@ will remember “%@”. Stored only on this Mac.|%@が「%@」を覚えました。このMacだけに保存します。|%@이(가) “%@”을(를) 기억했어요. 이 Mac에만 저장됩니다.
+無法讀取郵件數量，請檢查自動化權限。|Can’t read the mail count. Check Automation permission.|メール件数を読めません。オートメーションの許可を確認してください。|메일 수를 읽을 수 없어요. 자동화 권한을 확인하세요.
+郵件有 %@ 封未讀的旗標信件。|Unread flagged emails: %@.|未読のフラグ付きメールが%@通あります。|읽지 않은 깃발 메일이 %@통 있어요.
+找不到城市或無法連線，請檢查天氣設定。|City not found or offline. Check the weather setting.|都市が見つからないか、接続できません。天気の設定を確認してください。|도시를 찾을 수 없거나 연결되지 않아요. 날씨 설정을 확인하세요.
+暫時讀不到天氣。|Weather is unavailable right now.|今は天気を取得できません。|지금은 날씨를 불러올 수 없어요.
+，近 3 小時降雨機率最高 %@%%|, up to %@%% chance of rain in the next 3 hours|、3時間以内の降水確率は最大%@%%|, 3시간 내 강수 확률 최대 %@%%
+Hevy 連線失敗，請檢查金鑰。|Hevy connection failed. Check your key.|Hevyに接続できません。キーを確認してください。|Hevy에 연결할 수 없어요. 키를 확인하세요.
+今天已記錄訓練，做得好！|Workout logged today. Well done!|今日のトレーニングを記録済み。お疲れさま！|오늘 운동을 기록했어요. 잘했어요!
+上次訓練是 %@ 天前，看看下一次計畫吧。|Days since your last workout: %@. Plan the next one?|前回のトレーニングは%@日前。次の予定を見てみよう。|마지막 운동은 %@일 전이에요. 다음 계획을 볼까요?
+Hevy 暫無可讀訓練。|No Hevy workouts to show yet.|Hevyに表示できる記録がありません。|표시할 Hevy 운동 기록이 없어요.
+已陪伴你 %@ 個啟動日|Days together: %@|一緒に過ごした日数：%@|함께한 날: %@일
+今天沒有接下來的行程。|No more events today.|今日の予定はもうありません。|오늘 남은 일정이 없어요.
+接下來的行程|Upcoming events|これからの予定|다가오는 일정
+輸入城市，例如 Taipei。每小時向 Open-Meteo 查詢天氣，留空關閉。|Enter a city, such as Taipei. Weather is checked hourly with Open-Meteo. Leave blank to turn off.|都市名を入力（例：Taipei）。1時間ごとにOpen-Meteoで確認します。空欄でオフ。|도시를 입력하세요(예: Taipei). 매시간 Open-Meteo로 확인합니다. 비워 두면 꺼집니다.
+只向 Hevy 查詢最近一次訓練。金鑰只留在記憶體，留空關閉。|Only your latest workout is requested from Hevy. The key stays in memory. Leave blank to turn off.|Hevyの最新記録のみ取得します。キーはメモリ内だけに保持。空欄でオフ。|Hevy에서 최근 운동만 조회합니다. 키는 메모리에만 보관됩니다. 비워 두면 꺼집니다.
+無法讀取提醒事項|Can’t read Reminders|リマインダーを読めません|미리 알림을 읽을 수 없음
+請在系統設定 → 隱私權與安全性 → 提醒事項允許 M-01。|Allow M-01 in System Settings → Privacy & Security → Reminders.|システム設定 → プライバシーとセキュリティ → リマインダーでM-01を許可してください。|시스템 설정 → 개인정보 보호 및 보안 → 미리 알림에서 M-01을 허용하세요.
+尚未啟用行事曆提醒|Calendar reminders are off|カレンダー通知は無効です|캘린더 알림이 꺼져 있음
+請到系統設定 → 隱私權與安全性 → 行事曆，允許 M-01 完整取用，再重新選擇行事曆。|Give M-01 full access in System Settings → Privacy & Security → Calendars, then choose a calendar again.|システム設定 → プライバシーとセキュリティ → カレンダーでM-01にフルアクセスを許可し、もう一度選択してください。|시스템 설정 → 개인정보 보호 및 보안 → 캘린더에서 M-01에 전체 접근을 허용한 뒤 다시 선택하세요.
+%@ · 全部（%@ 等）|%@ · All (%@ and others)|%@ · すべて（%@ など）|%@ · 전체(%@ 등)
+選擇 M-01 的提醒來源|Choose calendars for M-01|M-01の通知元を選択|M-01 알림 캘린더 선택
+請選 Claude Duet 使用的 Google 帳號或單一日曆。若找不到，請先在 Mac「行事曆」加入 Google 帳號並完成同步。|Choose the Google account or calendar used by Claude Duet. If it’s missing, add the account in Calendar on your Mac and let it sync.|Claude Duetで使うGoogleアカウントかカレンダーを選択。見つからない場合は、Macのカレンダーに追加して同期してください。|Claude Duet에서 쓰는 Google 계정이나 캘린더를 선택하세요. 없으면 Mac 캘린더에 계정을 추가하고 동기화하세요.
+啟用提醒|Turn on reminders|通知をオン|알림 켜기
+已清除稱呼。|Nickname cleared.|呼び名を消去しました。|호칭을 지웠어요.
+好呀，%@！|Hi, %@!|よろしくね、%@！|좋아요, %@!
+請輸入「計時 1」到「計時 1440」。|Enter Timer 1 to Timer 1440.|「タイマー 1」～「タイマー 1440」で入力してください。|타이머 1부터 타이머 1440까지 입력하세요.
+本機模型暫時無法回應，請稍後再試。|The local model can’t answer right now. Try again later.|ローカルAIが応答できません。後でもう一度試してください。|로컬 AI가 응답할 수 없어요. 잠시 후 다시 시도하세요.
+未取得回答，請確認網路、金鑰與 API 額度。HTTP %@|No answer. Check your network, key and API quota. HTTP %@|回答がありません。ネットワーク、キー、API残高を確認してください。HTTP %@|답변을 받지 못했어요. 네트워크, 키, API 한도를 확인하세요. HTTP %@
+連線失敗，沿用本機（HTTP %@）|Connection failed, using preset lines (HTTP %@)|接続失敗、定型文を使用（HTTP %@）|연결 실패, 기본 대사 사용(HTTP %@)
+情境已改變，使用內建台詞|Situation changed, using preset lines|状況が変わったため定型文を使用|상황이 바뀌어 기본 대사 사용

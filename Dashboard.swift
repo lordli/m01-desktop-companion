@@ -55,7 +55,7 @@ struct Board:View {
                     .foregroundStyle(page==i ? .white:.white.opacity(0.72))
                 }
                 Spacer()
-                Label(L("桌面夥伴  3.4"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
+                Label(L("桌面夥伴  3.4.1"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
             }.padding(.top,55).padding(.bottom,25).padding(.horizontal,16).frame(width:174).background(navy).foregroundStyle(.white)
             TimelineView(.periodic(from:.now,by:1)){context in
                 let _=revision

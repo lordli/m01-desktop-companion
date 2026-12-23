@@ -33,8 +33,8 @@ extension Controller {
         sample.readPacket("invalid")
         let dir="/private/tmp/m01-"+UUID().uuidString
         precondition(mkdir(dir,0o700)==0)
-        let fd=m01Recap(dir,nil)
-        precondition(fd>=0 && m01Recap(dir,packet)==0)
+        let fd=m01Recap(dir,"recap.sock",nil)
+        precondition(fd>=0 && m01Recap(dir,"recap.sock",packet)==0)
         var buf=[UInt8](repeating:0,count:2048)
         let n=recv(fd,&buf,2048,MSG_DONTWAIT)
         close(fd)
@@ -44,6 +44,21 @@ extension Controller {
         sample.readPacket(String(decoding:buf.prefix(n),as:UTF8.self))
         sample.ingest("Claude Code","")
         precondition(calls==1)
+        let one="0123456789abcdef",two="fedcba9876543210"
+        let first1=sample.receive("Codex",".start",1,id:one),second1=sample.receive("Codex",".start",1,id:two)
+        precondition(first1.label=="Codex · BCDEF")
+        for bad in ["codex\nshort\nAIPets","codex\n"+one+"\n","codex\n"+one+"\na\nb","other\n"+one+"\nAIPets"] {sample.readProject(bad)}
+        precondition(Tasks.projects.isEmpty)
+        sample.readProject("codex\n"+one+"\nAIPets")
+        precondition(first1.label=="Codex · AIPets" && second1.label=="Codex · 43210")
+        sample.readProject("codex\n"+two+"\nAIPets")
+        precondition(first1.label=="Codex · AIPets BCDEF" && second1.label=="Codex · AIPets 43210")
+        _ = sample.focus(4000)
+        precondition(Tasks.projects.isEmpty && sample.active.isEmpty)
+        let sky=Life()
+        sky.weatherFailed("x");sky.weatherFailed("x")
+        precondition(sky.messages.count==1)
+        print("PASS project names, duplicate folders, expiry and one notice per weather outage")
         let job=sample.receive("Codex",".ask",10,id:"ask")
         precondition(meetingAdvice([job]).contains("授權") && meetingAdvice([]).isEmpty)
         precondition(sample.care(129,minutes:15,friend:.robot)==nil)
@@ -410,10 +425,15 @@ extension Controller {
         adventure("爬上視窗")
         for i in 1...180 {physics(t+Double(i)/30,center)}
         precondition(motion.seat != nil && motion.path.isEmpty)
+        gesture(Double.pi/2.7)
+        precondition(bot.head.position.z>0.3)
         gesture(t+6)
         motion.ledges=[]
         physics(t+7,center)
         precondition(motion.seat==nil)
+        pet.setFrameOrigin(CGPoint(x:-9000,y:-9000))
+        applicationDidChangeScreenParameters(Notification(name:NSApplication.didChangeScreenParametersNotification))
+        precondition(NSScreen.screens.contains{$0.visibleFrame.contains(pet.frame)})
         motion.reset();place(center)
         print("PASS Dock edges and hidden Dock, throw, dialogue parser and 5 languages")
     }

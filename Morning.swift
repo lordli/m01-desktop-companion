@@ -22,8 +22,8 @@ extension Controller {
                     prefs.set(ok,forKey:"morningTodos")
                     if !ok {
                         let alert=NSAlert()
-                        alert.messageText="無法讀取提醒事項"
-                        alert.informativeText="請在系統設定 → 隱私權與安全性 → 提醒事項允許 M-01。"
+                        alert.messageText=L("無法讀取提醒事項")
+                        alert.informativeText=L("請在系統設定 → 隱私權與安全性 → 提醒事項允許 M-01。")
                         alert.runModal()
                     }
                 }

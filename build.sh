@@ -10,8 +10,8 @@ cat > "$d/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>M-01</string>
 <key>CFBundleName</key><string>M-01</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>3.4</string>
-<key>CFBundleVersion</key><string>8</string>
+<key>CFBundleShortVersionString</key><string>3.4.1</string>
+<key>CFBundleVersion</key><string>9</string>
 <key>NSAppleEventsUsageDescription</key><string>啟用旗標郵件提醒時，只向 Mail 詢問收件匣有幾封未讀的旗標郵件。</string>
 <key>NSCalendarsFullAccessUsageDescription</key><string>顯示今日行程和即將開始的行程提醒。只讀取，不修改或上傳。</string>
 <key>NSRemindersFullAccessUsageDescription</key><string>在晨間簡報列出今天到期或逾期的未完成提醒事項。只在本機讀取。</string>

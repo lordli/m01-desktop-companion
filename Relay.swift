@@ -6,6 +6,17 @@ struct Envelope: Decodable {
     let session_id: String
     let agent_id: String?
     let last_assistant_message:String?
+    let cwd:String?
+}
+let folder=NSHomeDirectory()+"/Library/Application Support/M-01"
+// Folder name only, never the path. It travels over the private socket, not the broadcast.
+func shareProject(_ source:String,_ id:String,_ cwd:String?) {
+    let root=source=="claude" ? ProcessInfo.processInfo.environment["CLAUDE_PROJECT_DIR"]:nil
+    guard let path=root ?? cwd else{return}
+    let place=URL(fileURLWithPath:path).standardizedFileURL
+    guard place.path != "/",place != URL(fileURLWithPath:NSHomeDirectory()).standardizedFileURL else{return}
+    let name=place.lastPathComponent.split(whereSeparator:{$0.isNewline}).joined(separator:" ")
+    _ = m01Recap(folder,"project.sock",source+"\n"+id+"\n"+name.prefix(24))
 }
 func relay() {
     let args = CommandLine.arguments
@@ -15,11 +26,12 @@ func relay() {
     let id = SHA256.hash(data: Data(event.session_id.utf8)).prefix(8).map { String(format:"%02x",$0) }.joined()
     let channel = args.contains("--test") ? "local.desktop.m01.sessions.test" : "local.desktop.m01.sessions"
     let labels=args[2]=="done" && event.agent_id==nil ? Topic.labels(event.last_assistant_message ?? ""):[]
+    if event.agent_id==nil,!args.contains("--test"),["start","edit","ask","resume"].contains(args[2]) {shareProject(args[1],id,event.cwd)}
     if args[2]=="done",event.agent_id==nil,!args.contains("--test"),
        let reply=event.last_assistant_message,!reply.isEmpty {
         let snippet=String(decoding:reply.utf8.prefix(1250),as:UTF8.self)
         let packet=args[1]+"\n"+id+"\n"+String(getppid())+"\n"+snippet
-        if m01Recap(NSHomeDirectory()+"/Library/Application Support/M-01",packet)==0 {return}
+        if m01Recap(folder,"recap.sock",packet)==0 {return}
     }
     DistributedNotificationCenter.default().postNotificationName(Notification.Name(channel),object:args[1],
         userInfo:["topics":labels,"session":id,"event":args[2],"child":event.agent_id != nil,"parent":Int(getppid())], deliverImmediately:true)

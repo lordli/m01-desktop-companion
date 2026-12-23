@@ -170,6 +170,17 @@ extension Controller {
                 }
             }
         }
+        if suffix.isEmpty {Tasks.projects[job.id]=nil}
+    }
+    // Unplugging a display or changing its resolution can strand a pet outside every screen.
+    func applicationDidChangeScreenParameters(_ notification:Notification){
+        guard !NSScreen.screens.isEmpty else{return}
+        for c in pets where c.bot.grab==nil {
+            let center=CGPoint(x:c.pet.frame.midX,y:c.pet.frame.midY)
+            if !NSScreen.screens.contains(where:{$0.frame.contains(center)}) {c.motion.reset()}
+            else if c.motion.destination != nil {continue}
+            c.place(center)
+        }
     }
     func pair(_ on:Bool){
         if on,partner == nil {
@@ -278,8 +289,7 @@ extension Controller {
                 foot.position.z += 0.47+0.23*swing
                 foot.position.y += 0.12*swing
             }
-            bot.head.position.z=0
-        for wheel in bot.wheels {wheel.position.y += (wheel.position.x<0 ? -1:1)*0.15*sin(t*5)}
+            for wheel in bot.wheels {wheel.position.y += (wheel.position.x<0 ? -1:1)*0.15*sin(t*5)}
         }else if t<m.touch {
             let arm=bot.arms[m.paw],lift=sin((m.touch-t)*Double.pi/0.72)
             arm.isHidden=false;arm.eulerAngles.z=(m.paw==0 ? -1:1)*(0.35+1.65*lift)

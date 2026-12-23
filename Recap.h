@@ -5,14 +5,14 @@
 #include <string.h>
 #include <stdio.h>
 
-// Only a socket in the user's private M-01 directory may receive reply text.
-static inline int m01Recap(const char *dir, const char *data) {
+// Only sockets in the user's private M-01 directory may receive reply text or project names.
+static inline int m01Recap(const char *dir, const char *name, const char *data) {
     struct stat st;
     if(lstat(dir,&st) || !S_ISDIR(st.st_mode) || st.st_uid!=geteuid() || (st.st_mode & 077)) return -1;
     struct sockaddr_un addr={0};
     addr.sun_family=AF_UNIX;
     addr.sun_len=sizeof(addr);
-    if(snprintf(addr.sun_path,sizeof(addr.sun_path),"%s/recap.sock",dir)>=sizeof(addr.sun_path)) return -1;
+    if(snprintf(addr.sun_path,sizeof(addr.sun_path),"%s/%s",dir,name)>=sizeof(addr.sun_path)) return -1;
     int fd=socket(AF_UNIX,SOCK_DGRAM,0);
     if(fd<0) return -1;
     if(data) {

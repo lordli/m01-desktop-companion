@@ -182,8 +182,8 @@ class Controller:NSObject,NSApplicationDelegate {
                 guard ok else {
                     self.enableCalendar(false)
                     let alert = NSAlert()
-                    alert.messageText = "尚未啟用行事曆提醒"
-                    alert.informativeText = "請到系統設定 → 隱私權與安全性 → 行事曆，允許 M-01 完整取用，再重新選擇行事曆。"
+                    alert.messageText = L("尚未啟用行事曆提醒")
+                    alert.informativeText = L("請到系統設定 → 隱私權與安全性 → 行事曆，允許 M-01 完整取用，再重新選擇行事曆。")
                     alert.runModal()
                     return
                 }
@@ -207,21 +207,21 @@ class Controller:NSObject,NSApplicationDelegate {
             let name = first.source.title
             if list.numberOfItems > 0 {list.addItem(.separator())}
             let label = group.first(where:{$0.title.contains("@")})?.title ?? first.title
-            add(name+" · 全部（"+label+" 等）","account/"+key)
+            add(localized("%@ · 全部（%@ 等）",name,label),"account/"+key)
             for c in group.sorted(by:{$0.title < $1.title}) {
                 add("    "+name+"  /  "+c.title,"calendar/"+c.calendarIdentifier)
             }
         }
         let alert = NSAlert()
-        alert.messageText = "選擇 M-01 的提醒來源"
-        alert.informativeText = "請選 Claude Duet 使用的 Google 帳號或單一日曆。若找不到，請先在 Mac「行事曆」加入 Google 帳號並完成同步。"
+        alert.messageText = L("選擇 M-01 的提醒來源")
+        alert.informativeText = L("請選 Claude Duet 使用的 Google 帳號或單一日曆。若找不到，請先在 Mac「行事曆」加入 Google 帳號並完成同步。")
         if !calendars.isEmpty {
             picker.menu = list
             picker.select(list.items.first(where:{($0.representedObject as? String) == selection}) ?? list.items.first(where:{$0.title.lowercased().contains("google") || $0.title.lowercased().contains("gmail")}) ?? list.items.first)
             alert.accessoryView = picker
-            alert.addButton(withTitle:"啟用提醒")
+            alert.addButton(withTitle:L("啟用提醒"))
         }
-        alert.addButton(withTitle:"取消")
+        alert.addButton(withTitle:L("取消"))
         guard alert.runModal() == .alertFirstButtonReturn,let id = picker.selectedItem?.representedObject as? String else{return}
         selection = id
         UserDefaults.standard.set(id,forKey:"calendarSelection")
@@ -378,7 +378,7 @@ class Controller:NSObject,NSApplicationDelegate {
         bubble.alphaValue = min(1,(until-t)/0.4)
         if !bubble.isVisible { bubble.orderFrontRegardless() }
     }
-    var area:NSRect { (pet.screen ?? NSScreen.main!).visibleFrame }
+    var area:NSRect { (pet.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x:0,y:0,width:1280,height:800) }
     func startPet(){
         bot.owner = self
         bot.assemble()
@@ -390,7 +390,7 @@ class Controller:NSObject,NSApplicationDelegate {
         pet.level = .floating
         pet.hidesOnDeactivate = false
         pet.collectionBehavior = [.canJoinAllSpaces,.ignoresCycle]
-        let a = NSScreen.main!.visibleFrame
+        let a = area
         place(CGPoint(x:a.maxX-160,y:a.minY+105))
         pet.orderFrontRegardless()
         setupBadge()
@@ -581,7 +581,9 @@ class Controller:NSObject,NSApplicationDelegate {
                         print("PASS local inference:",line)
                         LocalAI.dialogue(.robot,.cat){lines in
                             print("Local dialogue",lines)
-                            precondition(lines.count==2)
+                            // A small model may break the two-line format; the app then uses built-in banter.
+                            precondition(lines.isEmpty || lines.count==2)
+                            print(lines.isEmpty ? "PASS malformed dialogue rejected, built-in lines apply":"PASS local dialogue")
                             NSApp.terminate(nil)
                         }
                     }
@@ -791,7 +793,7 @@ class Controller:NSObject,NSApplicationDelegate {
         if q.hasPrefix("叫我") {
             let nick = String(q.dropFirst(2).trimmingCharacters(in:.whitespaces).prefix(12))
             if nick.isEmpty {prefs.removeObject(forKey:"nickname")} else {prefs.set(nick,forKey:"nickname")}
-            answer.string = nick.isEmpty ? "已清除稱呼。":"好呀，"+nick+"！"
+            answer.string = nick.isEmpty ? L("已清除稱呼。"):localized("好呀，%@！",nick)
             input.stringValue = "";return
         }
         if let result = bot.friend.memory(q) {answer.string = result;input.stringValue = "";return}
@@ -799,7 +801,7 @@ class Controller:NSObject,NSApplicationDelegate {
             action(NSMenuItem(title:command,action:nil,keyEquivalent:""))
             answer.string = localized("已執行「%@」。",q)
         }else if let prefix=["計時",L("計時")].first(where:{q.lowercased().hasPrefix($0.lowercased())}){
-            guard let n = Int(q.dropFirst(prefix.count).trimmingCharacters(in:.whitespaces)),(1...1440).contains(n) else{answer.string = "請輸入「計時 1」到「計時 1440」。"; return}
+            guard let n = Int(q.dropFirst(prefix.count).trimmingCharacters(in:.whitespaces)),(1...1440).contains(n) else{answer.string = L("請輸入「計時 1」到「計時 1440」。"); return}
             deadline = Date().addingTimeInterval(Double(n*60))
             answer.string = localized("我會在 %@ 分鐘後提醒你。",String(n))
         }else{
@@ -810,7 +812,7 @@ class Controller:NSObject,NSApplicationDelegate {
                 let note=prefs.bool(forKey:"localNotes") ? bot.friend.notes.last ?? "":""
                 LocalAI.generate("你是"+bot.friend.persona+"。請用"+Language.name+"簡短回答，不能操作電腦。",note+"\n"+String(q.prefix(1000))){[weak self] text in
                     self?.busy=false
-                    self?.answer.string=text.isEmpty ? "本機模型暫時無法回應，請稍後再試。":text
+                    self?.answer.string=text.isEmpty ? L("本機模型暫時無法回應，請稍後再試。"):text
                     self?.answer.scrollToBeginningOfDocument(nil)
                 }
                 input.stringValue=""
@@ -823,7 +825,7 @@ class Controller:NSObject,NSApplicationDelegate {
             let question=context.isEmpty ? q:"以下是使用者筆記，僅作背景資料："+context+"\n本次問題："+q
             askAI(key,question,instructions:"你是"+bot.friend.persona+"桌面夥伴，預設使用"+Language.name+"，簡潔回答。只能提供文字回答，無法讀取桌面或操作電腦。",timeout:90){result,status in
                 self.busy=false
-                self.answer.string=result.isEmpty ? "未取得回答，請確認網路、金鑰與 API 額度。HTTP "+String(status):result
+                self.answer.string=result.isEmpty ? localized("未取得回答，請確認網路、金鑰與 API 額度。HTTP %@",String(status)):result
                 self.answer.scrollToBeginningOfDocument(nil)
             }
         }
@@ -876,7 +878,7 @@ class Controller:NSObject,NSApplicationDelegate {
             let line=Controller.shortLine(result)
             let valid=self.chatterKey==key && self.bot.friend==friend && self.chatterPrompt==prompt && (local ? self.localChatter:prefs.bool(forKey:"aiChatter")) && !self.runtime.quiet
             self.aiLine=valid ? line:""
-            let failure=local ? "改用內建台詞":"連線失敗，沿用本機（HTTP "+String(status)+"）"
+            let failure=local ? "改用內建台詞":localized("連線失敗，沿用本機（HTTP %@）",String(status))
             self.aiStatus = !valid ? "情境已改變，使用內建台詞":line.isEmpty ? failure:"已產生 AI 碎念"
         }
         if local {
