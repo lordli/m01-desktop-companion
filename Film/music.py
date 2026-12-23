@@ -1,11 +1,11 @@
-"""After the ping • 120 BPM, 20 bars. Synthesised electric piano, marimba and toy percussion."""
+"""After the ping • 120 BPM, 32 bars built from 20 written ones. Synthesised electric piano, marimba and toy percussion."""
 import sys,numpy as np
 from pathlib import Path
 from scipy.io import wavfile
 from scipy.signal import butter,sosfilt,resample_poly
 T=Path(sys.argv[1])
 sr=48000
-out=np.zeros((40*sr,2))
+out=np.zeros((64*sr,2))
 rng=np.random.default_rng(719)
 def add(at,wav,pan=0):
     p=int(sr*at)
@@ -41,8 +41,11 @@ def click(at,v=.1):
     noise(at,.045,.05,2500)
 chords=[(38,[54,57,61,64]),(35,[54,57,62,66]),(31,[55,59,62,66]),(33,[52,57,59,62]),(38,[54,57,61,64]),(35,[54,57,62,66]),(31,[55,59,62,66]),(33,[52,57,59,61]),(35,[54,57,62,66]),(30,[54,57,61,64]),(31,[55,59,62,66]),(33,[52,57,61,64]),(38,[54,57,61,64]),(31,[55,59,62,66]),(30,[54,57,61,64]),(35,[54,57,62,66]),(28,[55,59,62,66]),(33,[52,57,59,64]),(31,[55,59,62,66]),(38,[54,57,61,64,69])]
 motifs=[[78,81,None,76,74],[74,78,81,None,78],[83,81,78,74,76],[None,76,73,69,71],[78,81,85,83,81],[None,74,78,76,74],[71,74,78,None,81],[76,None,81,85,83],[86,81,78,74,78],[81,None,78,76,73],[None,None,71,74,78],[None,73,76,None,81],[86,85,81,78,76],[74,71,78,None,74],[73,69,76,78,81],[74,78,None,81,78],[76,79,83,None,81],[76,None,73,69,71],[74,78,83,81,78],[74,None,None,None,None]]
-for k,(bass,chord) in enumerate(chords):
-    bar=k*2
+# Bars 1-17 as written, a second pass through the bright ones, then the original ending.
+order=[*range(17),17,2,3,4,5,6,7,8,9,12,14,15,17,18,19]
+for place,k in enumerate(order):
+    bass,chord=chords[k]
+    bar=place*2
     for q in ([0] if k==19 else [0,.78,1.5]):
         for j,m in enumerate(chord):tone(bar+q+j*.012,m,1.8 if k==19 else .63,.072 if q==0 else .047,0,(j-2)*.16)
     tone(bar,bass,1.55,.2,1)
@@ -61,13 +64,16 @@ for k,(bass,chord) in enumerate(chords):
 # Short stereo reflections
 for delay,gain in [(.128,.07),(.254,.055),(.377,.046)]:
     i=int(sr*delay);out[i:]+=out[:-i,::-1]*gain
-for t in [4,9,14,26,31,36]:noise(t-.21,.42,.024,1250,0,True)
-for t in [4.13,4.27,4.41,4.55,9.84,11.62,12.19,12.58,14.5,15.31]:click(t)
+for t in [4,10,15,27,36,42,48,54,60]:noise(t-.21,.42,.024,1250,0,True)
+for t in [4.1,4.2,4.3,4.4,4.5,4.6,4.7,10.84,12.62,13.19,13.58,15.5,16.29,20.68,22.55,36.5,36.8,37.1]:click(t)
 for i in range(33):
-    click(15.62+i*.118+rng.random()*.035,.022)
-for t,n in [(20,76),(20.17,81),(22.87,81),(23.05,86),(23.91,85),(24.09,90),(27.17,78),(27.37,81),(27.57,86)]:
+    click(16.62+i*.07+rng.random()*.03,.022)
+for i in range(10):click(54.45+i*.13+rng.random()*.03,.04)
+for i in range(5):click(54.6+i*1.05,.05)
+for i in range(9):tone(43.2+i*.31,[88,93,90,95][i%4],.3,.05,2,.4)
+for t,n in [(19.2,76),(19.37,81),(23.93,81),(24.11,86),(24.96,85),(25.14,90),(29.6,81),(29.77,86),(32.9,81),(33.05,86),(33.2,93),(38.6,78),(38.8,81),(39,86),(50.55,83),(50.72,88),(53,86),(53.12,93),(56.5,81),(56.67,86)]:
     tone(t,n,1.07,.165,3)
-for t,n,p in [(1.16,1,.2),(12.66,0,.25),(31.37,2,-.32),(33.37,1,.28),(37.37,0,.06)]:
+for t,n,p in [(1.16,1,.2),(13.66,0,.25),(33.5,1,.3),(43.6,2,-.3),(48.4,0,-.25),(54.7,2,.3),(61.4,0,.06)]:
     rate,arr=wavfile.read(f'M-01.app/Contents/Resources/hum{n}.wav')
     add(t,resample_poly(arr.astype(float)/32768,sr,rate)*.88,p)
 out[-int(sr*1.1):]*=np.linspace(1,0,int(sr*1.1))[:,None]**1.55

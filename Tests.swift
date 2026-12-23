@@ -128,6 +128,16 @@ extension Controller {
         tasks.receive("Claude Code",".start",t+5,id:"22222")
         work(t+12)
         precondition(badge.isVisible && ["2 件","11111","00:12","22222","00:07"].allSatisfy{workLabel.stringValue.contains($0)})
+        let two=badge.frame.size,before=tasks.active
+        precondition(workLabel.stringValue.split(separator:"\n").count==2)
+        for id in ["44444","55555"] {tasks.receive("Claude Code",".start",t+12,id:id)}
+        work(t+12)
+        precondition(workLabel.stringValue.split(separator:"\n").count==3 && workLabel.stringValue.contains("4 件"))
+        precondition(badge.frame.height>two.height && badge.frame.width<two.width+20)
+        let card=badge.contentView!,shot=card.bitmapImageRepForCachingDisplay(in:card.bounds)!
+        card.cacheDisplay(in:card.bounds,to:shot)
+        try! shot.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"work-lines.png"))
+        tasks.active=before
         tasks.receive("Claude Code","",t+13,id:"11111")
         murmur(t+13)
         work(t+13)

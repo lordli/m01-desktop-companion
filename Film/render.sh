@@ -5,11 +5,10 @@ tmp="$1"
 mkdir -p "$tmp/sprites"
 touch "$tmp/empty"
 echo "{ 'version': 0, 'roots': [{ 'type': 'file', 'name': '/Library/Developer/CommandLineTools/usr/include/swift/module.modulemap', 'external-contents': '$tmp/empty' }] }" > "$tmp/overlay.yaml"
-{
-sed '/weak var owner/d;/override func acceptsFirstMouse/,$d' main.swift
-echo '}'
-sed -n '/^enum Phase/,/^}/p' Tasks.swift
-sed -n '/^final class Props/,/^}/p' Desktop.swift
-cat Film/render.swift
-} > "$tmp/main.swift"
-swiftc -vfsoverlay "$tmp/overlay.yaml" -Xcc -ivfsoverlay -Xcc "$tmp/overlay.yaml" -module-cache-path /private/tmp/m01-modules -target arm64-apple-macosx14.0 "$tmp/main.swift" Friends.swift -o "$tmp/render"
+# The whole app with its entry point swapped, so the film always shows the shipped animations.
+{ sed '/^let app = NSApplication.shared/,$d' main.swift; cat Film/render.swift; } > "$tmp/main.swift"
+files=$(ls ./*.swift | grep -v -e /main.swift -e /Relay.swift)
+swiftc -vfsoverlay "$tmp/overlay.yaml" -Xcc -ivfsoverlay -Xcc "$tmp/overlay.yaml" -module-cache-path /private/tmp/m01-modules -target arm64-apple-macosx14.0 -import-objc-header Notify.h "$tmp/main.swift" $files -o "$tmp/render"
+jobs=()
+for group in 0 1,2 3,4 5,6; do "$tmp/render" --preview "$tmp/sprites" $group & jobs+=($!); done
+for job in "${jobs[@]}"; do wait "$job"; done
