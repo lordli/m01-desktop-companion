@@ -55,7 +55,7 @@ struct Board:View {
                     .foregroundStyle(page==i ? .white:.white.opacity(0.72))
                 }
                 Spacer()
-                Label(L("桌面夥伴  3.4.1"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
+                Label(L("桌面夥伴  3.5"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
             }.padding(.top,55).padding(.bottom,25).padding(.horizontal,16).frame(width:174).background(navy).foregroundStyle(.white)
             TimelineView(.periodic(from:.now,by:1)){context in
                 let _=revision
@@ -137,7 +137,7 @@ struct Board:View {
             portrait(p.bot.friend,105)
             VStack(alignment:.leading,spacing:6){
                 Text(name).font(.system(size:18,weight:.bold))
-                Text(L(p.bot.friend.name)+"  ·  "+L(focus?.phase.rawValue ?? (p.mode=="睡覺" ? "睡覺":"待機"))).foregroundStyle(muted)
+                Text(L(p.bot.friend.name)+"  ·  "+L(focus?.phase.rawValue ?? (p.mode == .sleep ? "睡覺":"待機"))).foregroundStyle(muted)
                 Button {if let focus {p.jump(focus)}else{p.jump(source:name)}} label:{
                     Label(L("切換視窗"),systemImage:"arrow.up.forward.app").font(.system(size:13,weight:.semibold)).foregroundStyle(accent)
                 }.buttonStyle(.plain)
@@ -188,7 +188,7 @@ struct Board:View {
                     HStack{
                         VStack(alignment:.leading,spacing:8){
                             Text(p.role+"  ·  "+L(p.bot.friend.name)).font(.headline).lineLimit(1).minimumScaleFactor(0.78)
-                            Text(L(p.mood)+L("    親密度 ")+String(p.affinity)+" / 100").font(.system(size:13)).foregroundColor(muted).lineLimit(1)
+                            Text(L(p.mood.rawValue)+L("    親密度 ")+String(p.affinity)+" / 100").font(.system(size:13)).foregroundColor(muted).lineLimit(1).help(p.feelings)
                             ProgressView(value:Double(p.affinity),total:100).frame(width:146)
                             Text(L(p.bot.friend.trait)+L(" · 喜歡")+L(p.bot.friend.favorite.rawValue)).font(.caption).foregroundColor(muted)
                             HStack {
@@ -452,10 +452,10 @@ extension Board {
         HStack(spacing:15){
             VStack {
                 portrait(p.bot.friend,95)
-                Button(p.mode=="小屋" ? L("出門漫遊"):L("回小屋休息")){p.goHome();refresh()}
+                Button(p.mode == .home ? L("出門漫遊"):L("回小屋休息")){p.goHome();refresh()}
             }
             VStack(alignment:.leading,spacing:9){
-                Text(L(p.bot.friend.name)+"  ·  "+L(p.mood)).font(.headline)
+                Text(L(p.bot.friend.name)+"  ·  "+L(p.mood.rawValue)).font(.headline)
                 Text(p.role).font(.caption).foregroundStyle(muted)
                 shelf(p,[.glasses,.scarf,.hat])
                 shelf(p,[.pack,.crown])

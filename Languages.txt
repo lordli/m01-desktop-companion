@@ -1,7 +1,7 @@
 語言|Language|言語|언어
 控制中心|Control Center|コントロールセンター|제어 센터
 桌面夥伴|Desktop companion|デスクトップの仲間|데스크톱 친구
-桌面夥伴  3.4.1|Companion 3.4.1|デスクペット 3.4.1|친구 3.4.1
+桌面夥伴  3.5|Companion 3.5|デスクペット 3.5|친구 3.5
 總覽|Overview|概要|개요
 夥伴|Pets|仲間|친구
 工作|Tasks|タスク|작업
@@ -375,3 +375,110 @@ Hevy 暫無可讀訓練。|No Hevy workouts to show yet.|Hevyに表示できる�
 未取得回答，請確認網路、金鑰與 API 額度。HTTP %@|No answer. Check your network, key and API quota. HTTP %@|回答がありません。ネットワーク、キー、API残高を確認してください。HTTP %@|답변을 받지 못했어요. 네트워크, 키, API 한도를 확인하세요. HTTP %@
 連線失敗，沿用本機（HTTP %@）|Connection failed, using preset lines (HTTP %@)|接続失敗、定型文を使用（HTTP %@）|연결 실패, 기본 대사 사용(HTTP %@)
 情境已改變，使用內建台詞|Situation changed, using preset lines|状況が変わったため定型文を使用|상황이 바뀌어 기본 대사 사용
+系統啟動完成，今天也請多指教。|Systems online. Glad to work with you today.|起動完了。今日もよろしくね。|시스템 시작 완료. 오늘도 잘 부탁해요.
+你來啦？我才沒有在等你喵。|Oh, you’re here? I wasn’t waiting, meow.|来たの？待ってなんかないにゃ。|왔어? 기다린 거 아니다냥.
+你來了，今天也慢慢來就好。|You’re here. Let’s take today gently.|来てくれたね。今日もゆっくりいこう。|왔구나. 오늘도 천천히 하자.
+嘿，今天的背景音樂選好了嗎？|Hey, picked today’s soundtrack yet?|やあ、今日のBGMは決まった？|안녕, 오늘의 배경 음악은 골랐어?
+你來了！你來了！汪！|You’re here! You’re here! Woof!|来た！来た！ワン！|왔다! 왔다! 멍!
+喔…你來啦。要一起坐著嗎？|Oh… you’re here. Want to sit together?|あ…来たんだ。一緒に座る？|어… 왔구나. 같이 앉을래?
+隊長報到！今天去哪裡探險？|Captain, reporting in! Where do we explore today?|隊長、到着！今日はどこを探検する？|대장 도착! 오늘은 어디를 탐험할까?
+正在監看進度，有變化會亮燈。|Monitoring progress. I’ll light up if it changes.|進行を監視中。変化があれば光るよ。|진행 상황을 지켜보는 중. 바뀌면 불을 켤게요.
+還沒好喔？那我先瞇一下…騙你的。|Not done yet? I’ll nap… just kidding.|まだなの？ちょっと寝るね…うそだよ。|아직이야? 잠깐 잘게… 농담이야.
+不急，我陪你一起等。|No rush. I’ll wait with you.|急がなくていいよ。一緒に待つね。|서두르지 마. 같이 기다릴게.
+等待也有節奏，咚、噠、咚。|Waiting has a beat too. Boom, tap, boom.|待つ時間にもリズムがあるよ。ドン、タッ、ドン。|기다림에도 리듬이 있어. 쿵, 짝, 쿵.
+好了嗎？好了嗎？我去門口看看！|Done yet? Done yet? I’ll check the door!|できた？できた？入口を見てくる！|됐어? 됐어? 문 앞에 가 볼게!
+竹子也要慢慢長，再等一下。|Bamboo takes time too. A little longer.|竹もゆっくり育つよ。もう少し待とう。|대나무도 천천히 자라. 조금만 더 기다리자.
+任務進行中，我守住洞口！|Mission in progress. I’ll guard the cave!|任務進行中。洞窟の入口は守るよ！|임무 진행 중. 동굴 입구는 내가 지킬게!
+電量偏低，動作放慢中。|Battery low. Moving slower.|電池が少なめ。ゆっくり動くね。|배터리가 부족해요. 천천히 움직일게요.
+今天的對話紀錄有點空。|Today’s chat log looks a little empty.|今日の会話ログ、ちょっと空っぽ。|오늘 대화 기록이 조금 비었어요.
+偵測到溫暖，請再停留一下。|Warmth detected. Please stay a while.|温もりを検知。もう少しいてね。|따뜻함 감지. 조금 더 있어 주세요.
+所有指標都很好，心情也是。|All readings look good. So does my mood.|数値は全部良好。気分もね。|모든 수치가 좋아요. 기분도요.
+眼皮好重…別吵我喵。|My eyelids are heavy… hush, meow.|まぶたが重い…静かににゃ。|눈꺼풀이 무거워… 조용히 해냥.
+不是想你，只是剛好走過來。|I didn’t miss you. I just happened by.|会いたかったんじゃないよ。通りかかっただけ。|보고 싶었던 게 아니야. 그냥 지나가던 길이야.
+允許你再摸三下喵。|You may pet me three more times, meow.|あと3回なでてもいいにゃ。|세 번 더 쓰다듬는 걸 허락한다냥.
+哼，今天勉強算開心吧。|Hmph. Today is almost fun.|ふん、今日はまあ楽しいかな。|흥, 오늘은 그럭저럭 즐겁네.
+耳朵垂下來了，有點睏。|My ears are drooping. A bit sleepy.|耳が垂れてきた。少し眠いな。|귀가 축 처졌어. 조금 졸려.
+可以陪我一下下嗎？|Could you stay with me a moment?|少しだけそばにいてくれる？|잠깐만 같이 있어 줄래?
+靠著你好安心喔。|I feel safe next to you.|そばにいると安心するな。|네 곁에 있으면 마음이 놓여.
+今天的風聽起來好溫柔。|The breeze sounds gentle today.|今日の風はやさしい音がするね。|오늘 바람 소리가 참 다정해.
+節拍慢下來了…換首搖籃曲。|The beat is slowing… time for a lullaby.|テンポが落ちてきた…子守唄にしよう。|박자가 느려졌어… 자장가로 바꾸자.
+獨唱有點久了，要合唱嗎？|Long solo. Want to make it a duet?|ソロが長いな。一緒に歌う？|독창이 길었어. 같이 부를래?
+這首歌想跟你一起聽。|I want to hear this song with you.|この曲は一緒に聴きたいな。|이 노래는 너랑 듣고 싶어.
+副歌來了，跟我一起搖！|Here comes the chorus. Sway with me!|サビが来たよ。一緒に揺れよう！|후렴이다. 같이 흔들자!
+跑太多圈了，先趴一下。|Too many laps. Lying down now.|走りすぎた。ちょっと伏せるね。|너무 많이 뛰었어. 잠깐 엎드릴게.
+我把球準備好了…你有空嗎？|I have the ball ready… are you free?|ボールは準備したよ…時間ある？|공을 준비해 놨어… 시간 있어?
+再摸摸！再摸摸！汪！|More pets! More pets! Woof!|もっとなでて！もっと！ワン！|더 쓰다듬어 줘! 더! 멍!
+尾巴自己搖起來了！|My tail is wagging by itself!|しっぽが勝手に動いてる！|꼬리가 저절로 흔들려!
+我去翻個身…然後不起來了。|I’ll roll over… and stay there.|寝返りをうって…そのまま起きない。|몸을 뒤집고… 그대로 안 일어날래.
+旁邊的位子一直留給你。|I’ve kept this seat for you.|隣の席はずっと空けてあるよ。|옆자리는 계속 비워 뒀어.
+抱一下，一下就好…再一下。|One hug, just one… okay, one more.|ぎゅっと一回だけ…もう一回。|한 번만 안아 줘… 한 번만 더.
+今天的竹子特別脆。|The bamboo is extra crunchy today.|今日の竹は特別シャキシャキ。|오늘 대나무는 유난히 아삭해.
+小恐龍需要…回洞裡充電。|Little dino needs… to recharge in the cave.|ちび恐竜は…洞窟で充電したい。|꼬마 공룡은… 동굴에서 충전이 필요해.
+探險隊只剩我一個了嗎？|Am I the only explorer left?|探検隊はぼくだけになったの？|탐험대에 나만 남은 거야?
+你是我最重要的隊員！|You’re my most important teammate!|きみは一番大事な隊員だよ！|너는 가장 소중한 대원이야!
+今天的吼聲特別響亮，吼！|My roar is extra loud today. Rawr!|今日の雄たけびは特別大きいよ、ガオー！|오늘은 포효가 유난히 우렁차. 크앙!
+你的燈一直亮著，不累嗎？|Your light is always on. Aren’t you tired?|ずっと光ってるけど、疲れない？|불이 계속 켜져 있네. 안 피곤해?
+省電模式很舒服，隨時能醒。|Power saving is comfy. I can wake anytime.|省電モードは快適。いつでも起きられるよ。|절전 모드는 편해요. 언제든 깰 수 있어요.
+那晚上誰來巡邏？|Then who patrols at night?|じゃあ夜は誰が見回るの？|그럼 밤에는 누가 순찰해?
+我來。路線已經排好了。|I do. The route is already planned.|ぼくだよ。ルートはもう決めてある。|제가요. 경로는 이미 정했어요.
+你在數什麼？|What are you counting?|何を数えてるの？|뭘 세고 있어?
+螺絲。目前一顆都沒少。|Screws. None missing so far.|ネジだよ。今のところ全部ある。|나사요. 아직 하나도 안 없어졌어요.
+也可以幫我數一數嗎？|Can you count mine too?|ぼくの分も数えてくれる？|내 것도 세어 줄래?
+你沒有螺絲，我數你的笑容。|You have no screws. I’ll count your smiles.|きみにネジはないから、笑顔を数えるね。|당신은 나사가 없으니 미소를 셀게요.
+鍵盤上真的那麼舒服嗎？|Is the keyboard really that comfy?|キーボードの上ってそんなに快適？|키보드 위가 그렇게 편해?
+很暖，但位子只有一個喵。|It’s warm, but there’s only one seat, meow.|暖かいよ。でも席は一つだけにゃ。|따뜻해. 하지만 자리는 하나뿐이다냥.
+那我坐旁邊可以嗎？|Can I sit beside you, then?|じゃあ隣に座ってもいい？|그럼 옆에 앉아도 돼?
+…只准靠過來一點點。|…Only a little closer.|…ちょっとだけなら近づいていいよ。|…아주 조금만 가까이 와.
+你剛剛在追什麼？|What were you chasing just now?|さっき何を追いかけてたの？|방금 뭘 쫓은 거야?
+才沒有追，是巡視。|I wasn’t chasing. I was inspecting.|追ってないよ。見回りだよ。|쫓은 게 아니야. 순찰이야.
+可是你撞到桌角了。|But you bumped into the desk.|でも机の角にぶつかったよ。|그런데 책상 모서리에 부딪혔잖아.
+那是桌角自己靠過來的喵！|The desk came at me, meow!|机の角が寄ってきたんだにゃ！|책상이 먼저 다가온 거다냥!
+你的耳朵能聽到多遠？|How far can your ears hear?|その耳、どこまで聞こえるの？|네 귀는 얼마나 멀리 들려?
+連零食袋打開都聽得到。|I can even hear a snack bag open.|おやつの袋を開ける音も聞こえるよ。|간식 봉지 여는 소리도 들려.
+那現在有聽到什麼嗎？|Can you hear anything now?|じゃあ今は何か聞こえる？|그럼 지금은 뭐가 들려?
+有，你的肚子在叫喔。|Yes. Your tummy is rumbling.|うん、きみのお腹が鳴ってるよ。|응, 네 배에서 꼬르륵 소리가 나.
+今天要不要跳高一點？|Want to jump higher today?|今日はもっと高く跳んでみる？|오늘은 더 높이 뛰어 볼래?
+好呀，可是落地要輕輕的。|Sure, but we must land softly.|いいよ。でも着地はそっとね。|좋아, 그런데 살살 내려와야 해.
+為什麼要輕輕的？|Why softly?|どうしてそっとなの？|왜 살살이야?
+怕吵到正在專心的人。|So we don’t disturb someone focusing.|集中している人の邪魔をしたくないから。|집중하는 사람을 방해할까 봐.
+你在聽什麼歌？|What song are you listening to?|何の曲を聴いてるの？|무슨 노래 들어?
+冰塊樂團的新歌，很酷。|The Ice Cubes’ new single. Very cool.|氷バンドの新曲。クールだよ。|얼음 밴드의 신곡이야. 아주 쿨해.
+有多酷？|How cool?|どれくらいクール？|얼마나 쿨한데?
+酷到耳機都結霜了。|My headphones got frosty.|ヘッドホンに霜がつくくらい。|헤드폰에 서리가 낄 정도야.
+可以教我跳舞嗎？|Can you teach me to dance?|踊りを教えてくれる？|춤 좀 가르쳐 줄래?
+先左搖，再右搖。|Sway left, then right.|まず左、それから右に揺れて。|먼저 왼쪽, 그다음 오른쪽으로 흔들어.
+然後呢？|And then?|それから？|그다음은?
+然後滑倒，這是副歌。|Then slip. That’s the chorus.|それから転ぶ。そこがサビだよ。|그다음엔 미끄러져. 그게 후렴이야.
+今天散步了嗎？|Did you go for a walk today?|今日は散歩した？|오늘 산책했어?
+散了三圈，還想再一圈！|Three laps, and I want one more!|3周したよ。もう1周したい！|세 바퀴 돌았어. 한 바퀴 더 돌고 싶어!
+你都不會累嗎？|Don’t you ever get tired?|疲れないの？|안 지쳐?
+看到你就又有力氣了，汪！|Seeing you recharges me, woof!|きみを見たら元気が出るよ、ワン！|널 보면 다시 힘이 나, 멍!
+那顆球去哪裡了？|Where did the ball go?|あのボール、どこへ行ったの？|그 공은 어디 갔어?
+我埋起來了，很安全。|I buried it. It’s safe.|埋めておいたよ。安全だよ。|내가 묻어 뒀어. 안전해.
+埋在哪裡？|Where did you bury it?|どこに埋めたの？|어디에 묻었는데?
+糟糕，我忘記了，汪…|Uh-oh, I forgot, woof…|しまった、忘れちゃった、ワン…|큰일이다, 잊어버렸어, 멍…
+你今天做了什麼？|What did you do today?|今日は何をしたの？|오늘 뭐 했어?
+吃竹子，然後休息。|Ate bamboo, then rested.|竹を食べて、休んだよ。|대나무 먹고 쉬었어.
+休息完呢？|And after resting?|休んだあとは？|쉬고 나서는?
+再吃一點，這叫規律。|Ate some more. That’s called routine.|また少し食べる。規則正しいでしょ。|조금 더 먹어. 이게 규칙적인 생활이야.
+要不要一起運動？|Want to exercise together?|一緒に運動しない？|같이 운동할래?
+我正在運動呀，慢慢翻身。|I am exercising. Rolling over slowly.|運動中だよ。ゆっくり寝返り。|운동하고 있어. 천천히 뒤집는 중이야.
+這樣算運動嗎？|Does that count?|それって運動なの？|그것도 운동이야?
+算，做完還要躺下來恢復。|Yes. Then I lie down to recover.|そうだよ。終わったら寝転んで回復。|그럼. 끝나면 누워서 회복해야 해.
+你真的是恐龍嗎？|Are you really a dinosaur?|本当に恐竜なの？|정말 공룡이야?
+當然！只是還在長大。|Of course! I’m just still growing.|もちろん！まだ成長中なだけ。|물론이지! 아직 크는 중이야.
+長大想做什麼？|What will you do when you’re big?|大きくなったら何をしたい？|크면 뭐 하고 싶어?
+保護大家的小屋，吼！|Protect everyone’s house, rawr!|みんなの家を守るよ、ガオー！|모두의 집을 지킬 거야, 크앙!
+桌面的另一邊有什麼？|What’s on the far side of the desktop?|デスクトップの向こうには何があるの？|바탕화면 저쪽에는 뭐가 있어?
+有一座圖示堆成的高山。|A tall mountain made of icons.|アイコンでできた高い山があるよ。|아이콘으로 쌓인 높은 산이 있어.
+你爬上去過嗎？|Have you climbed it?|登ったことある？|올라가 본 적 있어?
+爬到一半，先回來吃點心。|Halfway. Then I came back for snacks.|半分まで。おやつに戻ってきたんだ。|절반까지. 간식 먹으러 돌아왔어.
+陪我伸個懶腰，再喝口水喵。|Stretch with me, then have some water, meow.|一緒に伸びをして、水を飲むにゃ。|같이 기지개 켜고 물 마시자냥.
+先休息一下，喝口水吧。|Take a little rest and a sip of water.|少し休んで、水を飲もうね。|잠깐 쉬고 물 한 모금 마시자.
+中場休息！補水，動一動。|Intermission! Drink up and move.|ここで休憩！水を飲んで体を動かそう。|쉬는 시간! 물 마시고 움직이자.
+汪！喝水再去散個步。|Woof! Water first, then a walk.|ワン！水を飲んで散歩に行こう。|멍! 물 마시고 산책 가자.
+放下竹子，一起休息。|Put down the bamboo and rest with me.|竹を置いて、一緒に休もう。|대나무는 내려놓고 같이 쉬자.
+補充水分，繼續探險！|Refill on water, then explore on!|水分補給して、探検を続けよう！|물 보충하고 탐험을 계속하자!
+孤單|Lonely|さびしい|외로움
+撒嬌|Cuddly|甘えたい|애교 중
+心情 %@ · 體力 %@ · 陪伴 %@|Joy %@ · Energy %@ · Company %@|気分 %@ · 体力 %@ · ふれあい %@|기분 %@ · 체력 %@ · 교감 %@

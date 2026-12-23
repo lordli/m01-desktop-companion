@@ -14,7 +14,7 @@ enum Pastime:String,CaseIterable {
 }
 enum Duo:String,CaseIterable {
     case chat="聊天", chase="追逐", five="擊掌", rest="一起睡覺"
-    var duration:Double {self == .rest ? 14:8}
+    var duration:Double {self == .rest ? 14:self == .chat ? 15.5:8}
 }
 extension Friend {
     var trait:String {["精準好奇","傲嬌愛玩","溫柔慢熟","節奏控","活力十足","慢條斯理","愛冒險"][rawValue]}
@@ -81,10 +81,10 @@ final class Playground {
     func clear(){
         for node in [cup,mat,ball,chest,mouth,flash] where !node.isHidden {node.isHidden=true}
     }
-    func begin(_ choice:Pastime,_ t:Double){
+    func begin(_ choice:Pastime,_ t:Double,calm:Double=1){
         action=choice
         began=t
-        next=t+choice.duration+Double.random(in:32...68)
+        next=t+choice.duration+Double.random(in:32...68)*calm
     }
     func paint(_ b:Bot,_ choice:Pastime,_ u:Double){
         let edge:Double=min(1.0,min(u,1.0-u)*5.0)
@@ -162,16 +162,17 @@ final class Playground {
 }
 
 extension Controller {
-    func feeling(_ t:Double)->String {
-        if mode=="睡覺" {return "好夢中"}
-        if mode=="小屋" && tasks.active.isEmpty {return "在家休息"}
-        if tasks.active.values.contains(where:{$0.phase == .ask || $0.phase == .error}) {return "擔心"}
-        if !tasks.active.isEmpty {return "專心"}
-        if play.action == .nap || play.action == .yawn || (runtime.meetSide != 0 && primary.play.game == .rest) {return "疲倦"}
-        if runtime.meetSide != 0 || play.action == .ball || play.action == .treasure {return "興奮"}
-        if t<cheer || t<runtime.delighted {return "開心"}
-        if t-play.engaged>120/bot.friend.pace {return "無聊"}
-        return "好奇"
+    func feeling(_ t:Double)->Mood {
+        if mode == .sleep {return .dreaming}
+        if mode == .home && tasks.active.isEmpty {return .home}
+        if tasks.active.values.contains(where:{$0.phase == .ask || $0.phase == .error}) {return .worried}
+        if !tasks.active.isEmpty {return .focused}
+        if play.action == .nap || play.action == .yawn || (runtime.meetSide != 0 && primary.play.game == .rest) {return .tired}
+        if runtime.meetSide != 0 || play.action == .ball || play.action == .treasure {return .excited}
+        if t<cheer || t<runtime.delighted {return .happy}
+        if let lasting=Emotion.of(bot.friend).mood(drowsy:drowsy) {return lasting}
+        if t-play.engaged>120/bot.friend.pace {return .bored}
+        return .curious
     }
     var freeToPlay:Bool {
         !runtime.quiet && pet.isVisible && bot.grab==nil && tasks.active.isEmpty && tasks.pending.isEmpty &&
@@ -180,9 +181,10 @@ extension Controller {
     func performPlay(_ choice:Pastime){
         guard freeToPlay else{return}
         if runtime.meetSide != 0 {primary.endMeeting(uptime())}
-        if mode != "漫遊" {mode="停留"}
+        if mode != .roam {mode = .stay}
         play.engaged=uptime()
-        play.begin(choice,uptime())
+        play.begin(choice,uptime(),calm:bot.friend.nature.calm)
+        if choice != .nap {feel(.play)}
     }
     func playTogether(_ game:Duo){
         guard let other=partner,freeToPlay,other.freeToPlay,pet.screen==other.pet.screen,!prefs.bool(forKey:"noSocial") else{return}
@@ -209,16 +211,17 @@ extension Controller {
         play.build(bot)
     }
     func planPlay(_ t:Double){
-        guard freeToPlay,runtime.meetSide==0,mode=="停留" || mode=="漫遊" else{
+        guard freeToPlay,runtime.meetSide==0,mode == .stay || mode == .roam else{
             play.action=nil
             play.next=max(play.next,t+8)
             return
         }
-        if let a=play.action,t-play.began>=a.duration {play.action=nil}
+        if let a=play.action,t-play.began>=a.duration {play.action=nil;if a == .nap {feel(.nap)}}
         if play.action==nil,t>=play.next,!runtime.motion,!prefs.bool(forKey:"noIdlePlay") {
             let hour=Calendar.current.component(.hour,from:Date())
-            let options:[Pastime]=[bot.friend.favorite,.stretch,hour<6 || hour>=22 ? .yawn:.coffee,.ball,.nap,.treasure,.yawn]
-            play.begin(options[play.cycle%options.count],t)
+            let feelings=mood
+            let options:[Pastime]=feelings == .tired || drowsy ? [.nap,.yawn,.stretch]:feelings == .happy || feelings == .cuddly ? [bot.friend.favorite,.ball,.treasure,.coffee]:[bot.friend.favorite,.stretch,hour<6 || hour>=22 ? .yawn:.coffee,.ball,.nap,.treasure,.yawn]
+            play.begin(options[play.cycle%options.count],t,calm:bot.friend.nature.calm)
             play.cycle+=1
         }
         if play.action != nil {
@@ -233,13 +236,18 @@ extension Controller {
             arm.scale=V(1,1,1)
             arm.isHidden=bot.friend == .robot
         }
-        if runtime.quiet || mode=="睡覺" {return}
+        if runtime.quiet || mode == .sleep {return}
         let emotion=feeling(t)
         switch emotion {
-        case "擔心":bot.head.eulerAngles.z+=0.11*sin(t*5)
-        case "無聊":bot.head.eulerAngles.x+=0.22;bot.head.eulerAngles.y+=0.27*sin(t*1.6)
-        case "興奮":bot.head.position.y+=0.06*abs(sin(t*6))
-        case "開心":bot.head.eulerAngles.z+=0.08*sin(t*bot.friend.pace*6)
+        case .worried:bot.head.eulerAngles.z+=0.11*sin(t*5)
+        case .bored:bot.head.eulerAngles.x+=0.22;bot.head.eulerAngles.y+=0.27*sin(t*1.6)
+        case .excited:bot.head.position.y+=0.06*abs(sin(t*6))
+        case .happy:bot.head.eulerAngles.z+=0.08*sin(t*bot.friend.pace*6)
+        case .tired:
+            bot.head.eulerAngles.x+=0.16+0.05*sin(t*1.1)
+            for eye in bot.eyes {eye.scale.y=min(eye.scale.y,0.45)}
+        case .lonely:bot.head.eulerAngles.x+=0.18;bot.head.eulerAngles.y*=1.6;bot.head.eulerAngles.z+=0.07*sin(t*0.9)
+        case .cuddly:bot.head.eulerAngles.z+=0.17*sin(t*2);bot.base.eulerAngles.z+=0.05*sin(t*2)
         default:break
         }
         if let a=play.action {
@@ -261,7 +269,7 @@ extension Controller {
                 if abs(dt-3.8)<0.34 {play.flash.position=V(side*1.88,0.27,0.52);play.flash.isHidden=false}
             default:break
             }
-        }else if mode=="停留" || mode=="漫遊" {
+        }else if mode == .stay || mode == .roam {
             if tasks.active.isEmpty && !runtime.motion {
                 switch bot.friend {
                 case .robot:bot.head.eulerAngles.y+=0.12*sin(t*1.5)

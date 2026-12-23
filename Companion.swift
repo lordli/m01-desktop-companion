@@ -18,7 +18,7 @@ final class Runtime {
     var motion = false, muted = false, battery=false, automaticHide=false, manuallyHidden=false
     var meetSide:CGFloat=0
     var socialLine:String?
-    var conversation=[String](),generating=false
+    var conversation=[String](),partnerAsks=false,nextFeel=0.0
     var dialogStep=0
     var fps=30
     var single:DispatchWorkItem?
@@ -35,7 +35,7 @@ extension Controller {
     var jobs:[Job] {pets.flatMap{$0.tasks.running}.sorted{$0.start<$1.start}}
     var role:String {secondary ? "Claude Code":"Codex"}
     var affinity:Int {prefs.integer(forKey:"bond."+bot.friend.name)}
-    var mood:String {feeling(uptime())}
+    var mood:Mood {feeling(uptime())}
     func bond(_ delta:Int) {
         if uptime()-runtime.contact<5 {return}
         runtime.contact=uptime()
@@ -44,7 +44,7 @@ extension Controller {
         prefs.set(min(100,affinity+delta),forKey:"bond."+bot.friend.name)
     }
     @objc func pat(){
-        if mode=="睡覺" {mode="停留"}
+        if mode == .sleep {mode = .stay}
         if uptime()-runtime.contact>=5 {earn(.pat)}
         if primary.growth.days>=30 {heartUntil=uptime()+1.5}
         bond(3)
@@ -87,7 +87,7 @@ extension Controller {
         guard c.jobs.isEmpty && c.pet.isVisible && p.pet.isVisible && c.pet.screen==p.pet.screen else{
             c.tasks.message("等兩隻都在同一個桌面休息時再試吧。");return
         }
-        c.pets.forEach{$0.mode="漫遊";$0.motion.reset();if !$0.showingAlert {$0.until=0}}
+        c.pets.forEach{$0.mode = .roam;$0.motion.reset();if !$0.showingAlert {$0.until=0}}
         if c.play.requested==nil {c.play.requested=Duo.allCases.randomElement()}
         c.runtime.nextMeeting=0
         c.meeting(uptime())
@@ -95,13 +95,13 @@ extension Controller {
     func endMeeting(_ t:Double){
         for c in pets {c.runtime.meetSide=0;c.runtime.socialLine=nil;c.nextWalk=t+1}
         play.requested=nil
-        runtime.conversation=[];runtime.generating=false
+        runtime.conversation=[]
         runtime.metAt=0;runtime.nextMeeting=t+Double.random(in:120...245)
     }
     func meeting(_ t:Double) {
         guard let other=partner else{return}
         let allow = !runtime.quiet && !prefs.bool(forKey:"noSocial") && pet.screen==other.pet.screen &&
-            pets.allSatisfy{!$0.motion.active && $0.pet.isVisible && $0.mode=="漫遊" && $0.bot.grab==nil && $0.tasks.active.isEmpty && $0.deadline==nil && $0.tasks.pending.isEmpty}
+            pets.allSatisfy{!$0.motion.active && $0.pet.isVisible && $0.mode == .roam && $0.bot.grab==nil && $0.tasks.active.isEmpty && $0.deadline==nil && $0.tasks.pending.isEmpty}
         if !allow {if runtime.meetSide != 0 {endMeeting(t)};return}
         if runtime.meetSide==0 {
             if t<runtime.nextMeeting || until>t || other.until>t {return}
@@ -112,13 +112,15 @@ extension Controller {
             runtime.meetSide = pet.frame.midX>=other.pet.frame.midX ? 1:-1
             other.runtime.meetSide = -runtime.meetSide
             runtime.dialogStep=0;runtime.lastMeeting=t
-            if play.game == .chat && murmurs && localChatter {
-                runtime.generating=true
-                LocalAI.dialogue(bot.friend,other.bot.friend){[weak self] lines in
-                    guard let self,self.runtime.lastMeeting==t,self.runtime.generating else{return}
-                    self.runtime.generating=false
-                    if self.localChatter && self.murmurs {self.runtime.conversation=lines}
-                }
+            if play.game == .chat {
+                // Take turns asking, then move on to the other script: four chats before anything repeats.
+                let n=prefs.integer(forKey:"talks")
+                prefs.set((n+1)%4,forKey:"talks")
+                runtime.partnerAsks=n%2==1
+                runtime.conversation=(runtime.partnerAsks ? bot:other.bot).friend.nature.scripts[n/2%2]
+            }else{
+                runtime.partnerAsks=false
+                runtime.conversation=[bot.friend.banter(play.game,false),other.bot.friend.banter(play.game,true)]
             }
         }
         let elapsed=runtime.metAt==0 ? 0:t-runtime.metAt
@@ -135,20 +137,16 @@ extension Controller {
         if runtime.metAt==0 {
             if t-runtime.lastMeeting>14 {endMeeting(t);return}
             guard pets.allSatisfy({hypot($0.pet.frame.midX-$0.target.x,$0.pet.frame.midY-$0.target.y)<13}) else{return}
-            if runtime.generating && t-runtime.lastMeeting<4 {return}
-            runtime.generating=false
             runtime.metAt=t
             for c in pets {c.bond(1);if play.game != .rest {c.cheer=t+0.8}}
         }
         let dt=t-runtime.metAt
-        if runtime.dialogStep==0 {
-            if murmurs {runtime.socialLine=runtime.conversation.first ?? bot.friend.banter(play.game,false)}
-            runtime.dialogStep=1
-        }
-        if dt>3.65 && runtime.dialogStep==1 {
-            if murmurs {other.runtime.socialLine=runtime.conversation.last ?? other.bot.friend.banter(play.game,true)}
-            if play.game == .chat {for c in pets {c.cheer=t+0.8}}
-            runtime.dialogStep=2
+        let step=runtime.dialogStep
+        if step<runtime.conversation.count && dt>=Double(step)*3.7 {
+            let speaker=(step%2==0) != runtime.partnerAsks ? self:other
+            if murmurs {speaker.runtime.socialLine=runtime.conversation[step]}
+            if play.game == .chat && step==3 {for c in pets {c.cheer=t+0.8}}
+            runtime.dialogStep+=1
         }
         if dt>=play.game.duration {
             earn(.duo(play.game,other.bot.friend))
@@ -208,6 +206,7 @@ extension Controller {
         guard t>=runtime.nextCheck else{return}
         runtime.nextCheck=t+2
         updateQuiet(Date())
+        if t>=runtime.nextFeel {runtime.nextFeel=t+60;for p in pets {p.feel()}}
         if growth.diary.first?.date != Calendar.current.startOfDay(for:Date()) {for p in pets {p.earn(.visit)}}
         var battery=false
         if let info=IOPSCopyPowerSourcesInfo()?.takeRetainedValue(){
@@ -236,7 +235,7 @@ extension Controller {
     }
     func frameRate(_ t:Double)->Int {
         if !pet.isVisible {return 1}
-        if mode=="睡覺" {return 2}
+        if mode == .sleep {return 2}
         let saver=prefs.bool(forKey:"eco") || runtime.battery
         if spinUntil>t || heartUntil>t || play.action != nil || bot.grab != nil || motion.active || motion.touch>t || t-motion.landed<0.32 || runtime.motion || runtime.meetSide != 0 || !tasks.running.isEmpty || cheer>t || motion.until>t {return saver ? 20:30}
         return saver ? 6:10

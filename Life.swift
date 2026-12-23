@@ -70,7 +70,6 @@ final class Life {
             if count>0 {return localized("已經忙了 50 分鐘，還有 %@ 件任務在跑。我來盯著，先起來走走吧。",String(count))}
             if hour>=22 || hour<6 {return "夜深了，已經連續工作 50 分鐘，考慮收工休息嗎？"}
         }
-        if Language.index != 0 {return L("工作一段時間了，喝水、活動一下吧。")}
         return ["工作一段時間了，喝水、活動一下吧。","陪我伸個懶腰，再喝口水喵。","先休息一下，喝口水吧。","中場休息！補水，動一動。","汪！喝水再去散個步。","放下竹子，一起休息。","補充水分，繼續探險！"][f.rawValue]
     }
     func check(_ t:Double,_ f:Friend,_ count:@autoclosure ()->Int)->String? {
@@ -213,7 +212,7 @@ extension Controller {
                 let c = n == "Claude Code" ? partner ?? self:self
                 if c.tasks.running.contains(where:{$0.source==n}) {continue}
                 c.pet.orderFrontRegardless()
-                if c.mode == "睡覺" {c.mode = "停留"}
+                if c.mode == .sleep {c.mode = .stay}
                 c.tasks.active[n] = Job(id:n,source:n,phase:.edit,start:uptime(),expiry:uptime()+5)
                 DispatchQueue.main.asyncAfter(deadline:.now()+4){[weak c] in
                     guard let c,let x = c.tasks.active[n],x.expiry <= uptime()+2,x.phase == .edit else{return}

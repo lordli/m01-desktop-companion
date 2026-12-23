@@ -125,7 +125,7 @@ extension Controller {
         precondition(runtime.muted)
         setQuiet(0)
         tasks.active=[:];tasks.pending=[]
-        mode="停留";audible=false
+        mode = .stay;audible=false
         tasks.receive("Claude Code",".start",t,id:"11111")
         tasks.receive("Claude Code",".start",t+5,id:"22222")
         work(t+12)
@@ -160,15 +160,126 @@ extension Controller {
         work(t)
         print("PASS timed quiet mode, two visible timers, queued replies, context and one-time care")
     }
+    func testCharacter(_ other:Controller){
+        let start=Date(timeIntervalSince1970:1_800_000_000)
+        func replay()->[Mood?] {
+            var e=Emotion(),seen=[Mood?]()
+            e.at=start
+            func pass(_ minutes:Int,_ resting:Bool=false){
+                for _ in 0..<minutes {e.advance(e.at.addingTimeInterval(60),resting:resting)}
+                seen.append(e.mood(drowsy:false))
+            }
+            pass(1);e.feel(.pat);e.feel(.pat);pass(1)
+            pass(180);pass(600);pass(120,true);e.feel(.visit);pass(1)
+            return seen
+        }
+        let moods=replay()
+        precondition(moods==replay() && moods==[nil,.cuddly,nil,.lonely,.lonely,nil],"\(moods)")
+        // Ignored all day it gets lonely; working all day it gets tired, and a nap or two helps.
+        var busy=Emotion();busy.at=start
+        for minute in 1...480 {
+            busy.advance(busy.at.addingTimeInterval(60),resting:false)
+            if minute%24==0 {busy.feel(.reply)}
+        }
+        precondition(busy.mood(drowsy:false) == .tired)
+        busy.feel(.nap)
+        precondition(busy.mood(drowsy:false) != .tired)
+        // A week away leaves the pet rested, and one visit is enough to settle it.
+        var away=Emotion();away.at=start;away.energy=5
+        away.advance(start.addingTimeInterval(7*86400),resting:false)
+        precondition(away.energy>99 && away.company>=15 && away.mood(drowsy:true) == .lonely)
+        away.feel(.visit)
+        precondition(away.mood(drowsy:true)==nil)
+        away.advance(start,resting:false)
+        precondition(away.at==start && away.energy>99)
+        var sleepy=Emotion();sleepy.energy=50
+        precondition(sleepy.mood(drowsy:true) == .tired && sleepy.mood(drowsy:false)==nil)
+        for _ in 0..<50 {sleepy.feel(.pat);sleepy.feel(.play)}
+        precondition(sleepy.joy==100 && sleepy.energy==0 && sleepy.company==100)
+        // Every friend differs in greeting, waiting and resting, and every line is translated.
+        let all=Nature.all
+        precondition(all.count==Friend.allCases.count)
+        for lines in [all.map{$0.greet},all.map{$0.wait},Friend.allCases.map{Life.breakLine($0,count:0,hour:12)}] {precondition(Set(lines).count==7)}
+        for n in all {
+            precondition(n.lines.count==4 && n.scripts.count==2 && n.scripts.allSatisfy{$0.count==4 && Set($0).count==4})
+            precondition(([n.greet,n.wait]+n.lines.values+n.scripts.flatMap{$0}).allSatisfy{Language.table[$0] != nil && $0.count<=20})
+        }
+        // Saved per friend, and work outranks any lasting mood.
+        changeFriend(.panda)
+        Emotion.store[.panda]=Emotion(company:20)
+        feel()
+        Emotion.store=[:]
+        precondition(abs(Emotion.of(.panda).company-20)<0.1 && Emotion.of(.dino).company != Emotion.of(.panda).company)
+        let t=uptime()
+        mode = .stay;cheer=0;runtime.delighted=0;tasks.active=[:];tasks.pending=[];play.action=nil
+        precondition(feeling(t) == .lonely)
+        tasks.receive("Codex",".start",t,id:"mood");precondition(feeling(t) == .focused)
+        tasks.receive("Codex",".ask",t,id:"mood");precondition(feeling(t) == .worried)
+        tasks.active=[:]
+        until=0;showingAlert=false;murmurs=true;audible=false;chatterIndex=primary.life.contextLines(hour:Calendar.current.component(.hour,from:Date()),jobs:[],replies:journal.count("回覆")).count
+        murmur(t,manual:true)
+        precondition(words.stringValue==Friend.panda.nature.lines[.lonely],words.stringValue)
+        for (i,m) in [Mood.tired,.lonely,.cuddly].enumerated() {
+            Emotion.store[.panda]=m == .tired ? Emotion(energy:5):m == .lonely ? Emotion(company:16):Emotion(joy:90,energy:90,company:95)
+            precondition(feeling(t)==m)
+            bot.head.position.y=0.93;bot.head.eulerAngles=V(-0.14,0.1,0);bot.base.eulerAngles=V(0,-0.2,0)
+            bot.animateFriend(t,false,false)
+            for eye in bot.eyes {eye.scale.y=1}
+            animatePlay(2.36)
+            let data=NSBitmapImageRep(data:bot.snapshot().tiffRepresentation!)!
+            try! data.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"mood-\(i).png"))
+        }
+        // Four chats alternate who asks; each is a full script in order, then the next chat differs.
+        changeFriend(.robot);other.changeFriend(.cat)
+        for f in Friend.allCases {Emotion.store[f]=Emotion()}
+        prefs.set(0,forKey:"talks")
+        var heard=Set<[String]>()
+        func chat(){
+            until=0;other.until=0
+            mode = .roam;other.mode = .roam
+            playTogether(.chat)
+            place(target);other.place(other.target)
+        }
+        for n in 0..<4 {
+            chat()
+            var lines=[String]()
+            meeting(t)
+            let began=runtime.metAt
+            for i in 0..<4 {
+                if i>0 {meeting(began+Double(i)*3.7+0.05)}
+                let speaker=(i%2==0) != (n%2==1) ? self:other,listener=speaker===self ? other:self
+                precondition(listener.runtime.socialLine==nil)
+                lines.append(speaker.runtime.socialLine!)
+                speaker.runtime.socialLine=nil
+            }
+            precondition((n%2==1 ? Friend.robot:.cat).nature.scripts[n/2]==lines)
+            heard.insert(lines)
+            meeting(began+Duo.chat.duration+0.1)
+            precondition(runtime.meetSide==0)
+        }
+        precondition(heard.count==4)
+        for stop in 0..<3 {
+            chat();meeting(t)
+            precondition(runtime.dialogStep==1)
+            if stop==0 {tasks.receive("Codex",".start",t,id:"stop")}
+            if stop==1 {setQuiet(-1)}
+            if stop==2 {changeFriend(.shiba)}
+            meeting(t+4)
+            precondition(runtime.meetSide==0 && runtime.conversation.isEmpty && pets.allSatisfy{$0.runtime.socialLine==nil})
+            tasks.active=[:];setQuiet(0);changeFriend(.robot)
+        }
+        print("PASS replayable moods, seven natures, mood lines and four-line chats that yield to work, quiet and costume changes")
+    }
     func testPlay(_ other:Controller){
+        for f in Friend.allCases {Emotion.store[f]=Emotion()}
         let t=uptime()
         until=0;showingAlert=false;other.until=0
-        mode="停留";other.mode="停留"
+        mode = .stay;other.mode = .stay
         runtime.delighted=0;cheer=0
         play.engaged=t-180
-        precondition(feeling(t)=="無聊")
+        precondition(feeling(t) == .bored)
         runtime.delighted=t+2
-        precondition(feeling(t)=="開心")
+        precondition(feeling(t) == .happy)
         for (i,f) in Friend.allCases.enumerated() {
             changeFriend(f)
             for (j,a) in Pastime.allCases.enumerated() {
@@ -182,15 +293,15 @@ extension Controller {
                 animatePlay(play.began+a.duration*(a == .ball ? 0.28:0.5))
                 precondition(play.cup.isHidden == (a != .coffee) && play.mat.isHidden == (a != .nap))
                 precondition(play.ball.isHidden == (a != .ball) && play.chest.isHidden == (a != .treasure))
-                if a == .nap {precondition(feeling(t)=="疲倦")}
-                if a == .ball {precondition(feeling(t)=="興奮")}
+                if a == .nap {precondition(feeling(t) == .tired)}
+                if a == .ball {precondition(feeling(t) == .excited)}
                 let data=NSBitmapImageRep(data:bot.snapshot().tiffRepresentation!)!
                 try! data.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"pose-\(i)-\(j).png"))
             }
         }
         tasks.receive("Codex",".ask",t,id:"abc")
         planPlay(t);animatePlay(t)
-        precondition(play.action==nil && play.chest.isHidden && feeling(t)=="擔心")
+        precondition(play.action==nil && play.chest.isHidden && feeling(t) == .worried)
         tasks.active.removeAll()
         changeFriend(.robot);other.changeFriend(.cat)
         for game in Duo.allCases {
@@ -239,7 +350,7 @@ extension Controller {
         g.xp=2898;g.earn(.pat,.panda)
         precondition(g.level==30 && g.unlocked(.crown))
         growth=g
-        mode="停留";until=0;showingAlert=false;cheer=0
+        mode = .stay;until=0;showingAlert=false;cheer=0
         for f in Friend.allCases {
             prefs.removeObject(forKey:"wear."+f.name)
             changeFriend(f)
@@ -264,7 +375,7 @@ extension Controller {
         }
         changeFriend(.shiba)
         goHome();tick()
-        precondition(mode=="小屋" && !bot.house.isHidden)
+        precondition(mode == .home && !bot.house.isHidden)
         tasks.receive("Codex",".start",uptime());tick()
         precondition(bot.house.isHidden && bot.headwear.isHidden)
         tasks.active=[:];tick()
@@ -311,8 +422,8 @@ extension Controller {
         precondition(seen==2)
         print("PASS concurrent jobs, timing, permission priority, cancellation, old + new deduplication")
         tasks.active=[:];tasks.pending=[]
-        mode="睡覺";precondition(frameRate(t)==2)
-        mode="停留";runtime.motion=false;runtime.battery=false;runtime.delighted=0;runtime.meetSide=0
+        mode = .sleep;precondition(frameRate(t)==2)
+        mode = .stay;runtime.motion=false;runtime.battery=false;runtime.delighted=0;runtime.meetSide=0
         precondition(frameRate(t)<=10)
         pair(true)
         let b=partner!
@@ -335,8 +446,9 @@ extension Controller {
         precondition(pets.allSatisfy{$0.pet.isVisible && !$0.runtime.manuallyHidden})
         precondition(!pet.frame.intersects(b.pet.frame))
         print("PASS recall both hidden pets")
+        testCharacter(b)
         testPlay(b)
-        b.mode="漫遊";mode="漫遊"
+        b.mode = .roam;mode = .roam
         runtime.nextMeeting=0
         meeting(t)
         precondition(runtime.meetSide != 0)
@@ -392,8 +504,6 @@ extension Controller {
         precondition(m.speed>0 && m.lateral>0)
         let x=m.slide(-65,screen,64,0.05)
         precondition(x == -64 && m.lateral<0)
-        precondition(LocalAI.parseDialogue("貓：一起玩嗎？\n兔：好呀！")==["一起玩嗎？","好呀！"])
-        precondition(LocalAI.parseDialogue("只有一句").isEmpty)
         let previous=Language.index
         for row in Language.table.values {
             precondition(row.count==5 && row.allSatisfy{!$0.isEmpty && $0.filter{$0=="%"}.count==row[0].filter{$0=="%"}.count})
@@ -409,7 +519,7 @@ extension Controller {
         language(previous)
         place(CGPoint(x:area.midX,y:area.midY))
         let t=uptime(),f=pet.frame
-        mode="漫遊";motion.chase=true;play.action=nil
+        mode = .roam;motion.chase=true;play.action=nil
         let center=CGPoint(x:f.midX,y:f.midY)
         motion.pointer=center
         physics(t,center)
@@ -420,7 +530,7 @@ extension Controller {
         precondition(target.x>center.x || target.x==area.maxX-f.width/2)
         physics(t+4,CGPoint(x:center.x-210,y:center.y))
         precondition(target.x==center.x-210)
-        motion.reset();motion.chase=false;mode="停留"
+        motion.reset();motion.chase=false;mode = .stay
         motion.ledges=[NSRect(x:area.midX-200,y:area.minY,width:400,height:200)]
         adventure("爬上視窗")
         for i in 1...180 {physics(t+Double(i)/30,center)}
@@ -435,6 +545,6 @@ extension Controller {
         applicationDidChangeScreenParameters(Notification(name:NSApplication.didChangeScreenParametersNotification))
         precondition(NSScreen.screens.contains{$0.visibleFrame.contains(pet.frame)})
         motion.reset();place(center)
-        print("PASS Dock edges and hidden Dock, throw, dialogue parser and 5 languages")
+        print("PASS Dock edges and hidden Dock, throw and 5 languages")
     }
 }

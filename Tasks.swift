@@ -254,6 +254,7 @@ extension Controller {
         guard let f = Friend(rawValue:item.tag) else{return}
         changeFriend(f)
         earn(.visit)
+        greet()
         UserDefaults.standard.set(f.rawValue,forKey:friendKey)
     }
     func changeFriend(_ f:Friend){
@@ -277,7 +278,7 @@ extension Controller {
     @objc func testTasks(){
         guard tasks.enabled else {NSSound.beep();return}
         pet.orderFrontRegardless()
-        if mode == "睡覺" {mode = "停留"}
+        if mode == .sleep {mode = .stay}
         tasks.pending.append(Tasks.Notice(text:"測試任務",done:true))
     }
 }

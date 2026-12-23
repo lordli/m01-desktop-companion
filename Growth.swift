@@ -92,6 +92,13 @@ struct Growth:Codable {
 extension Controller {
     func earn(_ event:Growth.Event) {
         let root=primary
+        switch event {
+        case .visit,.water,.rest:feel(.visit)
+        case .pat:feel(.pat)
+        case .reply:feel(.reply)
+        case .duo(let game,_):for p in root.pets {p.feel(game == .rest ? .nap:.duo)}
+        case .home:break
+        }
         let old=root.growth.level
         root.growth.earn(event,bot.friend)
         prefs.set(try? JSONEncoder().encode(root.growth),forKey:"growth33")
@@ -111,10 +118,10 @@ extension Controller {
         for c in primary.pets where c.bot.friend==f {c.bot.outfit(clothes)}
     }
     @objc func goHome(){
-        if mode=="小屋" {mode="漫遊";nextWalk=0;return}
+        if mode == .home {mode = .roam;nextWalk=0;return}
         if runtime.meetSide != 0 {primary.endMeeting(uptime())}
         motion.reset();play.action=nil
-        mode="小屋"
+        mode = .home
         earn(.home)
     }
 }
