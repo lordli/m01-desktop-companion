@@ -60,7 +60,7 @@ struct Board:View {
                     .foregroundStyle(page==i ? .white:.white.opacity(0.72))
                 }
                 Spacer()
-                Label(L("桌面夥伴  3.9"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
+                Label(L("桌面夥伴  3.10"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
             }.padding(.top,55).padding(.bottom,25).padding(.horizontal,16).frame(width:174).background(navy).foregroundStyle(.white)
             TimelineView(.periodic(from:.now,by:1)){context in
                 let _=revision
@@ -235,6 +235,7 @@ struct Board:View {
                 prefToggle("自動待機動作與道具","noIdlePlay",true)
                 prefToggle("空閒時雙寵互動","noSocial",true)
                 prefToggle("依天氣撐傘、圍圍巾，晚上點夜燈","noAmbience",true)
+                surprises
                 Menu(L("雙寵互動")){
                     ForEach(Duo.allCases,id: \.rawValue){game in
                         Button(L(game.rawValue)){c.playTogether(game);refresh()}
@@ -556,6 +557,43 @@ extension Board {
             }
         }
     }
+    var surprises:some View {
+        HStack {
+            prefToggle("小驚喜 · 夢境、裝當機、挖寶、明信片與探班","noWhimsy",true)
+            Spacer()
+            Button(L("邀請夥伴探班")){c.invite();refresh()}.disabled(!c.canHost)
+        }
+    }
+    // Laid out as a flower: one in the middle, six around it, twelve outside.
+    func collection(_ f:Friend)->some View {
+        let finds=f.finds
+        return VStack(spacing:4) {
+            ZStack {
+                ForEach(finds.indices,id:\.self){i in
+                    let ring=i==0 ? 0.0:i<7 ? 1.0:2.0,slots=ring<2 ? 6.0:12.0
+                    let a=Double(i-1)*2*Double.pi/slots
+                    Image(systemName:f.hobby.symbol).font(.system(size:16)).foregroundStyle(Color(rgb(Hobby.colors[finds[i]%4])))
+                        .offset(x:ring*21*sin(a),y:-ring*21*cos(a))
+                }
+                if finds.isEmpty {Image(systemName:f.hobby.symbol).font(.system(size:26)).foregroundStyle(muted.opacity(0.3))}
+            }.frame(width:112,height:104)
+            Text(verbatim:L(f.hobby.name)+" · "+String(finds.count)).font(.caption).foregroundStyle(muted)
+        }
+    }
+    func postcard(_ p:Postcard)->some View {
+        let place=Postcard.places[min(p.place,Postcard.places.count-1)],night=place.sky<0x500000
+        return VStack(alignment:.leading,spacing:5) {
+            ZStack(alignment:.bottom) {
+                Color(rgb(place.sky))
+                Ellipse().fill(Color(rgb(place.ground))).frame(width:270,height:70).offset(y:28)
+                Image(systemName:place.symbol).font(.system(size:30)).foregroundStyle(night ? .yellow:.white).offset(x:-52,y:-52)
+                portrait(Friend(rawValue:p.friend) ?? .robot,70).offset(x:28,y:-4)
+            }.frame(width:190,height:108).clipShape(RoundedRectangle(cornerRadius:8))
+            Text(verbatim:L(place.name).prefix(1).uppercased()+L(place.name).dropFirst()).font(.headline)
+            Text(L(place.line)).font(.caption).lineLimit(2,reservesSpace:true).fixedSize(horizontal:false,vertical:true)
+            Text(p.date.formatted(.dateTime.month().day().locale(Locale(identifier:Language.codes[Language.index])))).font(.caption2).foregroundStyle(muted)
+        }.frame(width:190).padding(10).background(.white,in:RoundedRectangle(cornerRadius:12))
+    }
     func roomCard(_ p:Controller)->some View {
         HStack(spacing:15){
             VStack {
@@ -569,6 +607,7 @@ extension Board {
                 shelf(p,[.pack,.crown])
             }
             Spacer()
+            collection(p.bot.friend)
         }.padding(16).background(.white,in:RoundedRectangle(cornerRadius:16))
     }
     var cottage:some View {
@@ -582,6 +621,12 @@ extension Board {
                 }
                 ForEach(c.pets,id:\.role){p in
                     roomCard(p)
+                }
+                Text(L("明信片")).font(.headline)
+                let cards=Postcard.album
+                if cards.isEmpty {Text(L("離開四小時以上再回來，牠會帶一張明信片給你。")).font(.caption).foregroundStyle(muted)}
+                else {
+                    ScrollView(.horizontal){HStack(spacing:12){ForEach(cards,id:\.date){card in postcard(card)}}.padding(.bottom,8)}
                 }
                 Text(L("點選配件立即穿戴，再點一次卸下。每隻角色記住自己的穿搭。工作時暫時收起配件和小屋。")).font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
             }

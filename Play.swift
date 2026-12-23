@@ -2,12 +2,14 @@ import Cocoa
 import SceneKit
 
 enum Pastime:String,CaseIterable {
-    case stretch="伸懶腰", yawn="打呵欠", coffee="喝咖啡", nap="打瞌睡", ball="玩球", treasure="開寶箱", feed="吃點心", bath="洗澡"
+    case stretch="伸懶腰", yawn="打呵欠", coffee="喝咖啡", nap="打瞌睡", ball="玩球", treasure="開寶箱", feed="吃點心", bath="洗澡", crash="裝當機", dig="挖寶"
     var duration:Double {
         switch self {
         case .nap:return 12
         case .ball,.feed,.bath:return 7
         case .coffee,.treasure:return 6
+        case .dig:return 8
+        case .crash:return 5
         default:return 4
         }
     }
@@ -47,10 +49,13 @@ final class Playground {
     let bowl=SCNNode(), food=SCNNode(), tub=SCNNode(), present=SCNNode(), umbrella=SCNNode(), lamp=SCNNode()
     var bubbles=[SCNNode](), served:Friend?, signs=[GitHub.Kind:SCNNode]()
     var steam=[SCNNode](), gems=[SCNNode]()
+    let ballOfWait=SCNNode(), mound=SCNNode(), flower=SCNNode(), dream=SCNNode(), vision=SCNNode(), card=SCNNode()
+    var specks=[SCNNode](), found=0, dugAt = -1.0, dreaming="", popped=0.0
     func build(_ bot:Bot){
         for n in [cup,mat,ball,chest,mouth,flash] {bot.stage.rootNode.addChildNode(n);n.isHidden=true}
         buildWorld(bot)
         buildSigns(bot)
+        buildWhimsy(bot)
         let mint=NSColor(red:0.13,green:0.74,blue:0.69,alpha:1)
         let gold=NSColor(red:1,green:0.72,blue:0.15,alpha:1)
         let plum=NSColor(red:0.33,green:0.22,blue:0.55,alpha:1)
@@ -85,7 +90,7 @@ final class Playground {
         }
     }
     func clear(){
-        for node in [cup,mat,ball,chest,mouth,flash,bowl,food,tub,present]+Array(signs.values) where !node.isHidden {node.isHidden=true}
+        for node in [cup,mat,ball,chest,mouth,flash,bowl,food,tub,present,ballOfWait,mound,flower,card]+Array(signs.values) where !node.isHidden {node.isHidden=true}
     }
     func begin(_ choice:Pastime,_ t:Double,calm:Double=1){
         action=choice
@@ -152,6 +157,8 @@ final class Playground {
             for (i,arm) in b.arms.enumerated(){arm.eulerAngles.x = -max(0,(i==0 ? -1:1)*ball.position.x-0.72)*ease}
         case .feed:eat(b,u,ease)
         case .bath:wash(b,u,ease)
+        case .crash:crash(b,u)
+        case .dig:dig(b,u,ease)
         case .treasure:
             chest.isHidden=false
             chest.scale=V(ease,ease,ease)
@@ -176,7 +183,7 @@ extension Controller {
         if tasks.active.values.contains(where:{$0.phase == .ask || $0.phase == .error}) {return .worried}
         if !tasks.active.isEmpty {return .focused}
         if play.action == .nap || play.action == .yawn || (runtime.meetSide != 0 && primary.play.game == .rest) {return .tired}
-        if runtime.meetSide != 0 || play.action == .ball || play.action == .treasure {return .excited}
+        if runtime.meetSide != 0 || play.action == .ball || play.action == .treasure || play.action == .dig {return .excited}
         if t<cheer || t<runtime.delighted {return .happy}
         if let lasting=Emotion.of(bot.friend).mood(drowsy:drowsy) {return lasting}
         if t-play.engaged>120/bot.friend.pace {return .bored}
@@ -213,6 +220,7 @@ extension Controller {
         menu.addItem(withTitle:"動作與道具",action:nil,keyEquivalent:"").submenu=choices
         for choice in Pastime.allCases {choices.addItem(withTitle:choice.rawValue,action:#selector(choosePlay(_:)),keyEquivalent:"").target=self}
         if !secondary {
+            menu.addItem(withTitle:"邀請夥伴探班",action:#selector(invite),keyEquivalent:"").target=self
             let games=NSMenu()
             menu.addItem(withTitle:"雙寵互動",action:nil,keyEquivalent:"").submenu=games
             for game in Duo.allCases {games.addItem(withTitle:game.rawValue,action:#selector(choosePlay(_:)),keyEquivalent:"").target=self}
@@ -225,12 +233,15 @@ extension Controller {
             play.next=max(play.next,t+8)
             return
         }
-        if let a=play.action,t-play.began>=a.duration {play.action=nil;if a == .nap {feel(.nap)}}
+        if let a=play.action,t-play.began>=a.duration {play.action=nil;finished(a);if a == .nap {feel(.nap)}}
         if play.action==nil,t>=play.next,!runtime.motion,!prefs.bool(forKey:"noIdlePlay") {
             let hour=Calendar.current.component(.hour,from:Date())
             let feelings=mood
             let options:[Pastime]=feelings == .tired || drowsy ? [.nap,.yawn,.stretch]:feelings == .happy || feelings == .cuddly ? [bot.friend.favorite,.ball,.treasure,.coffee]:[bot.friend.favorite,.stretch,hour<6 || hour>=22 ? .yawn:.coffee,.ball,.nap,.treasure,.yawn]
-            play.begin(options[play.cycle%options.count],t,calm:bot.friend.nature.calm)
+            let day=primary.life.day
+            let surprise=Whimsy.on && !drowsy ? Whimsy.pick(.random(in:0..<1),pranks:Whimsy.count("crash",day),digs:Whimsy.count("dig",day)):nil
+            if let surprise {Whimsy.add(surprise == .crash ? "crash":"dig",day)}
+            play.begin(surprise ?? options[play.cycle%options.count],t,calm:bot.friend.nature.calm)
             play.cycle+=1
         }
         if play.action != nil {
@@ -246,6 +257,7 @@ extension Controller {
             arm.isHidden=bot.friend == .robot
         }
         surroundings(ambience(),t)
+        dream(t)
         if runtime.quiet || mode == .sleep {return}
         let emotion=feeling(t)
         switch emotion {

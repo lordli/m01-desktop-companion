@@ -280,7 +280,7 @@ extension Controller {
         if partner != nil,!prefs.bool(forKey:"noSocial"),pets.allSatisfy({$0.mode == .roam}) {play.requested = .five;runtime.nextMeeting=t}
     }
     func holdSign(_ t:Double){
-        guard let kind=runtime.sign,let sign=play.signs[kind] else{return}
+        guard let sign=runtime.holding ? play.card:runtime.sign.flatMap({play.signs[$0]}) else{return}
         guard until>t,showingAlert,tasks.active.isEmpty,!motion.active,bot.grab==nil,mode != .home,runtime.meetSide==0,play.action==nil else{return}
         let rise=min(1,max(0,(until-t)*3))
         if let arm=bot.arms.last {arm.isHidden=false;arm.eulerAngles.z=1.75+0.08*sin(t*4)}

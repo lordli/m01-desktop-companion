@@ -25,6 +25,7 @@ final class Runtime {
     var fps=30
     var single:DispatchWorkItem?
     var dashboard:Dashboard?
+    var guest:Guest?,nextGuest=uptime()+Double.random(in:1800...3600),postcard:Postcard?,holding=false
     var lastFrameTime = 1.0/30
     var quiet:Bool {muted || automaticHide}
     var timer:Timer?
@@ -58,6 +59,8 @@ extension Controller {
     }
     func click(_ count:Int){
         runtime.single?.cancel()
+        let p=NSEvent.mouseLocation
+        if popDream(CGPoint(x:p.x-pet.frame.minX,y:p.y-pet.frame.minY)) {return}
         if uptime()-runtime.tapped<NSEvent.doubleClickInterval || tap() {return}
         if count>=2 {jump();return}
         let job=DispatchWorkItem{[weak self] in self?.bond(1);self?.show()}
@@ -110,7 +113,7 @@ extension Controller {
             pets.allSatisfy{!$0.motion.active && $0.pet.isVisible && $0.mode == .roam && $0.bot.grab==nil && $0.tasks.active.isEmpty && $0.deadline==nil && $0.tasks.pending.isEmpty}
         if !allow {if runtime.meetSide != 0 {endMeeting(t)};return}
         if runtime.meetSide==0 {
-            if t<runtime.nextMeeting || until>t || other.until>t {return}
+            if t<runtime.nextMeeting || runtime.guest != nil || until>t || other.until>t {return}
             if play.requested==nil && pets.contains(where:{$0.play.action != nil}) {return}
             let turn=prefs.integer(forKey:"dialogIndex")
             // Every other visit may turn into comforting; otherwise go round the games.
@@ -171,6 +174,7 @@ extension Controller {
         if dt>=play.game.duration {
             earn(.duo(play.game,other.bot.friend))
             Friendship.add(play.game,bot.friend,other.bot.friend)
+            if play.game == .gift {for c in pets {c.bot.friend.remember(.gift)}}
             if play.game == .comfort {(runtime.partnerAsks ? self:other).feel(.pat)}
             if growth.games>=50 {for c in pets {c.cheer=t+0.8;c.spinUntil=t+1.2}}
             prefs.set((prefs.integer(forKey:"dialogIndex")+1)%Duo.allCases.count,forKey:"dialogIndex")
@@ -228,6 +232,7 @@ extension Controller {
         guard t>=runtime.nextCheck else{return}
         runtime.nextCheck=t+2
         updateQuiet(Date())
+        whimsy(t)
         if t>=runtime.nextFeel {runtime.nextFeel=t+60;for p in pets {p.feel()}}
         if growth.diary.first?.date != Calendar.current.startOfDay(for:Date()) {for p in pets {p.earn(.visit)}}
         var battery=false
@@ -259,7 +264,7 @@ extension Controller {
         if !pet.isVisible {return 1}
         if mode == .sleep {return 2}
         let saver=prefs.bool(forKey:"eco") || runtime.battery
-        if spinUntil>t || heartUntil>t || play.action != nil || bot.grab != nil || motion.active || motion.touch>t || t-motion.landed<0.32 || runtime.motion || runtime.meetSide != 0 || !tasks.running.isEmpty || cheer>t || motion.until>t {return saver ? 20:30}
+        if runtime.guest != nil || spinUntil>t || heartUntil>t || play.action != nil || bot.grab != nil || motion.active || motion.touch>t || t-motion.landed<0.32 || runtime.motion || runtime.meetSide != 0 || !tasks.running.isEmpty || cheer>t || motion.until>t {return saver ? 20:30}
         return saver ? 6:10
     }
     func pump(){

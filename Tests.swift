@@ -123,6 +123,10 @@ extension Controller {
         precondition(runtime.muted)
         setQuiet(0)
         tasks.active=[:];tasks.pending=[]
+        for i in 0..<2000 {
+            let clock=30+Double(i)*0.137
+            precondition(Job(id:"x",source:"Codex",phase:.start,start:clock+5,expiry:0).elapsed(clock+12)=="00:07")
+        }
         mode = .stay;audible=false
         tasks.receive("Claude Code",".start",t,id:"11111")
         tasks.receive("Claude Code",".start",t+5,id:"22222")
@@ -406,6 +410,123 @@ extension Controller {
         prefs.set(0,forKey:"dialogIndex")
         for p in pets {p.cheer=0;p.heartUntil=0;p.runtime.delighted=0;p.play.action=nil}
         print("PASS weather props, stale data, care drift, feeding, bathing, friendship by pair and comforting")
+    }
+    func testWhimsy(_ other:Controller){
+        let keys=["noWhimsy","postcards","lastSeen","daily.crash","daily.dig","daily.guest","daily.postcard"]+Friend.allCases.flatMap{["finds."+$0.name,"dreams."+$0.name]}
+        func wipe(){for k in keys {prefs.removeObject(forKey:k)}}
+        func shoot(_ view:NSView,_ name:String,_ size:NSSize=NSSize(width:856,height:594)){
+            let image:NSBitmapImageRep
+            if let b=view as? Bot {image=NSBitmapImageRep(data:b.snapshot().tiffRepresentation!)!}
+            else {
+                view.frame=NSRect(origin:.zero,size:size)
+                view.layoutSubtreeIfNeeded();view.displayIfNeeded()
+                image=view.bitmapImageRepForCachingDisplay(in:view.bounds)!;view.cacheDisplay(in:view.bounds,to:image)
+            }
+            try! image.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:name+".png"))
+        }
+        func calm(){
+            for p in pets {p.mode = .stay;p.tasks.active=[:];p.tasks.pending=[];p.play.action=nil;p.runtime.socialLine=nil;p.until=0;p.showingAlert=false;p.deadline=nil;p.motion.reset();p.bot.grab=nil}
+            runtime.meetSide=0;other.runtime.meetSide=0
+        }
+        wipe();defer {wipe();runtime.guest?.leave();runtime.guest=nil;runtime.postcard=nil;runtime.holding=false;play.popped=0;calm();changeFriend(.robot);other.changeFriend(.cat)}
+        calm()
+        // Limits hold whatever the dice say, and a new day starts from zero.
+        precondition(Whimsy.pick(0.01,pranks:0,digs:3) == .crash && Whimsy.pick(0.01,pranks:1,digs:0)==nil)
+        precondition(Whimsy.pick(0.05,pranks:1,digs:2) == .dig && Whimsy.pick(0.05,pranks:0,digs:3)==nil && Whimsy.pick(0.5,pranks:0,digs:0)==nil)
+        Whimsy.add("dig","a");Whimsy.add("dig","a");precondition(Whimsy.count("dig","a")==2 && Whimsy.count("dig","b")==0)
+        Whimsy.add("dig","b");precondition(Whimsy.count("dig","b")==1)
+        for h in [Hobby.caps,.relics,.shells] {precondition(NSImage(systemSymbolName:h.symbol,accessibilityDescription:nil) != nil)}
+        for p in Postcard.places {precondition(NSImage(systemSymbolName:p.symbol,accessibilityDescription:nil) != nil,p.symbol)}
+        // The pretend crash holds perfectly still, then peeks, and leaves no spinner behind.
+        func stand(_ t:Double){
+            bot.head.position.y=0.93;bot.head.eulerAngles=V(-0.14,0,0);bot.base.eulerAngles=V();bot.base.position.y=0
+            bot.animateFriend(t,false,false);for eye in bot.eyes {eye.scale.y=1}
+        }
+        for f in [Friend.robot,.cat] {
+            changeFriend(f);calm()
+            performPlay(.crash)
+            stand(1);animatePlay(play.began+1);let still=bot.head.position.y
+            if f == .cat {shoot(bot,"whim-crash-0")}
+            stand(2.2);animatePlay(play.began+2.2);precondition(bot.head.position.y==still && !play.ballOfWait.isHidden)
+            stand(3);animatePlay(play.began+3.5);precondition(play.ballOfWait.isHidden && bot.eyes[0].scale.y<bot.eyes[1].scale.y)
+            if f == .cat {shoot(bot,"whim-crash-1")}
+        }
+        planPlay(play.began+5.1);precondition(play.action==nil && runtime.socialLine==Friend.cat.prank && Friend.cat.finds.isEmpty)
+        // Work interrupts at once and an unfinished dig finds nothing.
+        performPlay(.dig);animatePlay(play.began+1);precondition(!play.mound.isHidden)
+        tasks.receive("Codex",".start",uptime(),id:"dig");planPlay(uptime());animatePlay(uptime())
+        precondition(play.action==nil && play.mound.isHidden && play.flower.isHidden && Friend.cat.finds.isEmpty)
+        for f in Friend.allCases {
+            changeFriend(f);calm()
+            prefs.set([0,1,2,3,0,1],forKey:"finds."+f.name)
+            performPlay(.dig);stand(5.5);animatePlay(play.began+5.5)
+            precondition(play.flower.childNodes.count==7 && !play.flower.isHidden)
+            shoot(bot,"whim-dig-\(f.rawValue)")
+            planPlay(play.began+8.1);precondition(f.finds.count==7 && f.finds.last==play.found && f.dreams==[.find])
+        }
+        prefs.set(Array(repeating:1,count:Friend.mostFinds),forKey:"finds.芽芽")
+        calm();performPlay(.dig);planPlay(play.began+8.1)
+        precondition(Friend.dino.finds.count==Friend.mostFinds && runtime.socialLine=="收藏滿了，看一看再埋回去。")
+        // Dreams come from what happened, only while asleep, and pop when clicked.
+        changeFriend(.rabbit);calm()
+        for d in Dream.allCases {Friend.rabbit.remember(d)}
+        precondition(Friend.rabbit.dreams==[.ball,.find,.flag,.gift,.bath])
+        Friend.rabbit.remember(.bath);precondition(Friend.rabbit.dreams.first == .bath && Friend.rabbit.dreams.count==5)
+        let t=uptime()
+        stand(t);animatePlay(t);precondition(play.dream.isHidden)
+        mode = .sleep;animatePlay(t);precondition(!play.dream.isHidden)
+        for (i,d) in Dream.allCases.enumerated(){
+            prefs.set([d.rawValue],forKey:"dreams.棉花");play.dreaming="";stand(t);animatePlay(Double(i)*14)
+            play.popped=0;if d != .ball {precondition(play.dreaming.hasPrefix(d.rawValue))}
+            shoot(bot,"whim-dream-\(i)")
+        }
+        let at=bot.projectPoint(play.dream.position)
+        precondition(!popDream(CGPoint(x:1,y:1)) && popDream(CGPoint(x:at.x,y:at.y)) && play.dream.isHidden)
+        animatePlay(uptime()+1);precondition(play.dream.isHidden);animatePlay(uptime()+21);precondition(!play.dream.isHidden)
+        prefs.set(true,forKey:"noWhimsy");animatePlay(uptime()+21);precondition(play.dream.isHidden);prefs.removeObject(forKey:"noWhimsy")
+        // A postcard needs four hours away, comes once a day, and never on first launch or a clock set back.
+        calm();let now=Date()
+        whimsy(0,idle:5,now:now);precondition(runtime.postcard==nil && Postcard.album.isEmpty)
+        whimsy(0,idle:5,now:now.addingTimeInterval(3.9*3600));precondition(runtime.postcard==nil)
+        whimsy(0,idle:9000,now:now.addingTimeInterval(9*3600));precondition(runtime.postcard==nil)
+        whimsy(0,idle:5,now:now.addingTimeInterval(9*3600));precondition(runtime.postcard != nil && Postcard.album.count==1)
+        whimsy(0,idle:5,now:now.addingTimeInterval(20*3600));precondition(Postcard.album.count==1)
+        whimsy(0,idle:5,now:now.addingTimeInterval(-86400));precondition(Postcard.album.count==1)
+        for i in 1...5 {_ = Postcard.send(Friend(rawValue:i)!,now.addingTimeInterval(Double(i)))}
+        precondition(Set(Postcard.album.map{$0.place}).count==Postcard.places.count)
+        nextHum=uptime()+900;until=0;murmur(uptime())
+        precondition(runtime.postcard==nil && runtime.holding && onTap != nil && words.stringValue.contains("明信片"))
+        stand(1);animatePlay(uptime());precondition(!play.card.isHidden);shoot(bot,"whim-card")
+        until=0;murmur(uptime());stand(1);animatePlay(uptime());precondition(play.card.isHidden && onTap==nil)
+        // Visitors are never someone already here, talk once each way, and leave for work.
+        calm();whimsy(0,idle:5);precondition(runtime.guest==nil)
+        runtime.nextGuest=0;whimsy(1,idle:900);precondition(runtime.guest==nil)
+        whimsy(1,idle:5);precondition(runtime.guest != nil && Whimsy.count("guest",life.day)==1 && !canHost)
+        precondition(!pets.contains{$0.bot.friend==runtime.guest!.friend} && area.contains(runtime.guest!.panel.frame))
+        runtime.guest!.leave();runtime.guest=nil
+        for f in [Friend.penguin,.shiba,.panda,.dino,.robot] {
+            let guest=Guest(f,self,100)
+            _ = guest.tick(105);shoot(guest.bot,"whim-guest-\(f.rawValue)")
+            precondition(guest.note.isVisible && !guest.play.cup.isHidden && !guest.note.frame.intersects(pet.frame))
+            _ = guest.tick(106);precondition(runtime.socialLine==bot.friend.thanks && !guest.note.isVisible)
+            precondition(!guest.tick(114.1));guest.leave()
+        }
+        invite();precondition(runtime.guest != nil)
+        tasks.receive("Codex",".start",uptime(),id:"busy");hostGuest(uptime());precondition(runtime.guest==nil)
+        calm()
+        prefs.set([0,1,2,3,0,1,2,3,1,1],forKey:"finds."+bot.friend.name)
+        for (i,lang) in [0,1,2].enumerated() {
+            language(lang)
+            let board=Board(c:self),cards=Array(Postcard.album.prefix(6))
+            shoot(NSHostingView(rootView:VStack(alignment:.leading,spacing:12){
+                ForEach(0..<2,id:\.self){r in HStack(spacing:12){ForEach(cards[r*3..<r*3+3],id:\.date){board.postcard($0)}}}
+                board.surprises
+            }.frame(width:654).padding(12).background(Color(white:0.95))),"whim-cards-\(i)",NSSize(width:680,height:500))
+            shoot(NSHostingView(rootView:Board(c:self,page:7)),"whim-cottage-\(i)")
+            shoot(NSHostingView(rootView:Board(c:self,page:1)),"whim-friends-\(i)")
+        }
+        language(0)
+        print("PASS dreams, pretend crash, digging, postcards and visits, with limits and interruptions")
     }
     func testMemory(_ other:Controller){
         let keys=["noMemory","localNotes","claudeNotes","claude","claudeUsed","claudeDay"]
@@ -745,6 +866,7 @@ extension Controller {
         testMemory(b)
         testLanguages()
         testWorld(b)
+        testWhimsy(b)
         testGitHub(b)
         testClaude(b)
         testPlay(b)
