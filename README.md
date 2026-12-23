@@ -127,7 +127,7 @@ M-01 是住在 Mac 桌面上的 3D 寵物。當 Codex 和 Claude Code 同時工�
 
 [安裝與執行](#安裝與執行) · [控制中心](#控制中心) · [七隻角色與動作](Docs/Poses.jpg) · [養成畫面](Docs/Growth.png) · [日記範例](Docs/Diary.png)
 
-[64 秒介紹影片](M-01-Companion-3.9.mp4) 展示 3.9 版，角色動作取自 App，桌面、行程與 PR 為示意。[早期版本的 40 秒影片](M-01-Companion.mp4)仍保留。[影片製作說明](Film/README.md)
+[84 秒介紹影片](M-01-Companion-3.10.mp4) 展示 3.10 版，角色動作取自 App，桌面、行程與 PR 為示意。[早期版本的 40 秒影片](M-01-Companion.mp4)仍保留。[影片製作說明](Film/README.md)
 
 ## 安裝與執行
 
@@ -153,7 +153,7 @@ python3 hooks.py install
 - 到 Codex CLI 的 `/hooks` 檢視並信任 M-01 的六個項目，指令都包含 `m01-event` 和 `codex`。Codex 依位置記錄信任，從舊版升級後需要重新信任一次。
 - 移除整合時執行 `python3 hooks.py remove`，其他工具的掛鉤不受影響。本機輔助執行檔與備份仍保留在 `~/Library/Application Support/M-01/`。
 
-[3.8 原始碼](https://github.com/lordli/m01-desktop-companion/tree/m01-v3.8) · [歷史版本](https://github.com/lordli/m01-desktop-companion/tags)。儲存庫不含建置後的 App、模型權重、金鑰或個人紀錄。
+[3.10 原始碼](https://github.com/lordli/m01-desktop-companion/tree/m01-v3.10) · [歷史版本](https://github.com/lordli/m01-desktop-companion/tags)。儲存庫不含建置後的 App、模型權重、金鑰或個人紀錄。
 
 ## 控制中心
 

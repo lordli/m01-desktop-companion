@@ -99,7 +99,7 @@ def pet(f,x,floor,w,t,act='idle',sh=True):
     # Loops wrap around; one-off actions hold their last frame.
     count=frames(f,act)
     index=int(max(0,t)*30+.01)
-    index=min(index,count-1) if act in ('feed','bath','gift','five') else index%count
+    index=min(index,count-1) if act in ('feed','bath','gift','five','dream','crash','dig','visit') else index%count
     w=max(2,round(w))
     if sh:shadow(x,floor,int(w*.83))
     a=Image.open(D/f'{f}-{act}-{index}.png').convert('RGBA')
@@ -308,6 +308,48 @@ def pals(t):
         x=460+1000*[0,.2,.5,.8][i];on=v>=[0,.2,.5,.8][i]
         circle(x,949,20,'#E0456E' if on else '#E9C6D0');circle(x,949,8,white)
         mid(x,1008,name,32,night if on else '#A98791',10)
+def whim(t):
+    begin(bg(4).copy());brand()
+    mid(960,180,'沒事的時候，內心戲很多。',78,night,10,1)
+    circle(520,640,300,'#D3CCFF');circle(1400,640,300,'#FFE0B0')
+    pet(2,520,890,760,t,'dream')
+    pet(1,1400,878,690,t-.6,'crash')
+    popped=t-5.2
+    if 0<popped<.35:
+        for a in range(8):
+            r=40+230*popped;star(763+r*cos(a*pi/4),451+r*sin(a*pi/4),20*(1-popped/.35),white if a%2 else '#6FA8F5')
+    k=ease((t-3.9)/1)
+    if t>3.9:
+        x=960-190*k;y=1000-540*k
+        click(x,y,popped);cursor(x,y,1.13)
+    if t>5.0:bubble(1400,300,'才沒有當機，是在測試你喵。',36,q=(t-5)/.35,tail=-20)
+    mid(520,985,'夢到最近發生的事，點一下會破',36,night,10)
+    mid(1400,985,'假裝當機，再偷看你一眼',36,night,10)
+def finds(t):
+    begin(bg(2).copy());brand()
+    mid(960,180,'會挖寶收藏，朋友也會來探班。',78,night,10,1)
+    pet(4,600,945,720,t,'dig')
+    if 3.9<t<6.8:bubble(600,300,'又找到一個瓶蓋！',40,q=(t-3.9)/.35,tail=20)
+    # The visitor's picture ends at the screen edge, exactly like its window.
+    pet(5,W-400,930,800,t-.5,'visit',False)
+    if 1.9<t<5:bubble(1390,318,'慢慢喝，我也慢慢走回去。',40,q=(t-1.9)/.35,tail=150)
+def trip(t):
+    begin(bg(6).copy());brand()
+    txt((119,300),'你離開太久，',79,night,10,stroke=1)
+    txt((119,411),'牠就自己去旅行。',79,night,10,stroke=1)
+    txt((124,520),'回來時帶一張明信片，收進小屋的相簿。',36,'#37507E',10)
+    pet(3,500-260*(1-ease(t/.9)),1010,600,t,'card')
+    for i in (3,2,1,0):
+        q=pop((t-.9-(3-i)*.35)/.55)
+        if q<=0:continue
+        a=Image.open(D/f'card-{i}.png').convert('RGBA')
+        w=[560,400,400,400][i]
+        a=a.resize((w,round(a.height*w/a.width)),Image.Resampling.LANCZOS).rotate([-3,6,-7,5][i],Image.Resampling.BICUBIC,expand=True)
+        x,y=[(1330,600),(1660,330),(1040,330),(1690,830)][i]
+        x+=1100*(1-q)
+        shade_=Image.new('L',a.size,0);shade_.paste(70,(0,0),a.getchannel('A'))
+        im.paste((40,60,110),(round(x-a.width/2)+8,round(y-a.height/2)+14),shade_)
+        im.paste(a,(round(x-a.width/2),round(y-a.height/2)),a)
 def memory(t):
     begin(bg(1).copy());brand()
     mid(960,180,'說過的事牠記得，碎念還會五種語言。',70,night,10,1)
@@ -335,8 +377,8 @@ def end(t):
         shadow(x,y,300,150)
         pet(f,x,y,352+58*(f==0),t+.68*i,sh=False)
     for i,(x,y) in enumerate([(480,351),(1441,180),(123,560),(1790,520)]):star(x,y,32+9*sin(5*t+i),[yellow,ice][i%2])
-SCENES=[(0,intro),(4,cast),(10,desk),(15,duo),(27,pulls),(36,morning),(42,care),(48,pals),(54,memory),(60,end)]
-LENGTH=64
+SCENES=[(0,intro),(4,cast),(10,desk),(15,duo),(27,pulls),(36,morning),(42,care),(48,pals),(54,whim),(61,finds),(68,trip),(74,memory),(80,end)]
+LENGTH=84
 def frame(n):
     t=n/30
     at,scene=[x for x in SCENES if x[0]<=t][-1]
@@ -350,7 +392,7 @@ def frame(n):
     return im
 if __name__=='__main__':
     if len(sys.argv)==2:
-        times=[2.3,8.4,12.4,17.5,21.6,24.4,28.8,31.6,34.2,39.8,45,49.6,53.1,56,58.2,63]
+        times=[2.3,8.4,12.4,17.5,21.6,24.4,28.8,31.6,34.2,39.8,45,49.6,53.1,56,59.5,60.6,63.4,66.2,71,73.5,76,78.2,83]
         sheet=Image.new('RGB',(1920,360*((len(times)+2)//3)))
         for i,t in enumerate(times):
             a=frame(round(t*30))
