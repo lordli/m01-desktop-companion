@@ -374,7 +374,7 @@ struct Board:View {
                 })).toggleStyle(.switch).controlSize(.small).disabled(preview)
                 if !notice.isEmpty {Text(notice).foregroundStyle(.red).font(.caption)}
                 if SMAppService.mainApp.status != .enabled {Button(L("開啟系統登入項目設定")){SMAppService.openSystemSettingsLoginItems()}}
-                Text(L("主角更新頻率  ")+String(c.runtime.fps)+" FPS  ·  "+(c.runtime.battery ? L("電池"):L("外接電源"))).font(.caption).foregroundStyle(muted)
+                Text(verbatim:"\(L("主角更新頻率  "))\(c.runtime.fps) FPS  ·  \(L(c.runtime.battery ? "電池":"外接電源"))").font(.caption).foregroundStyle(muted)
                 Divider()
                 briefOptions
                 Divider()
@@ -471,7 +471,7 @@ extension Board {
                             Text(String(g.xp%100)+" / 100 XP").monospacedDigit()
                         }
                         ProgressView(value:Double(g.xp%100),total:100)
-                        Text(L("一起度過 ")+String(g.days)+L(" 天   ·   今天 +")+String(today?.xp ?? 0)+" XP").font(.caption)
+                        Text(verbatim:"\(L("一起度過 "))\(g.days)\(L(" 天   ·   今天 +"))\(today?.xp ?? 0) XP").font(.caption)
                     }
                 }.padding(.horizontal,16).padding(.vertical,6).foregroundStyle(.white).tint(.cyan).background(navy,in:RoundedRectangle(cornerRadius:18))
                 Text(L("每日任務")).font(.headline)
@@ -552,7 +552,7 @@ extension Board {
         return ScrollView {
             VStack(alignment:.leading,spacing:14){
                 HStack {
-                    Text(L("收藏櫃 · ")+String(count)+" / "+String(Gear.allCases.count)).font(.headline)
+                    Text(verbatim:"\(L("收藏櫃 · "))\(count) / \(Gear.allCases.count)").font(.headline)
                     Spacer()
                     Button(L("查看解鎖條件")){journalPage=false;page=6}
                 }
