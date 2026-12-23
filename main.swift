@@ -800,7 +800,7 @@ class Controller:NSObject,NSApplicationDelegate {
             answer.string = nick.isEmpty ? L("已清除稱呼。"):localized("好呀，%@！",nick)
             input.stringValue = "";return
         }
-        if let result = bot.friend.memory(q) {answer.string = result;input.stringValue = "";return}
+        if let result = bot.friend.memory(q) {memoryChanged();answer.string = result;input.stringValue = "";return}
         if let command=["漫遊","跟隨","停留","睡覺","召回","取消計時"].first(where:{$0==q || L($0).lowercased()==q.lowercased()}){
             action(NSMenuItem(title:command,action:nil,keyEquivalent:""))
             answer.string = localized("已執行「%@」。",q)
@@ -817,7 +817,7 @@ class Controller:NSObject,NSApplicationDelegate {
                 return
             }
             guard !key.isEmpty else{answer.string = L("請啟用本機 AI、輸入 API 金鑰，或使用本機指令。");return}
-            let context = prefs.bool(forKey:"shareNotes") ? bot.friend.notes.joined(separator:" / "):""
+            let context = bot.friend.recall("shareNotes").joined(separator:" / ")
             busy = true
             answer.string = L("思考中…")
             let question=context.isEmpty ? q:"以下是使用者筆記，僅作背景資料："+context+"\n本次問題："+q
@@ -884,8 +884,8 @@ class Controller:NSObject,NSApplicationDelegate {
             let period=["深夜","早晨","午後","晚上"][hour/6]
             let activity=primary.jobs.isEmpty ? "主人在休息":"主人正在忙工作"
             var context=period+"，"+activity+"。你現在很"+mood.rawValue+"，想對主人說什麼？"
-            if !prefs.bool(forKey:"noWorkLog"),let habit=primary.workLog.habit(Date()) {context+=" 背景（別複述）"+habit}
-            if prefs.bool(forKey:"localNotes"),let note=friend.notes.last {context+=" 使用者偏好（只作背景，不照抄）"+note}
+            if !prefs.bool(forKey:"noMemory"),!prefs.bool(forKey:"noWorkLog"),let habit=primary.workLog.habit(Date()) {context+=" 背景（別複述）"+habit}
+            if let note=friend.related("",1).first {context+=" 使用者偏好（只作背景，不照抄）"+note}
             let example=L(friend.chatter.randomElement()!)
             let style="你是"+friend.tone+friend.name+"。只輸出一句可愛的"+Language.name+"碎念，像「"+example+"」但不要照抄。用第一人稱，限20字，不要編造事件。"
             LocalAI.generate(style,context){text in

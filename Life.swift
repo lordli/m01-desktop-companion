@@ -4,18 +4,7 @@ import IOKit.ps
 
 extension Friend {
     var tone:String {["有禮而精準的維修機器人","傲嬌又貪吃的小貓","溫柔體貼的垂耳兔","聽音樂、說冷笑話的企鵝","熱情愛散步的柴犬","悠閒愛吃竹子的熊貓","勇敢好奇的小恐龍"][rawValue]}
-    var noteKey:String {"notes."+name}
-    var notes:[String] {prefs.stringArray(forKey:noteKey) ?? []}
     var persona:String {name+"，你是"+tone}
-    func memory(_ text:String)->String? {
-        if text == "我的記憶" {return notes.isEmpty ? L("還沒記下事情。試試「記住 我喜歡咖啡」。") : notes.joined(separator:"\n")}
-        if text == "清除記憶" {prefs.removeObject(forKey:noteKey);return localized("%@ 的筆記已清除。",L(name))}
-        guard text.hasPrefix("記住") else{return nil}
-        let v = text.dropFirst(2).trimmingCharacters(in:.whitespacesAndNewlines)
-        guard !v.isEmpty && v.count<=150 else{return L("請在「記住」後輸入 1～150 字。")}
-        prefs.set(Array((notes.filter{$0 != v}+[v]).suffix(12)),forKey:noteKey)
-        return localized("%@ 記住了「%@」。只存在這台 Mac。",L(name),v)
-    }
 }
 
 final class Life {
@@ -248,7 +237,7 @@ extension Controller {
             if on {
                 let a = NSAlert()
                 a.messageText = L("將目前角色的筆記隨提問送給 OpenAI？")
-                a.informativeText = L("此設定適用所有角色。每次 AI 問答會附上當前角色最近 12 筆筆記。")
+                a.informativeText = L("此設定適用所有角色。每次 AI 問答會附上當前角色的長期記憶與最近筆記。")
                 a.addButton(withTitle:L("允許"));a.addButton(withTitle:L("取消"))
                 guard a.runModal() == .alertFirstButtonReturn else{return}
             }

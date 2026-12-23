@@ -34,8 +34,11 @@ struct Board:View {
     @State private var confirmClear=false
     @State private var clearWork=false
     @State private var journalPage=false
-    let sections=["總覽","夥伴","工作","通知","設定","工作週報","養成","寵物小屋"]
-    let glyph=["square.grid.2x2.fill","pawprint.fill","laptopcomputer","bell.fill","slider.horizontal.3","chart.bar.fill","medal.fill","house.fill"]
+    @State private var chosen:Friend?
+    @State private var fresh=""
+    @State private var doomed:String?
+    let sections=["總覽","夥伴","工作","通知","設定","工作週報","養成","寵物小屋","記憶"]
+    let glyph=["square.grid.2x2.fill","pawprint.fill","laptopcomputer","bell.fill","slider.horizontal.3","chart.bar.fill","medal.fill","house.fill","brain.head.profile"]
     func refresh(){revision+=1}
     var body:some View {
         HStack(spacing:0){
@@ -51,12 +54,12 @@ struct Board:View {
                             Image(systemName:glyph[i]).frame(width:21)
                             Text(L(sections[i])).lineLimit(1).minimumScaleFactor(0.8).fontWeight(.semibold)
                             Spacer()
-                        }.padding(.horizontal,14).frame(height:44).contentShape(Rectangle())
+                        }.padding(.horizontal,14).frame(height:40).contentShape(Rectangle())
                     }.buttonStyle(.plain).background(page==i ? Color.white.opacity(0.16):Color.clear,in:RoundedRectangle(cornerRadius:11))
                     .foregroundStyle(page==i ? .white:.white.opacity(0.72))
                 }
                 Spacer()
-                Label(L("桌面夥伴  3.6"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
+                Label(L("桌面夥伴  3.7"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
             }.padding(.top,55).padding(.bottom,25).padding(.horizontal,16).frame(width:174).background(navy).foregroundStyle(.white)
             TimelineView(.periodic(from:.now,by:1)){context in
                 let _=revision
@@ -79,6 +82,7 @@ struct Board:View {
                     else if page==5 {week(context.date)}
                     else if page==6 {if journalPage {diary}else{growthPage}}
                     else if page==7 {cottage}
+                    else if page==8 {memories}
                     else {options}
                     Spacer(minLength:0)
                 }.padding(.horizontal,28).padding(.top,37).padding(.bottom,17)
@@ -115,8 +119,6 @@ struct Board:View {
                 Text(L("跨日記憶")).font(.headline)
                 Text(c.workLog.habit(now) ?? L("累積兩個工作日後，這裡會顯示常用工具和工作時段。")).foregroundStyle(muted)
                 prefToggle("在本機保留近 28 天的任務時間與結果","noWorkLog",true)
-                prefToggle("本機問答與碎念參考角色最近一筆筆記","localNotes")
-                Text(L("在助理輸入「記住 我喜歡黑咖啡」、「我的記憶」或「清除記憶」。筆記和工作紀錄分開管理。")).font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
             }
         }
     }
@@ -285,7 +287,7 @@ struct Board:View {
                 c.endMeeting(uptime())
                 for p in c.pets {p.runtime.pool=[]}
             }
-            if ["claude","aiChatter","noLocalAI","localNotes","noWorkLog"].contains(key) {
+            if ["claude","aiChatter","noLocalAI","localNotes","noWorkLog","noMemory"].contains(key) {
                 for p in c.pets {p.aiRequest=nil;p.aiLine=nil;p.aiStatus=""}
             }
             refresh()
@@ -323,7 +325,6 @@ struct Board:View {
                 }.disabled(!Claude.on)
                 Text(claudeReply).font(.caption).lineLimit(1)
             }
-            prefToggle("Claude 問答附上角色筆記","claudeNotes").disabled(!Claude.on)
             Divider()
             prefToggle("本機模型未啟用時使用 OpenAI 碎念（可能產生費用）","aiChatter")
             Text(L("每隻角色使用自己助理中的金鑰。只傳角色、時段、心情和工作數量。缺少金鑰或連線失敗時使用本機台詞。")).font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
@@ -393,6 +394,64 @@ struct Board:View {
 }
 
 extension Board {
+    func keepDay(_ d:Growth.Day){
+        let f=c.bot.friend
+        let date=d.date.formatted(.dateTime.year().month().day().locale(Locale(identifier:Language.codes[Language.index])))
+        guard let v=Friend.tidy(String((date+" "+d.story).prefix(150))) else{return}
+        notice=f.keep(v) ? localized("%@ 記住了「%@」。只存在這台 Mac。",L(f.name),v):L("長期記憶已滿 30 筆，請先刪除不需要的。")
+        c.memoryChanged()
+    }
+    func addMemory(_ f:Friend){
+        guard let v=Friend.tidy(fresh) else{notice=L("請輸入 1～150 字。");return}
+        guard f.keep(v) else{notice=L("長期記憶已滿 30 筆，請先刪除不需要的。");return}
+        notice="";fresh="";c.memoryChanged();refresh()
+    }
+    func memoryRow(_ f:Friend,_ text:String,_ kept:Bool)->some View {
+        MemoryRow(text,kept:kept,save:{draft in
+            guard let v=Friend.tidy(draft) else{notice=L("請輸入 1～150 字。");return false}
+            guard f.revise(text,v) else{notice=L("已經有相同的記憶。");return false}
+            notice="";c.memoryChanged();refresh();return true
+        },keep:{
+            notice=f.keep(text) ? "":L("長期記憶已滿 30 筆，請先刪除不需要的。")
+            c.memoryChanged();refresh()
+        },remove:{doomed=text})
+    }
+    var memories:some View {
+        let f=chosen ?? c.bot.friend
+        let off=prefs.bool(forKey:"noMemory")
+        return ScrollView {
+            VStack(alignment:.leading,spacing:11){
+                Picker(L("角色"),selection:Binding(get:{f},set:{chosen=$0;notice="";fresh=""})){
+                    ForEach(Friend.allCases,id:\.rawValue){Text(L($0.name)).tag($0)}
+                }.pickerStyle(.segmented).labelsHidden()
+                HStack {
+                    TextField(L("新增長期記憶，例如：我喜歡黑咖啡"),text:$fresh).textFieldStyle(.roundedBorder).onSubmit{addMemory(f)}
+                    Button(L("新增")){addMemory(f)}.disabled(Friend.tidy(fresh)==nil)
+                }
+                if !notice.isEmpty {Text(notice).font(.caption).foregroundStyle(.red)}
+                Text(L("長期記憶")+"  \(f.kept.count) / \(Friend.keepLimit)").font(.headline)
+                if f.kept.isEmpty {Text(L("還沒有長期記憶。")).foregroundStyle(muted)}
+                ForEach(f.kept,id:\.self){memoryRow(f,$0,true)}
+                Text(L("最近筆記")+"  \(f.notes.count) / 12").font(.headline)
+                if f.notes.isEmpty {Text(L("在助理輸入「記住 …」會出現在這裡。")).foregroundStyle(muted)}
+                ForEach(f.notes.reversed(),id:\.self){memoryRow(f,$0,false)}
+                Text(L("最近筆記滿 12 筆會移除最舊的，長期記憶會一直保留。只存在這台 Mac，請勿存密碼。")).font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
+                Divider()
+                prefToggle("讓 AI 使用記憶","noMemory",true)
+                Text(L("關閉後記憶仍保留，但不會提供給任何 AI。")).font(.caption).foregroundStyle(muted)
+                Group {
+                    prefToggle("本機問答與碎念參考角色記憶","localNotes")
+                    prefToggle("Claude 問答附上角色記憶","claudeNotes")
+                    if let item=c.menu.item(withTitle:L("桌面互動與提醒"))?.submenu?.item(withTag:9){
+                        Toggle(L("OpenAI 問答附上角色記憶"),isOn:Binding(get:{prefs.bool(forKey:"shareNotes")},set:{_ in c.extra(item);refresh()})).toggleStyle(.switch).controlSize(.small)
+                    }
+                }.disabled(off).opacity(off ? 0.5:1)
+            }.padding(3)
+        }.alert(L("刪除這筆記憶？"),isPresented:Binding(get:{doomed != nil},set:{if !$0 {doomed=nil}}),presenting:doomed){text in
+            Button(L("刪除"),role:.destructive){f.forget(text);c.memoryChanged();refresh()}
+            Button(L("取消"),role:.cancel){}
+        }message:{Text($0)}
+    }
     var growthPage:some View {
         let g=c.growth
         let today=g.diary.first
@@ -448,10 +507,12 @@ extension Board {
                             Text(d.names.map(L).joined(separator:", ")).foregroundStyle(muted)
                             Spacer()
                             Text("+\(d.xp) XP").foregroundStyle(accent)
+                            Button(L("記住這天")){keepDay(d)}
                         }
                         Text(d.story).fixedSize(horizontal:false,vertical:true)
                     }.padding(16).background(.white,in:RoundedRectangle(cornerRadius:16))
                 }
+                if !notice.isEmpty {Text(notice).font(.caption).foregroundStyle(accent)}
                 Text(L("只記陪伴和活動次數，未收錄任務原文、摘要或行事曆標題。")).font(.caption).foregroundStyle(muted)
             }
         }

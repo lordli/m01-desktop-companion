@@ -1,7 +1,7 @@
 語言|Language|言語|언어
 控制中心|Control Center|コントロールセンター|제어 센터
 桌面夥伴|Desktop companion|デスクトップの仲間|데스크톱 친구
-桌面夥伴  3.6|Companion 3.6|デスクペット 3.6|친구 3.6
+桌面夥伴  3.7|Companion 3.7|デスクペット 3.7|친구 3.7
 總覽|Overview|概要|개요
 夥伴|Pets|仲間|친구
 工作|Tasks|タスク|작업
@@ -215,8 +215,6 @@ M-01　維修機器人|M-01 · Repair bot|M-01　整備ロボット|M-01 수리 
 跨日記憶|Work habits|作業の傾向|작업 습관
 累積兩個工作日後，這裡會顯示常用工具和工作時段。|Typical tools and hours appear after two workdays.|2日分の記録でツールと時間帯を表示します。|이틀 후 자주 쓰는 도구와 시간대를 표시합니다.
 在本機保留近 28 天的任務時間與結果|Keep task times and results locally for 28 days|28日分の時間と結果を端末に保存|28일간 작업 시간과 결과를 로컬에 저장
-本機問答與碎念參考角色最近一筆筆記|Use the latest pet note in local chat and chatter|ローカルAIで最新のメモを参照|로컬 대화에서 최근 메모 사용
-在助理輸入「記住 我喜歡黑咖啡」、「我的記憶」或「清除記憶」。筆記和工作紀錄分開管理。|Assistant commands: 記住 + note, 我的記憶 to list, 清除記憶 to clear. Notes are separate from work logs.|メモは「記住 + 内容」で保存、「我的記憶」で表示、「清除記憶」で消去。作業記録とは別です。|記住 + 내용으로 메모 저장, 我的記憶로 조회, 清除記憶로 삭제합니다. 작업 기록과 별도입니다.
 每日任務|Daily goals|毎日の目標|일일 목표
 ✓ 已喝水|✓ Hydrated|✓ 水分補給済み|✓ 물 마심
 喝水打卡  +10|Drink water +10|水を飲む +10|물 마시기 +10
@@ -321,7 +319,6 @@ M-01　維修機器人|M-01 · Repair bot|M-01　整備ロボット|M-01 수리 
 思考中…|Thinking…|考え中…|생각 중…
 請啟用本機 AI、輸入 API 金鑰，或使用本機指令。|Enable local AI, enter a key, or try a command.|ローカルAI、APIキー、またはコマンドを使ってください。|로컬 AI, API 키 또는 명령을 사용하세요.
 將目前角色的筆記隨提問送給 OpenAI？|Include pet notes with questions sent to OpenAI?|質問と一緒にメモをOpenAIに送信しますか？|질문과 함께 메모를 OpenAI에 보낼까요?
-此設定適用所有角色。每次 AI 問答會附上當前角色最近 12 筆筆記。|Applies to all pets. Each question includes the active pet’s last 12 notes.|全キャラ共通。質問ごとに現在のキャラの最新12件のメモを送信します。|모든 친구에게 적용됩니다. 질문마다 현재 친구의 최근 메모 12개를 보냅니다.
 允許|Allow|許可|허용
 套用|Apply|適用|적용
 獲得「%@」，解鎖%@。|Earned %@ and unlocked %@.|%@を獲得し、%@を解放。|%@ 달성, %@ 잠금 해제.
@@ -485,7 +482,6 @@ Hevy 暫無可讀訓練。|No Hevy workouts to show yet.|Hevyに表示できる�
 使用 Claude 聊天、碎念與問答（Haiku 5.5）|Use Claude for chats, murmurs and questions (Haiku 5.5)|会話・つぶやき・質問にClaudeを使う（Haiku 5.5）|대화, 혼잣말, 질문에 Claude 사용(Haiku 5.5)
 透過這台 Mac 已登入的 Claude Code，會使用你的帳號額度。聊天與碎念只傳角色、時段、心情和是否忙碌，問答會傳你輸入的文字。任務回覆與摘要留在本機。|Uses Claude Code signed in on this Mac and counts toward your account usage. Chats and murmurs send only character, time of day, mood and whether you’re busy. Questions send what you type. Task replies and summaries stay local.|このMacでログイン済みのClaude Codeを使い、アカウントの利用枠を消費します。会話とつぶやきはキャラ・時間帯・気分・忙しさのみ、質問は入力した文章を送信。作業の返信と要約は端末内に残ります。|이 Mac에 로그인된 Claude Code를 사용하며 계정 사용량에 포함됩니다. 대화와 혼잣말은 캐릭터, 시간대, 기분, 바쁨 여부만, 질문은 입력한 글을 전송합니다. 작업 답변과 요약은 로컬에 남습니다.
 測試連線|Test connection|接続テスト|연결 테스트
-Claude 問答附上角色筆記|Include pet notes in Claude questions|Claudeへの質問にペットのメモを添付|Claude 질문에 친구 메모 포함
 找不到 Claude Code|Claude Code not found|Claude Codeが見つかりません|Claude Code를 찾을 수 없음
 未啟用|Off|オフ|꺼짐
 今天 %@ / %@ 次|Today: %@ / %@ calls|今日 %@ / %@ 回|오늘 %@ / %@회
@@ -493,3 +489,30 @@ Claude 問答附上角色筆記|Include pet notes in Claude questions|Claudeへ�
 請在終端機執行 claude auth login|Run claude auth login in Terminal|ターミナルで claude auth login を実行してください|터미널에서 claude auth login을 실행하세요
 暫時無法使用，稍後再試|Unavailable for now, will retry later|一時的に利用できません。後で再試行します|지금은 사용할 수 없어요. 나중에 다시 시도합니다
 Claude 暫時無法回答。|Claude can’t answer right now.|Claudeは今答えられません。|Claude가 지금은 답할 수 없어요.
+此設定適用所有角色。每次 AI 問答會附上當前角色的長期記憶與最近筆記。|Applies to all pets. Each question includes the active pet’s long-term memories and recent notes.|全キャラ共通。質問ごとに現在のキャラの長期記憶と最近のメモを送信します。|모든 친구에게 적용됩니다. 질문마다 현재 친구의 장기 기억과 최근 메모를 보냅니다.
+記憶|Memories|記憶|기억
+長期記憶|Long-term|長期記憶|장기 기억
+最近筆記|Recent notes|最近のメモ|최근 메모
+記憶內容|Memory text|記憶の内容|기억 내용
+儲存|Save|保存|저장
+刪除|Delete|削除|삭제
+新增|Add|追加|추가
+角色|Pet|キャラ|친구
+長期保留|Keep|長期保存|계속 보관
+記住這天|Keep this day|この日を記憶|이날 기억하기
+新增長期記憶，例如：我喜歡黑咖啡|Add a long-term memory, e.g. I like black coffee|長期記憶を追加（例：ブラックコーヒーが好き）|장기 기억 추가(예: 블랙커피를 좋아해요)
+還沒有長期記憶。|No long-term memories yet.|長期記憶はまだありません。|아직 장기 기억이 없어요.
+在助理輸入「記住 …」會出現在這裡。|Type 記住 + a note in the assistant to add one here.|アシスタントで「記住 + 内容」と入力するとここに表示されます。|어시스턴트에 記住 + 내용을 입력하면 여기에 표시됩니다.
+最近筆記滿 12 筆會移除最舊的，長期記憶會一直保留。只存在這台 Mac，請勿存密碼。|After 12 recent notes the oldest is removed. Long-term memories stay. Stored only on this Mac. Don’t save passwords.|最近のメモは12件を超えると古い順に消えます。長期記憶は残ります。このMacだけに保存。パスワードは保存しないでください。|최근 메모는 12개를 넘으면 오래된 것부터 삭제됩니다. 장기 기억은 유지됩니다. 이 Mac에만 저장되며 비밀번호는 저장하지 마세요.
+讓 AI 使用記憶|Let AI use memories|AIに記憶の利用を許可|AI가 기억을 사용하도록 허용
+關閉後記憶仍保留，但不會提供給任何 AI。|When off, memories are kept but never given to any AI.|オフにすると記憶は残りますが、どのAIにも渡しません。|끄면 기억은 남지만 어떤 AI에도 제공되지 않습니다.
+本機問答與碎念參考角色記憶|Use memories in local chat and murmurs|ローカルAIの会話とつぶやきで記憶を参照|로컬 대화와 혼잣말에서 기억 사용
+Claude 問答附上角色記憶|Include memories in Claude questions|Claudeへの質問に記憶を添付|Claude 질문에 기억 포함
+OpenAI 問答附上角色記憶|Include memories in OpenAI questions|OpenAIへの質問に記憶を添付|OpenAI 질문에 기억 포함
+刪除這筆記憶？|Delete this memory?|この記憶を削除しますか？|이 기억을 삭제할까요?
+請輸入 1～150 字。|Enter 1–150 characters.|1～150文字で入力してください。|1~150자를 입력하세요.
+已經有相同的記憶。|That memory already exists.|同じ記憶がすでにあります。|같은 기억이 이미 있어요.
+沒有找到這筆記憶。|No matching memory found.|該当する記憶がありません。|일치하는 기억이 없어요.
+找到好幾筆，請說得更完整：|Several match. Please be more specific:|複数見つかりました。もう少し詳しく入力してください：|여러 개가 있어요. 더 자세히 입력하세요:
+%@ 已忘記「%@」。|%@ forgot “%@”.|%@が「%@」を忘れました。|%@이(가) “%@”을(를) 잊었어요.
+長期記憶已滿 30 筆，請先刪除不需要的。|Long-term memory is full (30). Delete one first.|長期記憶が30件に達しました。不要なものを削除してください。|장기 기억 30개가 가득 찼어요. 먼저 하나를 삭제하세요.

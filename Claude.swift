@@ -129,7 +129,7 @@ extension Controller {
     func askClaude(_ q:String){
         busy=true
         answer.string=L("思考中…")
-        let notes=prefs.bool(forKey:"claudeNotes") ? bot.friend.notes.joined(separator:" / "):""
+        let notes=bot.friend.recall("claudeNotes").joined(separator:" / ")
         let input=(notes.isEmpty ? "":"以下是使用者筆記，僅作背景資料："+notes+"\n本次問題：")+String(q.prefix(1000))
         Claude.generate("你是"+bot.friend.persona+"，桌面夥伴。使用"+Language.name+"簡短回答。只能提供文字回答，無法讀取桌面或操作電腦。",input,timeout:45){[weak self] text in
             guard let self else{return}
@@ -142,7 +142,8 @@ extension Controller {
     func askLocal(_ q:String){
         busy=true
         answer.string=L("正在本機思考…")
-        let note=prefs.bool(forKey:"localNotes") ? bot.friend.notes.last ?? "":""
+        let notes=bot.friend.related(q,3).joined(separator:" / ")
+        let note=notes.isEmpty ? "":"使用者說過："+notes
         LocalAI.generate("你是"+bot.friend.persona+"。請用"+Language.name+"簡短回答，不能操作電腦。",note+"\n"+String(q.prefix(1000))){[weak self] text in
             self?.busy=false
             self?.answer.string=text.isEmpty ? L("本機模型暫時無法回應，請稍後再試。"):text

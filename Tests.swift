@@ -270,6 +270,46 @@ extension Controller {
         }
         print("PASS replayable moods, seven natures, mood lines and four-line chats that yield to work, quiet and costume changes")
     }
+    func testMemory(_ other:Controller){
+        let keys=["noMemory","localNotes","claudeNotes","shareNotes","claude","claudeUsed","claudeDay"]
+        defer {Claude.stub=nil;Claude.retryAt=0;for k in keys {prefs.removeObject(forKey:k)};for f in Friend.allCases {_ = f.memory("清除記憶")}}
+        let a=Friend.robot,b=Friend.cat
+        // Kept memories outlive the rolling twelve, and survive a fresh read of the stored domain.
+        _ = a.memory("長期記住 我喜歡黑咖啡")
+        for i in 1...13 {_ = a.memory("記住 事情\(i)")}
+        precondition(a.kept==["我喜歡黑咖啡"] && a.notes.count==12 && a.notes.first=="事情2")
+        prefs.synchronize()
+        precondition(UserDefaults(suiteName:"local.desktop.m01.preview")!.stringArray(forKey:a.keepKey)==["我喜歡黑咖啡"])
+        precondition(b.kept.isEmpty && b.notes.isEmpty && a.memory("我的記憶")!.hasPrefix("★ 我喜歡黑咖啡"))
+        // Promote, edit, reject duplicates and forget one at a time.
+        precondition(a.keep("事情5") && a.kept.count==2 && !a.notes.contains("事情5"))
+        a.note("事情5");precondition(!a.notes.contains("事情5"))
+        precondition(!a.revise("事情5","事情6") && a.revise("事情5","週五要運動") && a.kept.last=="週五要運動")
+        precondition(a.memory("忘記 事情")!.contains("事情7") && a.notes.count==11)
+        _ = a.memory("忘記 運動");precondition(a.kept==["我喜歡黑咖啡"])
+        precondition(a.memory("忘記 不存在")!.contains("沒有找到") && a.memory("忘記密碼怎麼辦")==nil)
+        precondition(Friend.tidy(" 一\n二 ")=="一 二" && Friend.tidy(" \n")==nil && Friend.tidy(String(repeating:"長",count:151))==nil)
+        for i in 1..<Friend.keepLimit {precondition(b.keep("留\(i)"))}
+        precondition(b.keep("最後") && !b.keep("太多") && b.kept.count==Friend.keepLimit && b.keep("留1"))
+        // Prompts: consent per engine, master switch, no mixing between pets, nothing after deletion.
+        precondition(a.recall("claudeNotes").isEmpty && a.related("咖啡",3).isEmpty)
+        for k in ["claude","claudeNotes","localNotes","shareNotes"] {prefs.set(true,forKey:k)}
+        precondition(a.related("我喜歡喝什麼",3).first=="我喜歡黑咖啡" && a.related("",1)==["事情13"])
+        var sent=""
+        Claude.stub={sent=$0+$1;return "好"}
+        changeFriend(.robot)
+        func ask()->String {sent="";input.stringValue="喝什麼好";send();precondition(!sent.isEmpty);return sent}
+        precondition(ask().contains("黑咖啡") && !sent.contains("留1"))
+        prefs.set(true,forKey:"noMemory")
+        precondition(!ask().contains("黑咖啡") && ["localNotes","claudeNotes","shareNotes"].allSatisfy{a.recall($0).isEmpty} && a.kept.count==1)
+        prefs.set(false,forKey:"noMemory")
+        aiLine="黑咖啡";aiRequest=UUID()
+        input.stringValue="忘記 我喜歡黑咖啡";send()
+        precondition(aiLine==nil && aiRequest==nil && !ask().contains("黑咖啡"))
+        changeFriend(.cat)
+        precondition(ask().contains("留1") && !sent.contains("事情"))
+        print("PASS memory keep, edit, forget, limits, pet separation, consent and master switch")
+    }
     func testClaude(_ other:Controller){
         defer {Claude.stub=nil;Claude.retryAt=0;for k in ["claude","claudeUsed","claudeDay","claudeNotes"] {prefs.removeObject(forKey:k)}}
         let good="早安呀？\n早安喵。\n睡得好嗎？\n普通啦。",want=["早安呀？","早安喵。","睡得好嗎？","普通啦。"]
@@ -367,12 +407,18 @@ extension Controller {
             _ = self.claudeLine(true)
             DispatchQueue.main.asyncAfter(deadline:.now()+8){
                 batch=self.runtime.pool.count
+                prefs.set(true,forKey:"claudeNotes")
+                _ = self.bot.friend.memory("長期記住 我最喜歡喝黑咖啡")
+                self.secret.stringValue="";self.input.stringValue="我最喜歡喝什麼？";self.send()
                 print("murmurs",batch,self.runtime.pool.joined(separator:" / "))
                 print("valid",valid,"of",couples.count,"slowest",String(format:"%.1fs",times.max() ?? 0))
-                for k in ["claude","claudeUsed","claudeDay"] {prefs.removeObject(forKey:k)}
                 precondition(valid*3>=couples.count*2 && batch>=4)
-                print("PASS live Claude dialogue and murmurs")
-                NSApp.terminate(nil)
+                DispatchQueue.main.asyncAfter(deadline:.now()+8){
+                    print("answer",self.answer.string)
+                    precondition(!self.busy && self.answer.string.contains("咖啡"))
+                    print("PASS live Claude dialogue, murmurs and recalled memory")
+                    NSApp.terminate(nil)
+                }
             }
         }
     }
@@ -553,6 +599,7 @@ extension Controller {
         precondition(!pet.frame.intersects(b.pet.frame))
         print("PASS recall both hidden pets")
         testCharacter(b)
+        testMemory(b)
         testClaude(b)
         testPlay(b)
         b.mode = .roam;mode = .roam
@@ -582,9 +629,10 @@ extension Controller {
         guard let bitmap=view.bitmapImageRepForCachingDisplay(in:view.bounds) else{fatalError("No bitmap")}
         view.cacheDisplay(in:view.bounds,to:bitmap)
         try! bitmap.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:FileManager.default.currentDirectoryPath+"/Dashboard.png"))
-        for page in 1...8 {
-            if CommandLine.arguments.contains("--languages") {language([0,1,2,3,4,1,2,4,1][page])}
-            let v=NSHostingView(rootView:Board(c:self,page:page==8 ? 6:page,diary:page==8))
+        _ = bot.friend.memory("長期記住 我喜歡黑咖啡");_ = bot.friend.memory("記住 週五下午要運動")
+        for page in 1...9 {
+            if CommandLine.arguments.contains("--languages") {language([0,1,2,3,4,1,2,4,1,4][page])}
+            let v=NSHostingView(rootView:Board(c:self,page:page==9 ? 6:page,diary:page==9))
             runtime.dashboard!.win.contentView=v
             v.layoutSubtreeIfNeeded()
             v.displayIfNeeded()
@@ -595,6 +643,12 @@ extension Controller {
         }
         for i in [0,1,2] {
             language(i)
+            let m=NSHostingView(rootView:Board(c:self,page:8))
+            runtime.dashboard!.win.contentView=m
+            m.layoutSubtreeIfNeeded();m.displayIfNeeded()
+            let shot=m.bitmapImageRepForCachingDisplay(in:m.bounds)!
+            m.cacheDisplay(in:m.bounds,to:shot)
+            try! shot.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"Memory\(i).png"))
             let v=NSHostingView(rootView:VStack(alignment:.leading,spacing:15){Board(c:self).briefOptions}.padding(18).frame(width:600).background(.white).preferredColorScheme(.light))
             v.frame.size=v.fittingSize
             runtime.dashboard!.win.contentView=v
