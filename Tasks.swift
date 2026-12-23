@@ -25,7 +25,8 @@ struct Job: Identifiable {
     }
     var running:Bool { phase != .interrupt && phase != .error }
     func elapsed(_ t:Double)->String {
-        let n = max(0,Int(t-start))
+        // A hair of slack, or rounding turns an exact 7 seconds into 6.
+        let n = max(0,Int(t-start+0.001))
         return String(format:"%02d:%02d",n/60,n%60)
     }
 }
