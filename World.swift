@@ -136,9 +136,12 @@ extension Controller {
     }
     func surroundings(_ now:Ambience,_ t:Double){
         if bot.cold != now.scarf {bot.cold=now.scarf;bot.outfit(bot.friend.clothes)}
+        let before=(play.lamp.isHidden,play.umbrella.isHidden)
         let idle=tasks.active.isEmpty && tasks.pending.isEmpty && !runtime.quiet && mode != .home && !motion.active && bot.grab==nil
         play.lamp.isHidden = !(now.lamp && idle && play.action==nil && runtime.meetSide==0)
         play.umbrella.isHidden = !(now.umbrella && idle && play.action==nil && runtime.meetSide==0 && mode != .sleep)
+        if before.0 && !play.lamp.isHidden {bot.friend.remember(.lamp)}
+        if before.1 && !play.umbrella.isHidden {bot.friend.remember(.umbrella)}
         if !play.umbrella.isHidden {
             play.umbrella.position=V(0.95,1.28+0.03*sin(t*2.7),-1.5)
             play.umbrella.eulerAngles=V(0,0,-0.38+0.03*sin(t*1.5))
@@ -152,6 +155,7 @@ extension Controller {
         if choice == .feed {c.full=min(100,c.full+30)}
         if choice == .bath {c.clean=100}
         c.save(f)
+        f.remember(choice == .feed ? .snack:.bath)
     }
     var wellbeing:String {
         let c=Care.of(bot.friend)

@@ -320,7 +320,7 @@ class Controller:NSObject,NSApplicationDelegate {
         if manual {manualPending=true}
         let ready = until <= t || (manualPending && !showingAlert)
 
-        if ready {showingAlert=false;onTap=nil;runtime.sign=nil;tasks.spoke=nil}
+        if ready {showingAlert=false;onTap=nil;runtime.sign=nil;runtime.holding=false;tasks.spoke=nil}
         let task = ready ? tasks.take(bot.friend) : nil
         if task != nil && tasks.lastDone && tasks.running.isEmpty {
             cheer = t+0.8
@@ -333,15 +333,24 @@ class Controller:NSObject,NSApplicationDelegate {
         let reminder = canRemind ? morning(t) ?? life.check(t,bot.friend,jobs.count):nil
         let news=canRemind && reminder==nil && !GitHub.queue.isEmpty ? GitHub.queue.removeFirst():nil
         if let news {primary.journal.append(news.text,"提醒")}
+        var mail:String?
+        if canRemind,reminder==nil,news==nil,let card=runtime.postcard {
+            runtime.postcard=nil
+            mail=localized("你不在的時候，我去了%@，帶了明信片給你！",L(Postcard.places[card.place].name))
+        }
         if event != nil || reminder != nil {primary.journal.append(event != nil ? "行事曆即將開始":"生活提醒","提醒")}
-        let care = ready && !tasks.active.isEmpty && task == nil && event == nil && reminder == nil && news == nil && deadline == nil
+        let care = ready && !tasks.active.isEmpty && task == nil && event == nil && reminder == nil && news == nil && mail == nil && deadline == nil
             ? tasks.care(t,minutes:prefs.object(forKey:"careMinutes") as? Int ?? 15,friend:bot.friend):nil
         if let care {primary.journal.append(care,"提醒")}
-        let alert = task ?? event ?? reminder ?? news?.text ?? care
+        let alert = task ?? event ?? reminder ?? news?.text ?? mail ?? care
         if let job=tasks.spoke,task != nil || care != nil {onTap={[weak self] in self?.jump(job)}}
         if let news {
             announce(news,t)
             if let url=news.url {onTap={NSWorkspace.shared.open(url)}}
+        }
+        if mail != nil {
+            runtime.holding=true
+            onTap={[weak self] in guard let self else{return};self.openDashboard();self.runtime.dashboard?.show(self,page:7)}
         }
         let social = ready && alert == nil && tasks.running.isEmpty ? runtime.socialLine:nil
         if social != nil {runtime.socialLine=nil}
@@ -636,6 +645,7 @@ class Controller:NSObject,NSApplicationDelegate {
         // Checking must not wait for a free bubble, or busy sessions would delay it.
         if !secondary && !runtime.quiet && deadline==nil {GitHub.tick(t)}
         wearChip()
+        hostGuest(t)
         if !pet.isVisible {if badge.isVisible {badge.orderOut(nil)};return}
         physics(t,NSEvent.mouseLocation)
         planPlay(t)

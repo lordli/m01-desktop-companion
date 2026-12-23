@@ -1,7 +1,7 @@
 語言|Language|言語|언어
 控制中心|Control Center|コントロールセンター|제어 센터
 桌面夥伴|Desktop companion|デスクトップの仲間|데스크톱 친구
-桌面夥伴  3.9|Companion 3.9|デスクペット 3.9|친구 3.9
+桌面夥伴  3.10|Companion 3.10|デスクペット 3.10|친구 3.10
 總覽|Overview|概要|개요
 夥伴|Pets|仲間|친구
 工作|Tasks|タスク|작업
@@ -671,3 +671,51 @@ GitHub PR 通知|GitHub PR notices|GitHub PR 通知|GitHub PR 알림
 已核准|Approved|承認済み|승인됨
 立即查詢|Check now|今すぐ確認|지금 확인
 等你審查|Your review|レビュー待ち|리뷰 대기
+裝當機|Play dead|フリーズごっこ|멈춘 척
+挖寶|Dig|宝さがし|보물 캐기
+邀請夥伴探班|Invite a visitor|仲間を呼ぶ|친구 초대
+小驚喜 · 夢境、裝當機、挖寶、明信片與探班|Surprises · dreams, pranks, digging, postcards, visits|サプライズ · 夢、フリーズごっこ、宝さがし、絵はがき、訪問|깜짝 이벤트 · 꿈, 멈춘 척, 보물 캐기, 엽서, 방문
+瓶蓋|Bottle caps|びんのふた|병뚜껑
+舊電腦零件|Old computer parts|古いパソコン部品|옛 컴퓨터 부품
+貝殼|Seashells|貝がら|조개껍데기
+又找到一個%@！|Another one for my collection: %@!|また見つけた！%@|또 하나 찾았어요! %@
+收藏滿了，看一看再埋回去。|My collection is full. One look, then back it goes.|コレクションは満杯。眺めてから埋め戻すね。|수집함이 가득해요. 구경만 하고 다시 묻을게요.
+重新啟動完成。騙到你了！|Reboot complete. Gotcha!|再起動完了。だまされた？|재부팅 완료. 속았죠?
+才沒有當機，是在測試你喵。|I didn’t freeze. I was testing you, meow.|固まってないニャ。試しただけ。|멈춘 게 아니라 널 시험한 거다냥.
+嚇到了嗎？對不起嘛。|Did I scare you? Sorry!|びっくりした？ごめんね。|놀랐어? 미안해.
+剛剛是休止符，不是當機。|That was a rest note, not a crash.|今のは休符だよ。フリーズじゃない。|방금은 쉼표였어. 멈춘 게 아니야.
+嘿嘿，我演得像嗎？汪！|Hehe, was I convincing? Woof!|えへへ、演技うまかった？ワン！|헤헤, 연기 괜찮았어? 멍!
+我只是…動得比較慢。|I was just… moving slowly.|ただ…ゆっくり動いてただけ。|그냥… 천천히 움직인 거야.
+化石模式解除！吼！|Fossil mode off! Roar!|化石モード解除！がおー！|화석 모드 해제! 어흥!
+熱湯已送達，溫度剛剛好。|Hot soup delivered at the perfect temperature.|スープをお届け。温度もばっちり。|따뜻한 수프 배달 완료. 온도도 딱 좋아요.
+剛好煮太多，才不是特地送來喵。|I made too much. It’s not like I came for you, meow.|作りすぎただけニャ。わざわざじゃない。|너무 많이 끓였을 뿐이다냥. 일부러 온 거 아니야.
+忙了一陣子吧？喝點熱湯。|You’ve been busy. Have some warm soup.|忙しかったでしょ？スープをどうぞ。|바빴지? 따뜻한 수프 마셔.
+熱湯外送，附贈一段副歌。|Soup delivery, with a free chorus.|スープの出前。サビのおまけつき。|수프 배달이요. 후렴은 서비스.
+湯來了！我一路都沒有灑出來！|Soup’s here! I didn’t spill a drop!|スープだよ！一滴もこぼさなかった！|수프 왔어! 한 방울도 안 흘렸어!
+慢慢喝，我也慢慢走回去。|Take your time. I’ll walk home slowly too.|ゆっくり飲んで。ぼくもゆっくり帰るね。|천천히 마셔. 나도 천천히 돌아갈게.
+補給隊抵達！隊長請喝湯！|Supply team here! Soup for the captain!|補給隊、到着！隊長、スープをどうぞ！|보급대 도착! 대장님, 수프 드세요!
+感謝支援，能量回升中。|Thanks for the support. Energy rising.|支援に感謝。エネルギー回復中。|지원 고마워요. 에너지 회복 중.
+哼，味道還可以喵。|Hmph, it tastes okay, meow.|ふん、まあまあの味ニャ。|흥, 맛은 괜찮다냥.
+謝謝你特地過來。|Thank you for coming all this way.|わざわざ来てくれてありがとう。|일부러 와 줘서 고마워.
+這碗湯很有節奏感。|This soup has great rhythm.|このスープ、リズム感があるね。|이 수프, 리듬감이 있네.
+好香！下次換我去找你！|Smells great! Next time I’ll visit you!|いい匂い！次はぼくが行くね！|냄새 좋다! 다음엔 내가 갈게!
+暖暖的，想睡了。|So warm. Now I’m sleepy.|あったかい。眠くなってきた。|따뜻해. 졸려.
+謝謝隊員！一起守住洞口！|Thank you, teammate! Let’s guard the cave together!|ありがとう隊員！一緒に洞窟を守ろう！|고마워 대원! 함께 동굴을 지키자!
+唔…再五分鐘…|Mmm… five more minutes…|むにゃ…あと五分…|음… 5분만 더…
+剛剛夢到一半…|I was in the middle of a dream…|夢の途中だったのに…|꿈꾸는 중이었는데…
+啵…泡泡破了…|Pop… there goes my bubble…|ぱちん…泡が割れた…|뽁… 방울이 터졌네…
+你不在的時候，我去了%@，帶了明信片給你！|While you were away I visited %@. Here’s a postcard!|お留守の間に%@へ行ったよ。絵はがきをどうぞ！|없는 동안 %@에 다녀왔어요. 엽서를 가져왔어요!
+明信片|Postcards|絵はがき|엽서
+離開四小時以上再回來，牠會帶一張明信片給你。|Step away for four hours or more and your pet brings back a postcard.|4 時間以上離れて戻ると、絵はがきを持ってきてくれます。|네 시간 이상 자리를 비웠다 돌아오면 엽서를 가져다줘요.
+海邊|the seaside|海辺|바닷가
+雪山|a snowy mountain|雪山|설산
+夜市|a night market|夜市|야시장
+月球|the Moon|月|달
+溫泉|a hot spring|温泉|온천
+圖示高山|Mount Icon|アイコン山|아이콘 산
+浪花一直追我的腳，我跑贏了。|The waves chased my feet. I won.|波に足を追いかけられたけど、逃げ切ったよ。|파도가 발을 쫓아왔지만 내가 이겼어.
+留了一排腳印，回家才不會迷路。|I left footprints so I could find my way home.|迷わないように足あとを残したよ。|길을 잃지 않게 발자국을 남겼어.
+聞了每一攤，最後帶著香味回來。|I sniffed every stall and came home smelling delicious.|全部の屋台をかいで、いい匂いで帰ってきたよ。|가게마다 냄새를 맡고 맛있는 향기를 안고 왔어.
+這裡跳一下，要好久才落地。|One jump here takes ages to land.|ここで跳ぶと、なかなか着地しないよ。|여기서 뛰면 한참 뒤에야 내려와.
+泡到臉紅紅的，下次一起來。|I soaked till my cheeks went pink. Come along next time.|ほっぺが赤くなるまで入ったよ。次は一緒にね。|볼이 빨개질 때까지 있었어. 다음엔 같이 가자.
+爬到山頂，看見你的桌面在發光。|From the top I could see your desktop glowing.|頂上から、きみのデスクトップが光って見えたよ。|꼭대기에서 네 바탕화면이 빛나는 걸 봤어.
