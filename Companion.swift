@@ -18,7 +18,8 @@ final class Runtime {
     var motion = false, muted = false, battery=false, automaticHide=false, manuallyHidden=false
     var meetSide:CGFloat=0
     var socialLine:String?
-    var conversation=[String](),partnerAsks=false,nextFeel=0.0
+    var conversation=[String](),partnerAsks=false,nextFeel=0.0,waiting=false
+    var pool=[String](),poolKey="",poolTurn=false,refilling=false
     var dialogStep=0
     var fps=30
     var single:DispatchWorkItem?
@@ -95,7 +96,7 @@ extension Controller {
     func endMeeting(_ t:Double){
         for c in pets {c.runtime.meetSide=0;c.runtime.socialLine=nil;c.nextWalk=t+1}
         play.requested=nil
-        runtime.conversation=[]
+        runtime.conversation=[];runtime.waiting=false
         runtime.metAt=0;runtime.nextMeeting=t+Double.random(in:120...245)
     }
     func meeting(_ t:Double) {
@@ -118,6 +119,11 @@ extension Controller {
                 prefs.set((n+1)%4,forKey:"talks")
                 runtime.partnerAsks=n%2==1
                 runtime.conversation=(runtime.partnerAsks ? bot:other.bot).friend.nature.scripts[n/2%2]
+                if murmurs && Claude.ready {
+                    runtime.waiting=true
+                    let ask=runtime.partnerAsks ? other:self,reply=runtime.partnerAsks ? self:other
+                    Claude.dialogue(ask.bot.friend,reply.bot.friend){[weak self] in self?.useDialogue($0,t)}
+                }
             }else{
                 runtime.partnerAsks=false
                 runtime.conversation=[bot.friend.banter(play.game,false),other.bot.friend.banter(play.game,true)]
@@ -137,6 +143,8 @@ extension Controller {
         if runtime.metAt==0 {
             if t-runtime.lastMeeting>14 {endMeeting(t);return}
             guard pets.allSatisfy({hypot($0.pet.frame.midX-$0.target.x,$0.pet.frame.midY-$0.target.y)<13}) else{return}
+            if runtime.waiting && t-runtime.lastMeeting<7 {return}
+            runtime.waiting=false
             runtime.metAt=t
             for c in pets {c.bond(1);if play.game != .rest {c.cheer=t+0.8}}
         }

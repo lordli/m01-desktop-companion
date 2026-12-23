@@ -270,6 +270,112 @@ extension Controller {
         }
         print("PASS replayable moods, seven natures, mood lines and four-line chats that yield to work, quiet and costume changes")
     }
+    func testClaude(_ other:Controller){
+        defer {Claude.stub=nil;Claude.retryAt=0;for k in ["claude","claudeUsed","claudeDay","claudeNotes"] {prefs.removeObject(forKey:k)}}
+        let good="早安呀？\n早安喵。\n睡得好嗎？\n普通啦。",want=["早安呀？","早安喵。","睡得好嗎？","普通啦。"]
+        precondition(Claude.script(good)==want)
+        precondition(Claude.script("```\n企鵝：早安呀？\n橘貓：早安喵。\n\n企鵝：「睡得好嗎？」\n橘貓：普通啦。\n```")==want)
+        precondition(Claude.script("1. 早安呀？\n2. 早安喵。\n3. 睡得好嗎？\n4. 普通啦。")==want)
+        precondition(Claude.script("你看：星星\n早安喵。\n睡得好嗎？\n普通啦。").first=="你看：星星")
+        for bad in ["","一句","早安\n早安\n早安\n早安",good+"\n多一句",good.replacingOccurrences(of:"普通啦。",with:"進度剩百分之二十")] {precondition(Claude.script(bad).isEmpty)}
+        precondition(Claude.read(#"{"is_error":false,"result":" 喵 "}"#)==("喵",""))
+        precondition(Claude.read("warning\n"+#"{"is_error":false,"result":"喵"}"#).0=="喵")
+        precondition(Claude.read(#"{"is_error":true,"result":"Failed to authenticate"}"#).1.contains("auth login"))
+        precondition(Claude.read("").0.isEmpty && !Claude.read("").1.isEmpty)
+        // Off by default: nothing may reach Claude.
+        var sent=[(String,String)](),reply=good
+        Claude.stub={sent.append(($0,$1));return reply}
+        tasks.active=[:];tasks.pending=[];murmurs=true
+        changeFriend(.robot);other.changeFriend(.cat)
+        for f in Friend.allCases {Emotion.store[f]=Emotion()}
+        let t=uptime()
+        func chat(){
+            until=0;other.until=0;mode = .roam;other.mode = .roam
+            prefs.set(0,forKey:"talks")
+            playTogether(.chat)
+        }
+        chat()
+        precondition(claudeLine(true)==nil && sent.isEmpty && runtime.conversation==Friend.cat.nature.scripts[0])
+        prefs.set(true,forKey:"claude")
+        _ = Friend.robot.memory("記住 PRIVATE-NOTE")
+        tasks.receive("Codex",".start",t,id:"PRIVATE-JOB");Tasks.projects["Codex-PRIVATE-JOB"]="PRIVATE-PROJECT"
+        precondition(claudeLine(true)==nil && runtime.pool.count==4)
+        precondition(want.contains(claudeLine(true)!) && sent.count==1)
+        tasks.active=[:];Tasks.projects=[:]
+        // A new situation discards the batch instead of saying something out of place.
+        precondition(claudeLine(true)==nil && sent.count==2)
+        var spoken=0
+        for _ in 0..<6 {if claudeLine(false) != nil {spoken+=1}}
+        precondition(spoken==3)
+        chat()
+        precondition(runtime.conversation==want && !runtime.waiting)
+        place(target);other.place(other.target);meeting(t)
+        precondition(runtime.dialogStep==1)
+        // A late answer must not replace lines already being spoken.
+        runtime.waiting=true
+        useDialogue(["晚","到","的","話"],runtime.lastMeeting)
+        precondition(runtime.conversation==want)
+        // Not answered yet: wait briefly, then use the script.
+        chat();runtime.conversation=Friend.cat.nature.scripts[0];runtime.waiting=true;runtime.metAt=0;runtime.dialogStep=0
+        place(target);other.place(other.target)
+        let asked=runtime.lastMeeting
+        meeting(asked+3);precondition(runtime.metAt==0)
+        meeting(asked+7.1);precondition(runtime.metAt>0 && runtime.conversation==Friend.cat.nature.scripts[0])
+        precondition(sent.allSatisfy{!($0.0+$0.1).contains("PRIVATE")})
+        // Questions carry notes only when allowed, and never through the process arguments.
+        reply="喵"
+        input.stringValue="今天吃什麼";send()
+        precondition(answer.string=="喵" && !busy && sent.last!.1=="今天吃什麼")
+        prefs.set(true,forKey:"claudeNotes")
+        input.stringValue="今天吃什麼";send()
+        precondition(sent.last!.1.contains("PRIVATE-NOTE") && !sent.last!.0.contains("PRIVATE"))
+        _ = Friend.robot.memory("清除記憶")
+        // Failure backs off and plays the script; the daily limit stops calls.
+        reply="";runtime.pool=[]
+        _ = claudeLine(true)
+        precondition(!Claude.ready && !runtime.refilling && Claude.status.contains("稍後"))
+        let before=sent.count
+        chat()
+        precondition(sent.count==before && runtime.conversation==Friend.cat.nature.scripts[0])
+        reply=good;Claude.retryAt=0
+        prefs.set(Claude.limit,forKey:"claudeUsed")
+        chat();input.stringValue="還在嗎";send()
+        precondition(sent.count==before && !busy && Claude.status.contains("上限"))
+        prefs.set(0.0,forKey:"claudeDay")
+        precondition(Claude.used==0 && Claude.ready)
+        endMeeting(t)
+        print("PASS Claude opt-in, privacy, name stripping, batches, late replies, back-off and daily limit")
+    }
+    // Real calls through the signed-in CLI. Costs a little account usage, so it only runs on request.
+    func testClaudeLive(){
+        Claude.live=true
+        prefs.set(true,forKey:"claude")
+        let start=uptime(),group=DispatchGroup()
+        var valid=0,batch=0,times=[Double]()
+        let couples:[(Friend,Friend)]=[(.robot,.cat),(.rabbit,.shiba),(.penguin,.panda),(.dino,.rabbit),(.shiba,.penguin),(.cat,.dino)]
+        for (a,b) in couples {
+            group.enter()
+            Claude.dialogue(a,b){lines in
+                times.append(uptime()-start)
+                if lines.isEmpty {print("rejected",a.name,b.name,Claude.problem)}
+                else {valid+=1;print(a.name,"&",b.name,"|",lines.joined(separator:" / "))}
+                group.leave()
+            }
+        }
+        group.notify(queue:.main){
+            self.runtime.pool=[];self.runtime.refilling=false
+            _ = self.claudeLine(true)
+            DispatchQueue.main.asyncAfter(deadline:.now()+8){
+                batch=self.runtime.pool.count
+                print("murmurs",batch,self.runtime.pool.joined(separator:" / "))
+                print("valid",valid,"of",couples.count,"slowest",String(format:"%.1fs",times.max() ?? 0))
+                for k in ["claude","claudeUsed","claudeDay"] {prefs.removeObject(forKey:k)}
+                precondition(valid*3>=couples.count*2 && batch>=4)
+                print("PASS live Claude dialogue and murmurs")
+                NSApp.terminate(nil)
+            }
+        }
+    }
     func testPlay(_ other:Controller){
         for f in Friend.allCases {Emotion.store[f]=Emotion()}
         let t=uptime()
@@ -447,6 +553,7 @@ extension Controller {
         precondition(!pet.frame.intersects(b.pet.frame))
         print("PASS recall both hidden pets")
         testCharacter(b)
+        testClaude(b)
         testPlay(b)
         b.mode = .roam;mode = .roam
         runtime.nextMeeting=0
@@ -485,6 +592,16 @@ extension Controller {
             v.cacheDisplay(in:v.bounds,to:bitmap)
             let file="Page"+String(page)+".png"
             try! bitmap.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:FileManager.default.currentDirectoryPath+"/"+file))
+        }
+        for i in [0,1,2] {
+            language(i)
+            let v=NSHostingView(rootView:VStack(alignment:.leading,spacing:15){Board(c:self).briefOptions}.padding(18).frame(width:600).background(.white).preferredColorScheme(.light))
+            v.frame.size=v.fittingSize
+            runtime.dashboard!.win.contentView=v
+            v.layoutSubtreeIfNeeded();v.displayIfNeeded()
+            let bitmap=v.bitmapImageRepForCachingDisplay(in:v.bounds)!
+            v.cacheDisplay(in:v.bounds,to:bitmap)
+            try! bitmap.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"Options\(i).png"))
         }
         language(0)
         print("PASS route handoff and dashboard render")

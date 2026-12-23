@@ -160,18 +160,18 @@ class Controller:NSObject,NSApplicationDelegate {
     var mode = Mode.roam, target = CGPoint.zero, nextWalk = 0.0, yaw:CGFloat = 0
     var deadline:Date?, busy = false
     lazy var events = EKEventStore()
-    var calendarOn = UserDefaults.standard.bool(forKey:"calendarOn")
+    var calendarOn = prefs.bool(forKey:"calendarOn")
     var pollAt = 0.0
     var reminded = [String:Date]()
     let calendarTitle = "行事曆提醒（提前 10 分鐘）"
     func enableCalendar(_ on:Bool){
         calendarOn = on
-        UserDefaults.standard.set(on,forKey:"calendarOn")
+        prefs.set(on,forKey:"calendarOn")
         menu.item(withTitle:L(calendarTitle))?.state = on ? .on : .off
         pollAt = 0
     }
     let chooseTitle = "選擇提醒行事曆…"
-    var selection = UserDefaults.standard.string(forKey:"calendarSelection") ?? ""
+    var selection = prefs.string(forKey:"calendarSelection") ?? ""
     func matches(_ key:String, _ source:String, _ calendar:String)->Bool {
         key == "account/"+source || key == "calendar/"+calendar
     }
@@ -224,7 +224,7 @@ class Controller:NSObject,NSApplicationDelegate {
         alert.addButton(withTitle:L("取消"))
         guard alert.runModal() == .alertFirstButtonReturn,let id = picker.selectedItem?.representedObject as? String else{return}
         selection = id
-        UserDefaults.standard.set(id,forKey:"calendarSelection")
+        prefs.set(id,forKey:"calendarSelection")
         enableCalendar(true)
     }
     func toggleCalendar(){
@@ -270,8 +270,8 @@ class Controller:NSObject,NSApplicationDelegate {
     var showingAlert=false,manualPending=false
     var chatterIndex=0
     var lastVoice = -1
-    var murmurs = !UserDefaults.standard.bool(forKey:"quiet")
-    var audible = !UserDefaults.standard.bool(forKey:"silent")
+    var murmurs = !prefs.bool(forKey:"quiet")
+    var audible = !prefs.bool(forKey:"silent")
     func setupVoice(){
         bubble.isOpaque = false
         bubble.backgroundColor = .clear
@@ -328,7 +328,7 @@ class Controller:NSObject,NSApplicationDelegate {
         let auto = tasks.pending.isEmpty && runtime.meetSide == 0 && !tasks.running.contains(where:{$0.phase == .ask}) && murmurs && t >= nextHum && deadline == nil && !panel.isVisible
         if ready && (alert != nil || social != nil || manualPending || auto) {
             showingAlert = alert != nil
-            let useAI = !preview && (localChatter || (prefs.bool(forKey:"aiChatter") && !chatterKey.isEmpty))
+            let useAI = !preview && !Claude.on && (localChatter || (prefs.bool(forKey:"aiChatter") && !chatterKey.isEmpty))
             if showingAlert || social != nil {aiLine=nil;aiRequest=nil}
             else if useAI && aiLine==nil {
                 if bubble.isVisible {bubble.orderOut(nil)}
@@ -344,6 +344,7 @@ class Controller:NSObject,NSApplicationDelegate {
             if let message=alert ?? social {
                 words.stringValue=L(message)
             }else {
+                let asked=manualPending
                 manualPending=false
                 let context=primary.life.contextLines(hour:Calendar.current.component(.hour,from:Date()),jobs:primary.jobs,replies:primary.journal.count("回覆"))
                 let index=chatterIndex % (context.count+1)
@@ -351,6 +352,7 @@ class Controller:NSObject,NSApplicationDelegate {
                 words.stringValue = !choice.isEmpty && choice != words.stringValue ? choice:lines.filter{$0 != words.stringValue}.randomElement()!
                 // Words follow the pet's lasting mood or the work it is waiting on, alternating with small talk.
                 if choice.isEmpty,let line=(primary.jobs.isEmpty ? bot.friend.nature.lines[mood]:bot.friend.nature.wait).map(L),line != words.stringValue {words.stringValue=line}
+                if let line=claudeLine(asked) {words.stringValue=line}
                 if useAI,let line=aiLine,!line.isEmpty {words.stringValue=line}
                 aiLine=nil
                 chatterIndex+=1
@@ -577,6 +579,7 @@ class Controller:NSObject,NSApplicationDelegate {
                     try! NSBitmapImageRep(data:img.tiffRepresentation!)!.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:path))
                 }
                 self.testCompanion()
+                if CommandLine.arguments.contains("--claude-check"){self.testClaudeLive();return}
                 if CommandLine.arguments.contains("--local-check"){
                     LocalAI.generate("請用一句繁體中文摘要，保留尚未完成的事項。","已把寵物尺寸改為 125 點，測試通過，尚未推送。"){line in
                         precondition(!line.isEmpty && line.contains("125"))
@@ -695,13 +698,13 @@ class Controller:NSObject,NSApplicationDelegate {
         case calendarTitle:toggleCalendar()
         case "偶爾碎念":
             murmurs.toggle();partner?.murmurs = murmurs
-            UserDefaults.standard.set(!murmurs,forKey:"quiet")
+            prefs.set(!murmurs,forKey:"quiet")
             menu.item(withTitle:L(title))?.state = murmurs ? .on : .off
             if !murmurs && runtime.meetSide != 0 {endMeeting(uptime())}
             if !murmurs && !showingAlert {until = 0; hum?.stop()}
         case "碎念音效":
             audible.toggle();partner?.audible = audible
-            UserDefaults.standard.set(!audible,forKey:"silent")
+            prefs.set(!audible,forKey:"silent")
             menu.item(withTitle:L(title))?.state = audible ? .on : .off
             if !audible {hum?.stop()}
         case "碎念一下":murmur(ProcessInfo.processInfo.systemUptime,manual:true)
@@ -807,15 +810,9 @@ class Controller:NSObject,NSApplicationDelegate {
             answer.string = localized("我會在 %@ 分鐘後提醒你。",String(n))
         }else{
             let key = secret.stringValue.trimmingCharacters(in:.whitespaces)
+            if key.isEmpty && Claude.on {askClaude(q);input.stringValue="";return}
             if key.isEmpty && localChatter {
-                busy=true
-                answer.string=L("正在本機思考…")
-                let note=prefs.bool(forKey:"localNotes") ? bot.friend.notes.last ?? "":""
-                LocalAI.generate("你是"+bot.friend.persona+"。請用"+Language.name+"簡短回答，不能操作電腦。",note+"\n"+String(q.prefix(1000))){[weak self] text in
-                    self?.busy=false
-                    self?.answer.string=text.isEmpty ? L("本機模型暫時無法回應，請稍後再試。"):text
-                    self?.answer.scrollToBeginningOfDocument(nil)
-                }
+                askLocal(q)
                 input.stringValue=""
                 return
             }

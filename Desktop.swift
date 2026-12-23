@@ -1,7 +1,13 @@
 import Cocoa
 import SceneKit
 
-let prefs = preview ? UserDefaults(suiteName:"local.desktop.m01.preview")! : UserDefaults.standard
+// Previews start blank in their own suite, so neither real settings nor a crashed run can sway a test.
+let prefs:UserDefaults = {
+    guard preview else{return .standard}
+    let name="local.desktop.m01.preview",suite=UserDefaults(suiteName:name)!
+    suite.removePersistentDomain(forName:name)
+    return suite
+}()
 let preview = CommandLine.arguments.contains("--preview")
 let uptime = {ProcessInfo.processInfo.systemUptime}
 

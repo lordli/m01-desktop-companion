@@ -241,7 +241,7 @@ extension Controller {
             item.target = self
             item.tag = f.rawValue
         }
-        changeFriend(Friend(rawValue:UserDefaults.standard.object(forKey:friendKey) as? Int ?? (secondary ? 1 : 0)) ?? .robot)
+        changeFriend(Friend(rawValue:prefs.object(forKey:friendKey) as? Int ?? (secondary ? 1 : 0)) ?? .robot)
         if secondary {return}
         setupExtras()
         let toggle = menu.addItem(withTitle:"任務完成通知",action:#selector(toggleTasks(_:)),keyEquivalent:"")
@@ -255,7 +255,7 @@ extension Controller {
         changeFriend(f)
         earn(.visit)
         greet()
-        UserDefaults.standard.set(f.rawValue,forKey:friendKey)
+        prefs.set(f.rawValue,forKey:friendKey)
     }
     func changeFriend(_ f:Friend){
         if runtime.meetSide != 0 {primary.endMeeting(uptime())}
@@ -273,7 +273,7 @@ extension Controller {
         }
         tasks.listenLocal()
         item.state = tasks.enabled ? .on : .off
-        UserDefaults.standard.set(!tasks.enabled,forKey:"tasksMuted")
+        prefs.set(!tasks.enabled,forKey:"tasksMuted")
     }
     @objc func testTasks(){
         guard tasks.enabled else {NSSound.beep();return}

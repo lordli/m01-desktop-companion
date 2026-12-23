@@ -1,7 +1,7 @@
 語言|Language|言語|언어
 控制中心|Control Center|コントロールセンター|제어 센터
 桌面夥伴|Desktop companion|デスクトップの仲間|데스크톱 친구
-桌面夥伴  3.5|Companion 3.5|デスクペット 3.5|친구 3.5
+桌面夥伴  3.6|Companion 3.6|デスクペット 3.6|친구 3.6
 總覽|Overview|概要|개요
 夥伴|Pets|仲間|친구
 工作|Tasks|タスク|작업
@@ -482,3 +482,14 @@ Hevy 暫無可讀訓練。|No Hevy workouts to show yet.|Hevyに表示できる�
 孤單|Lonely|さびしい|외로움
 撒嬌|Cuddly|甘えたい|애교 중
 心情 %@ · 體力 %@ · 陪伴 %@|Joy %@ · Energy %@ · Company %@|気分 %@ · 体力 %@ · ふれあい %@|기분 %@ · 체력 %@ · 교감 %@
+使用 Claude 聊天、碎念與問答（Haiku 5.5）|Use Claude for chats, murmurs and questions (Haiku 5.5)|会話・つぶやき・質問にClaudeを使う（Haiku 5.5）|대화, 혼잣말, 질문에 Claude 사용(Haiku 5.5)
+透過這台 Mac 已登入的 Claude Code，會使用你的帳號額度。聊天與碎念只傳角色、時段、心情和是否忙碌，問答會傳你輸入的文字。任務回覆與摘要留在本機。|Uses Claude Code signed in on this Mac and counts toward your account usage. Chats and murmurs send only character, time of day, mood and whether you’re busy. Questions send what you type. Task replies and summaries stay local.|このMacでログイン済みのClaude Codeを使い、アカウントの利用枠を消費します。会話とつぶやきはキャラ・時間帯・気分・忙しさのみ、質問は入力した文章を送信。作業の返信と要約は端末内に残ります。|이 Mac에 로그인된 Claude Code를 사용하며 계정 사용량에 포함됩니다. 대화와 혼잣말은 캐릭터, 시간대, 기분, 바쁨 여부만, 질문은 입력한 글을 전송합니다. 작업 답변과 요약은 로컬에 남습니다.
+測試連線|Test connection|接続テスト|연결 테스트
+Claude 問答附上角色筆記|Include pet notes in Claude questions|Claudeへの質問にペットのメモを添付|Claude 질문에 친구 메모 포함
+找不到 Claude Code|Claude Code not found|Claude Codeが見つかりません|Claude Code를 찾을 수 없음
+未啟用|Off|オフ|꺼짐
+今天 %@ / %@ 次|Today: %@ / %@ calls|今日 %@ / %@ 回|오늘 %@ / %@회
+已達上限，改用內建台詞|Limit reached, using preset lines|上限に達したため定型文を使用|한도 도달, 기본 대사 사용
+請在終端機執行 claude auth login|Run claude auth login in Terminal|ターミナルで claude auth login を実行してください|터미널에서 claude auth login을 실행하세요
+暫時無法使用，稍後再試|Unavailable for now, will retry later|一時的に利用できません。後で再試行します|지금은 사용할 수 없어요. 나중에 다시 시도합니다
+Claude 暫時無法回答。|Claude can’t answer right now.|Claudeは今答えられません。|Claude가 지금은 답할 수 없어요.

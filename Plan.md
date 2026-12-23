@@ -2,6 +2,13 @@
 
 目前版本為 [3.4](https://github.com/lordli/m01-desktop-companion/tree/m01-v3.4)（`2111cb3`）。操作方式與安裝步驟見 [README](README.md)。
 
+## 3.6 已完成
+
+- [x] 選用的 Claude 串接（`Claude.swift`），經由已登入的 Claude Code，預設關閉，不儲存金鑰。
+- [x] 雙寵聊天即時產生，碎念批次產生，助理問答。失敗、逾時或達每日上限時改用內建內容。
+- [x] 測試改用空白的隔離設定，不再受使用者的真實設定或上次中斷的測試影響。
+- [ ] 實機觀察數日，再調整每日上限與 AI 碎念比例。
+
 ## 3.5 已完成
 
 - [x] 模式與情緒改為列舉型別（`Character.swift`）。
@@ -85,5 +92,6 @@
 | `bash build.sh` | 重新建置 App，確認語系資源一起打包。 |
 | `bash test.sh --languages` | 執行回歸測試並產生多語系預覽，至 `.build/test/` 檢查畫面。 |
 | `bash test.sh --local-check` | 已安裝本機模型時，驗證離線摘要。 |
+| `bash test.sh --claude-check` | 實際呼叫 Claude 約 7 次，驗證對話與碎念格式。會計入帳號用量。 |
 
 發布前再確認 Codex 與 Claude Code 同時工作時各自計時，授權及完成通知能打斷遊戲，簡報勿擾不顯示氣泡。升級後應保留角色、親密度、穿搭、語言及既有設定。

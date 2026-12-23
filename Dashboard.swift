@@ -30,6 +30,7 @@ struct Board:View {
     @State private var page=0
     @State private var revision=0
     @State private var notice=""
+    @State private var claudeReply=""
     @State private var confirmClear=false
     @State private var clearWork=false
     @State private var journalPage=false
@@ -55,7 +56,7 @@ struct Board:View {
                     .foregroundStyle(page==i ? .white:.white.opacity(0.72))
                 }
                 Spacer()
-                Label(L("桌面夥伴  3.5"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
+                Label(L("桌面夥伴  3.6"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
             }.padding(.top,55).padding(.bottom,25).padding(.horizontal,16).frame(width:174).background(navy).foregroundStyle(.white)
             TimelineView(.periodic(from:.now,by:1)){context in
                 let _=revision
@@ -279,7 +280,12 @@ struct Board:View {
                     }
                 }
             }
-            if ["aiChatter","noLocalAI","localNotes","noWorkLog"].contains(key) {
+            if key=="claude" {
+                Claude.retryAt=0;Claude.problem=""
+                c.endMeeting(uptime())
+                for p in c.pets {p.runtime.pool=[]}
+            }
+            if ["claude","aiChatter","noLocalAI","localNotes","noWorkLog"].contains(key) {
                 for p in c.pets {p.aiRequest=nil;p.aiLine=nil;p.aiStatus=""}
             }
             refresh()
@@ -307,12 +313,24 @@ struct Board:View {
                 Text(L("簡報標題會在桌面顯示")).font(.caption).foregroundStyle(muted)
             }
             Divider()
+            prefToggle("使用 Claude 聊天、碎念與問答（Haiku 5.5）","claude")
+            Text(L("透過這台 Mac 已登入的 Claude Code，會使用你的帳號額度。聊天與碎念只傳角色、時段、心情和是否忙碌，問答會傳你輸入的文字。任務回覆與摘要留在本機。")).font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
+            HStack {
+                Text(Claude.status).font(.caption).foregroundStyle(muted)
+                Button(L("測試連線")){
+                    Claude.retryAt=0
+                    Claude.generate("用"+Language.name+"說一句簡短問候。","你好"){text in claudeReply=text;refresh()}
+                }.disabled(!Claude.on)
+                Text(claudeReply).font(.caption).lineLimit(1)
+            }
+            prefToggle("Claude 問答附上角色筆記","claudeNotes").disabled(!Claude.on)
+            Divider()
             prefToggle("本機模型未啟用時使用 OpenAI 碎念（可能產生費用）","aiChatter")
             Text(L("每隻角色使用自己助理中的金鑰。只傳角色、時段、心情和工作數量。缺少金鑰或連線失敗時使用本機台詞。")).font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
             ForEach(c.pets,id:\.role){p in
                 HStack {
                     Button(L(p.bot.friend.name)+" · "+L("開啟助理")){p.show()}
-                    Text(L(p.localChatter ? (p.aiStatus.isEmpty ? "本機模型已就緒":p.aiStatus):p.chatterKey.isEmpty ? "未填金鑰":prefs.bool(forKey:"aiChatter") ? (p.aiStatus.isEmpty ? "已就緒":p.aiStatus):"使用本機台詞")).font(.caption).foregroundStyle(muted)
+                    Text(Claude.on ? "Claude":L(p.localChatter ? (p.aiStatus.isEmpty ? "本機模型已就緒":p.aiStatus):p.chatterKey.isEmpty ? "未填金鑰":prefs.bool(forKey:"aiChatter") ? (p.aiStatus.isEmpty ? "已就緒":p.aiStatus):"使用本機台詞")).font(.caption).foregroundStyle(muted)
                 }
             }
         }
