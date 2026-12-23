@@ -1,7 +1,9 @@
+import SwiftUI
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)
 let controller = Controller(), c = controller, b = c.bot, play = c.play
 b.assemble()
+c.language(0)
 for node in b.stage.rootNode.childNodes where node.geometry is SCNPlane {node.isHidden = true}
 c.props.build(b)
 play.build(b)
@@ -25,14 +27,30 @@ func rest(_ a:Double,_ t:Double,_ turn:Double){
         arm.isHidden = b.friend == .robot
     }
 }
+let shell = Bundle(path:"M-01.app")!
+for f in Friend.allCases {NSImage(contentsOf:shell.url(forResource:f.name,withExtension:"png")!)!.setName(f.name)}
+func save(_ img:CGImage,_ name:String){
+    try! NSBitmapImageRep(cgImage:img).representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:folder+"/"+name+".png"))
+}
 func face(_ side:Double){
     c.runtime.meetSide = CGFloat(side)
     b.base.eulerAngles.y = -side*0.2
     b.head.eulerAngles.y = -side*0.61
 }
+if CommandLine.arguments[3].hasPrefix("0") {
+    // The real album cards, one trip each.
+    MainActor.assumeIsolated {
+        for (i,(friend,place)) in [(3,0),(1,3),(6,1),(5,4)].enumerated() {
+            let date = Calendar.current.date(from:DateComponents(year:2026,month:12,day:23-i*2))!
+            let card = ImageRenderer(content:Board(c:c).postcard(Postcard(date:date,friend:friend,place:place)).foregroundStyle(Color(rgb(0x10142e))))
+            card.scale = 3
+            save(card.cgImage!,"card-\(i)")
+        }
+    }
+}
 for f in CommandLine.arguments[3].split(separator:",").map({Friend(rawValue:Int($0)!)!}) {
     b.dress(f)
-    func clip(_ name:String,_ n:Int,_ dim:Int,_ pose:(Double,Double)->Void){
+    func clip(_ name:String,_ n:Int,_ dim:Int,_ from:SCNRenderer=render,_ pose:(Double,Double)->Void){
         for i in 0..<n {
             autoreleasepool {
                 let t = Double(i)/30.0, a = Double.pi*2*Double(i)/Double(n)
@@ -40,9 +58,8 @@ for f in CommandLine.arguments[3].split(separator:",").map({Friend(rawValue:Int(
                 c.props.pose(b,nil,t,-1)
                 for eye in b.eyes {eye.scale.y = max(0.1,min(1,abs(Double(i)-Double(n)*0.69)/2.5))}
                 pose(t,Double(i)/Double(n))
-                let img = render.snapshot(atTime:t,with:CGSize(width:dim,height:dim),antialiasingMode:.multisampling4X)
-                let png = NSBitmapImageRep(cgImage:img.cgImage(forProposedRect:nil,context:nil,hints:nil)!).representation(using:.png,properties:[:])!
-                try! png.write(to:URL(fileURLWithPath:folder+"/\(f.rawValue)-\(name)-\(i).png"))
+                let img = from.snapshot(atTime:t,with:CGSize(width:dim,height:dim),antialiasingMode:.multisampling4X)
+                save(img.cgImage(forProposedRect:nil,context:nil,hints:nil)!,"\(f.rawValue)-\(name)-\(i)")
             }
         }
     }
@@ -74,7 +91,7 @@ for f in CommandLine.arguments[3].split(separator:",").map({Friend(rawValue:Int(
             b.base.position.y += t<0.8 ? 0.36*abs(sin(t*7.854)):0
             c.props.pose(b,nil,t,0.8)
         }
-        if f == .cat {gift(1);five(1)}
+        if f == .cat {gift(1);five(1);clip("crash",150,800){_,u in play.crash(b,u)}}
         else {
             clip("ask",60,700){t,_ in c.props.pose(b,.ask,t,-1)}
             clip("flag",120,900){t,u in
@@ -99,8 +116,46 @@ for f in CommandLine.arguments[3].split(separator:",").map({Friend(rawValue:Int(
         }
         b.cold = false;b.outfit([])
         gift(-1);five(-1)
-    case .shiba:action(.feed,180)
-    case .panda:action(.bath,180)
+        // The app dreams for seven seconds a scene; the film shows three in six and lets a click end it.
+        clip("dream",210,900){t,_ in
+            play.paint(b,.nap,0.5+0.1*sin(t))
+            for eye in b.eyes {eye.scale.y = 0.1}
+            play.imagine([.umbrella,.snack,.gift][min(2,Int(t/1.75))],f)
+            play.dream.isHidden = t>=5.2
+            play.dream.position.y = 1.6+0.05*sin(t*1.3)
+            play.vision.eulerAngles.y = 0.5*sin(t*0.8)
+        }
+    case .shiba:
+        action(.feed,180)
+        prefs.set([0,1,2,3,0,1],forKey:"finds."+f.name)
+        play.began = 12.002
+        clip("dig",210,900){_,u in
+            for arm in b.arms {arm.isHidden = false}
+            play.paint(b,.dig,u)
+        }
+        prefs.removeObject(forKey:"finds."+f.name)
+    case .panda:
+        action(.bath,180)
+        // The visitor leans in from the right edge, so its own window supplies the crop.
+        c.pet.setFrameOrigin(NSPoint(x:c.area.minX,y:c.area.minY))
+        let guest = Guest(f,c,0),door = SCNRenderer(device:MTLCreateSystemDefaultDevice(),options:nil)
+        guest.panel.orderOut(nil)
+        door.scene = guest.bot.stage
+        door.pointOfView = guest.bot.pointOfView
+        guest.bot.stage.background.contents = NSColor.clear
+        for node in guest.bot.stage.rootNode.childNodes where node.geometry is SCNPlane {node.isHidden = true}
+        // Fourteen seconds on the desktop, seven here: skip the quiet middle.
+        clip("visit",210,900,door){t,_ in guest.pose(t<4.4 ? t:t+7)}
+        guest.leave()
+    case .penguin:
+        clip("card",120,900){t,u in
+            b.base.eulerAngles.y = -0.1+0.1*sin(u*Double.pi*2)
+            let arm = b.arms[1],w = sin(u*Double.pi*4)
+            arm.isHidden = false;arm.eulerAngles.z = 1.75+0.08*w
+            play.card.isHidden = false;play.card.scale = V(1,1,1)
+            play.card.position = V(1.55,0.15+0.05*w,1.05)
+            play.card.eulerAngles = V(0,-0.15,0.08*w-0.1)
+        }
     default:break
     }
 }

@@ -1,6 +1,6 @@
 # M-01 工作計畫
 
-目前開發版本為 3.10，最近的標籤是 [3.8](https://github.com/lordli/m01-desktop-companion/tree/m01-v3.8)。原提案 #1～#8 全部完成。操作方式與安裝步驟見 [README](README.md)。
+目前開發版本為 3.10，最近的標籤是 [3.10](https://github.com/lordli/m01-desktop-companion/tree/m01-v3.10)。原提案 #1～#8 全部完成。操作方式與安裝步驟見 [README](README.md)。
 
 ## 待實機驗證
 
