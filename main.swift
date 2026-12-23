@@ -487,14 +487,15 @@ class Controller:NSObject,NSApplicationDelegate {
             tasks.enabled = true
             mode = .sleep
             precondition(tasks.tokens.count == 14)
-            for event in ["start","done"] {
+            // The last one is a memory plugin talking to itself; if it got through, a task would stay running.
+            for (event,cwd) in [("start","/tmp/work"),("done","/tmp/work"),("start",NSHomeDirectory()+"/.claude-mem/observer-sessions")] {
                 let relay=Process()
                 relay.executableURL=Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/m01-event")
                 relay.arguments=["codex",event,"--test"]
                 let pipe=Pipe()
                 relay.standardInput=pipe
                 try! relay.run()
-                pipe.fileHandleForWriting.write(Data(#"{"session_id":"m01-test-fake","prompt":"never forward","last_assistant_message":"修正問題，測試通過 PRIVATE-123"}"#.utf8))
+                pipe.fileHandleForWriting.write(Data(#"{"session_id":"m01-test-fake","cwd":"\#(cwd)","prompt":"never forward","last_assistant_message":"修正問題，測試通過 PRIVATE-123"}"#.utf8))
                 pipe.fileHandleForWriting.closeFile()
                 relay.waitUntilExit()
                 precondition(relay.terminationStatus==0)

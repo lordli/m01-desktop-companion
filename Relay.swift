@@ -23,6 +23,8 @@ func relay() {
     guard args.count >= 3, ["claude","codex"].contains(args[1]),
           let event = try? JSONDecoder().decode(Envelope.self, from: FileHandle.standardInput.readDataToEndOfFile()),
           !event.session_id.isEmpty else { return }
+    // claude-mem runs its own Claude sessions in the background and often kills them mid-turn. They are not your work.
+    if event.cwd?.contains("/.claude-mem/") == true {return}
     let id = SHA256.hash(data: Data(event.session_id.utf8)).prefix(8).map { String(format:"%02x",$0) }.joined()
     let channel = args.contains("--test") ? "local.desktop.m01.sessions.test" : "local.desktop.m01.sessions"
     let labels=args[2]=="done" && event.agent_id==nil ? Topic.labels(event.last_assistant_message ?? ""):[]
