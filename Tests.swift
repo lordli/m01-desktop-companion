@@ -528,6 +528,65 @@ extension Controller {
         language(0)
         print("PASS dreams, pretend crash, digging, postcards and visits, with limits and interruptions")
     }
+    func testAkane(_ other:Controller){
+        precondition(preview)
+        for s in Stance.allCases {for n in [s.rest,s.talk,s.blink] {precondition(Stance.image(n) != nil,"missing akane-"+n)}}
+        precondition(Stance.image("wave-2") != nil && Stance.image("crossed-peek") != nil)
+        for r in Remark.all {precondition(Language.table[r.text] != nil,r.text)}
+        // The gesture tag is read, unknown ones are ignored and never spoken.
+        precondition(Remark.read("[shy] 才沒有").stance == .shy && Remark.read("[shy] 才沒有").text=="才沒有")
+        precondition(Remark.read("[dance] 好").stance == .stand && Remark.read("[dance] 好").text=="好" && Remark.read("好").text=="好")
+        let a=akane
+        for p in pets {p.tasks.active=[:];p.tasks.pending=[];p.until=0;p.showingAlert=false}
+        runtime.muted=false;until=0;deadline=nil;calendarOn=false
+        a.show(true)
+        let t=uptime()
+        a.nextTalk=t-1;a.nextAct=t+99
+        a.tick(t);precondition(a.bubble.isVisible && !a.words.stringValue.isEmpty && a.until>t+3)
+        // The pet no longer chats on its own, but still reports.
+        nextHum=t-1;until=0;murmurs=true;murmur(t);precondition(!bubble.isVisible)
+        let job=tasks.receive("Codex",".start",t,id:"akane");_ = tasks.receive("Codex","",t+1,id:"akane")
+        _ = job;murmur(t+2);precondition(bubble.isVisible)
+        // She waits for that report, and for any pending permission.
+        a.until=0;a.nextTalk=t;a.tick(t+3);precondition(!a.bubble.isVisible)
+        tasks.active=[:];tasks.pending=[];showingAlert=false;until=0;bubble.orderOut(nil)
+        tasks.receive("Codex",".ask",t+4,id:"ask");a.tick(t+5);precondition(!a.bubble.isVisible)
+        tasks.active=[:];tasks.pending=[]
+        a.worked("開始",t);precondition(a.reaction==nil)
+        a.worked("錯誤",t);a.nextTalk=t+999
+        a.tick(t+5);precondition(!a.bubble.isVisible)
+        a.tick(t+10);precondition(a.bubble.isVisible && Remark.error.contains{L($0.text)==a.words.stringValue})
+        // Do not disturb silences her at once.
+        runtime.muted=true;a.tick(t+10.5);precondition(!a.bubble.isVisible);runtime.muted=false
+        // Forecast and calendar are answered on this Mac; everything else goes to Claude with her recent words.
+        var asked=[(String,String)]()
+        Claude.stub={asked.append(($0,$1));return "[tea] 你自己覺得呢？"}
+        prefs.set(true,forKey:"claude");prefs.set(0,forKey:"claudeUsed");Claude.retryAt=0
+        a.pool=[];life.weather="臺北 12°C";life.weatherAt=Date();life.degrees=12;life.wet=false
+        a.ask("今天天氣如何？");precondition(asked.isEmpty && a.words.stringValue.contains("12°C") && a.words.stringValue.contains("外套"))
+        a.ask("我的行程呢");precondition(asked.isEmpty)
+        a.ask("我該學琴嗎");precondition(asked.count==1 && a.stance == .tea && a.words.stringValue=="你自己覺得呢？" && !a.thinking)
+        a.ask("為什麼");precondition(asked[1].1.contains("我該學琴嗎") && asked[1].1.contains("你自己覺得呢") && !asked[1].1.contains("12°C"))
+        Claude.stub=nil;prefs.set(false,forKey:"claude")
+        a.ask("哈囉");precondition(Remark.replies.contains{L($0.text)==a.words.stringValue})
+        a.pokes=[];for i in 0..<4 {a.touched(0.5,t+20+Double(i)*0.2)};precondition(Remark.pokes.contains{L($0.text)==a.words.stringValue})
+        a.touched(0.9,t+40);precondition(Remark.pats.contains{L($0.text)==a.words.stringValue})
+        // Clicks land on her, not on the empty part of the picture.
+        a.take(.stand,t);let f=a.panel.frame
+        precondition(a.solid(CGPoint(x:f.midX,y:f.midY)) && !a.solid(CGPoint(x:f.minX+3,y:f.maxY-3)))
+        a.say("坐",.tea,t);let low=a.bubble.frame.minY;a.say("站",.stand,t);precondition(low<a.bubble.frame.minY-20)
+        for (i,s) in Stance.allCases.enumerated() {
+            a.take(s,t);a.draw(t+1,CGPoint(x:f.midX,y:f.midY))
+            let moved=a.bent(t+0.1).map{$0}
+            precondition(moved.allSatisfy{$0.x.isFinite && $0.y.isFinite} && zip(moved,Akane.still).allSatisfy{abs($0.x-$1.x)<0.06 && abs($0.y-$1.y)<0.04})
+            if let cg=a.view.texture(from:a.scene)?.cgImage() {
+                try! NSBitmapImageRep(cgImage:cg).representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:String(format:"akane-%02d.png",i)))
+            }
+        }
+        a.show(false);precondition(!Akane.on && !a.panel.isVisible)
+        life.weather="";life.degrees=nil;tasks.active=[:];tasks.pending=[];until=0;showingAlert=false
+        print("PASS Akane's pictures, turn-taking with the pets, private forecast and calendar, chat, touch and quiet")
+    }
     func testMemory(_ other:Controller){
         let keys=["noMemory","localNotes","claudeNotes","claude","claudeUsed","claudeDay"]
         defer {Claude.stub=nil;Claude.retryAt=0;for k in keys {prefs.removeObject(forKey:k)};for f in Friend.allCases {_ = f.memory("清除記憶")}}
@@ -864,6 +923,7 @@ extension Controller {
         print("PASS recall both hidden pets")
         testCharacter(b)
         testMemory(b)
+        testAkane(b)
         testLanguages()
         testWorld(b)
         testWhimsy(b)

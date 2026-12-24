@@ -60,7 +60,7 @@ struct Board:View {
                     .foregroundStyle(page==i ? .white:.white.opacity(0.72))
                 }
                 Spacer()
-                Label(L("桌面夥伴  3.10"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
+                Label(L("桌面夥伴  4.0"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
             }.padding(.top,55).padding(.bottom,25).padding(.horizontal,16).frame(width:174).background(navy).foregroundStyle(.white)
             TimelineView(.periodic(from:.now,by:1)){context in
                 let _=revision
@@ -352,7 +352,7 @@ struct Board:View {
             }
             Divider()
             prefToggle("使用 Claude 聊天、碎念與問答（Haiku 5.5）","claude")
-            Text(L("透過這台 Mac 已登入的 Claude Code，會使用你的帳號額度。聊天與碎念只傳角色、時段、心情和是否忙碌，問答會傳你輸入的文字。任務回覆與摘要留在本機。")).font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
+            Text(L("透過這台 Mac 已登入的 Claude Code，會使用你的帳號額度。聊天與碎念只傳角色、時段、心情和是否忙碌，問答會傳你輸入的文字，跟緋音聊天會多傳最近五輪對話。任務回覆與摘要留在本機。")).font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
             HStack {
                 Text(Claude.status).font(.caption).foregroundStyle(muted)
                 Button(L("測試連線")){
@@ -369,12 +369,31 @@ struct Board:View {
             }
         }
     }
+    var akaneOptions:some View {
+        VStack(alignment:.leading,spacing:11){
+            HStack {
+                Text(L("緋音 · 聊天、天氣與行事曆")).font(.headline)
+                Spacer()
+                Toggle(L("在桌面顯示"),isOn:Binding(get:{Akane.on},set:{on in if on != Akane.on {c.toggleAkane()};refresh()})).toggleStyle(.switch).controlSize(.small)
+            }
+            Text(L("點她可以聊天，摸頭、連續戳她會有反應，拖曳可移動，右鍵有更多選項。她在的時候，寵物只回報工作。")).font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
+            Picker(L("主動說話"),selection:Binding(get:{prefs.object(forKey:"akaneTalk") as? Int ?? 1},set:{v in
+                prefs.set(v,forKey:"akaneTalk");c.akane.nextTalk=uptime()+Akane.pauses[v];refresh()
+            })){Text(L("約 1 分鐘")).tag(0);Text(L("約 2 分鐘")).tag(1);Text(L("約 5 分鐘")).tag(2);Text(L("只回應我")).tag(3)}.pickerStyle(.segmented)
+            Picker(L("大小"),selection:Binding(get:{prefs.object(forKey:"akaneSize") as? Int ?? 1},set:{v in
+                prefs.set(v,forKey:"akaneSize");c.akane.resize();refresh()
+            })){Text(L("小")).tag(0);Text(L("中")).tag(1);Text(L("大")).tag(2)}.pickerStyle(.segmented)
+            prefToggle("用 Mac 內建語音說話","akaneVoice")
+        }
+    }
     var options:some View {
         ScrollView {
             VStack(alignment:.leading,spacing:15){
                 Picker(L("語言"),selection:Binding(get:{Language.index},set:{c.language($0);refresh()})){
                     ForEach(Language.names.indices,id: \.self){i in Text(Language.names[i]).tag(i)}
                 }.pickerStyle(.segmented)
+                akaneOptions
+                Divider()
                 HStack {
                     Text(L("桌面與電池")).font(.headline)
                     Spacer()

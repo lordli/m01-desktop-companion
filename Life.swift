@@ -71,7 +71,7 @@ final class Life {
             else if last>0 {active += t-last}
             last = t
             if active>=3000 && !prefs.bool(forKey:"noBreak") {
-                messages.append(Self.breakLine(f,count:count(),hour:Calendar.current.component(.hour,from:Date())))
+                messages.append(Akane.on ? Remark.rest.randomElement()!.text:Self.breakLine(f,count:count(),hour:Calendar.current.component(.hour,from:Date())))
                 active = 0
             }
             if let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),

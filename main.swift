@@ -151,6 +151,7 @@ class Controller:NSObject,NSApplicationDelegate {
     lazy var workLog=WorkLog.load()
     let friends = NSMenu()
     let tasks = Tasks()
+    lazy var akane=Akane(self)
     var heartUntil=0.0,spinUntil=0.0
     var cheer = 0.0
     static let smallFrame = NSRect(x:0,y:0,width:125,height:125)
@@ -328,9 +329,10 @@ class Controller:NSObject,NSApplicationDelegate {
                 primary.cheer=cheer;other.cheer=cheer
             }
         }
-        let event = ready && task == nil ? upcoming(t):nil
+        // With Akane around, the day belongs to her and the pets only report work.
+        let event = ready && task == nil && !Akane.on ? upcoming(t):nil
         let canRemind = ready && task == nil && event == nil && !secondary && deadline == nil
-        let reminder = canRemind ? morning(t) ?? life.check(t,bot.friend,jobs.count):nil
+        let reminder = canRemind && !Akane.on ? morning(t) ?? life.check(t,bot.friend,jobs.count):nil
         let news=canRemind && reminder==nil && !GitHub.queue.isEmpty ? GitHub.queue.removeFirst():nil
         if let news {primary.journal.append(news.text,"提醒")}
         var mail:String?
@@ -354,7 +356,7 @@ class Controller:NSObject,NSApplicationDelegate {
         }
         let social = ready && alert == nil && tasks.running.isEmpty ? runtime.socialLine:nil
         if social != nil {runtime.socialLine=nil}
-        let auto = tasks.pending.isEmpty && runtime.meetSide == 0 && !tasks.running.contains(where:{$0.phase == .ask}) && murmurs && t >= nextHum && deadline == nil && !panel.isVisible
+        let auto = tasks.pending.isEmpty && runtime.meetSide == 0 && !tasks.running.contains(where:{$0.phase == .ask}) && murmurs && t >= nextHum && deadline == nil && !panel.isVisible && !Akane.on
         if ready && (alert != nil || social != nil || manualPending || auto) {
             showingAlert = alert != nil
             let useAI = !Claude.on && localChatter
@@ -429,6 +431,7 @@ class Controller:NSObject,NSApplicationDelegate {
         motion.chase = prefs.bool(forKey:"chase")
         menu.addItem(withTitle:"控制中心",action:#selector(openDashboard),keyEquivalent:"").target=self
         menu.addItem(withTitle:"摸摸頭",action:#selector(pat),keyEquivalent:"").target=self
+        if !secondary {menu.addItem(withTitle:"緋音",action:#selector(toggleAkane),keyEquivalent:"").target=self}
         if !secondary {menu.addItem(withTitle:"一起玩",action:#selector(meetNow),keyEquivalent:"").target=self}
         menu.addItem(withTitle:"回小屋／出門",action:#selector(goHome),keyEquivalent:"").target=self
         setupPlay()
@@ -457,6 +460,7 @@ class Controller:NSObject,NSApplicationDelegate {
             c.place(CGPoint(x:left+CGFloat(i)*gap,y:point.y))
             c.pet.orderFrontRegardless()
         }
+        if Akane.on {akane.move(CGPoint(x:point.x+60,y:screen.minY));akane.dropped();akane.panel.orderFrontRegardless()}
     }
     func applicationShouldHandleReopen(_ sender:NSApplication,hasVisibleWindows flag:Bool)->Bool {
         recallPets()
@@ -477,6 +481,7 @@ class Controller:NSObject,NSApplicationDelegate {
             }
             pair(!prefs.bool(forKey:"solo"))
             for p in pets {p.earn(.visit);p.greet()}
+            if !prefs.bool(forKey:"noAkane") {toggleAkane()}
             recallEnabled=m01RegisterRecall { controller.recallPets() }
             if recallEnabled {menu.insertItem(withTitle:"召回全部  ⌃⌥⌘M",action:#selector(action(_:)),keyEquivalent:"",at:1).target=self}
         }
@@ -643,6 +648,7 @@ class Controller:NSObject,NSApplicationDelegate {
         if panel.isVisible {state.stringValue = L(bot.friend.name)+"    /    "+L(mode.rawValue)+(remain>0 ? "     ◷  "+String(format:"%02d:%02d",remain/60,remain%60) : "")
         }
         murmur(t)
+        if !secondary {akane.tick(t)}
         // Checking must not wait for a free bubble, or busy sessions would delay it.
         if !secondary && !runtime.quiet && deadline==nil {GitHub.tick(t)}
         wearChip()
@@ -747,6 +753,7 @@ class Controller:NSObject,NSApplicationDelegate {
         case "隱藏／顯示":
             let hide=pet.isVisible
             for c in pets {c.runtime.manuallyHidden=hide;if hide {c.pet.orderOut(nil)} else {c.pet.orderFrontRegardless()}}
+            if Akane.on {if hide {akane.panel.orderOut(nil)} else {akane.panel.orderFrontRegardless()}}
         case "召回全部  ⌃⌥⌘M":recallPets()
         case "召回":
             motion.reset()

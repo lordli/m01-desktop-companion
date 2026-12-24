@@ -156,6 +156,7 @@ extension Controller {
             if suffix==".error" {c.feel(.error)}
             if let kind=[".start":"開始",".ask":"等待授權",".error":"錯誤",".interrupt":"中斷","":"回覆"][suffix] {
                 journal.append(job.label+(job.recap.isEmpty ? "":"  "+job.recap),kind)
+                akane.worked(kind,stamp)
                 if ["中斷","錯誤","回覆"].contains(kind) {journal.add(kind);workLog.record(job,kind,stamp)}
             }
             if c.runtime.quiet {c.tasks.pending.removeAll()}
@@ -188,6 +189,7 @@ extension Controller {
             else if c.motion.destination != nil {continue}
             c.place(center)
         }
+        if Akane.on {akane.resize()}
     }
     func pair(_ on:Bool){
         if on,partner == nil {
