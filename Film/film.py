@@ -1,7 +1,7 @@
 """Generate 1080p product film from M-01's animated SceneKit passes."""
 from PIL import Image,ImageDraw,ImageFont,ImageColor,ImageFilter
 from math import sin,cos,pi,exp
-import numpy as np,glob,sys,subprocess,os,functools,random
+import numpy as np,wave,glob,sys,subprocess,os,functools,random
 from pathlib import Path
 W,H=1920,1080
 T=Path(sys.argv[1])
@@ -105,6 +105,16 @@ def pet(f,x,floor,w,t,act='idle',sh=True):
     a=Image.open(D/f'{f}-{act}-{index}.png').convert('RGBA')
     if w!=a.width:a=a.resize((w,w),Image.Resampling.BICUBIC)
     im.paste(a,(round(x-w*.5),round(floor-w*(.852 if f==0 else .808))),a)
+def akane(name,x,floor,h,t,sh=True):
+    index=min(frames('akane',name)-1,max(0,int(t*30+.01)))
+    a=Image.open(D/f'akane-{name}-{index}.png').convert('RGBA')
+    h=round(h);w=round(a.width*h/a.height)
+    if sh:shadow(x,floor,int(w*.8),80)
+    a=a.resize((w,h),Image.Resampling.LANCZOS)
+    im.paste(a,(round(x-w/2),round(floor-h*.9635)),a)
+def says(x,y,s,size=38,q=1,tail=0):bubble(x,y,s,size,'#FFFBF8','#40213A',q,tail)
+def length(i):
+    with wave.open(str(T/f'voice{i}.wav')) as w:return w.getnframes()/w.getframerate()
 def cursor(x,y,scale=1):
     points=[(0,0),(2,58),(16,44),(28,69),(41,63),(29,39),(49,39)]
     p=[(x+a*scale,y+b*scale) for a,b in points]
@@ -367,18 +377,69 @@ def memory(t):
     lines=['吼！小小聲的那種。','Roar! A tiny one.','がおー！小声でね。','吼！小小声的那种。','어흥! 작게 말이야.']
     k=min(4,int(max(0,t-.6)/1.05))
     if t>.6:bubble(1390,424,lines[k],42,indigo,white,(t-.6-k*1.05)/.25 if t<5.9 else 1,-20)
+def meet(t):
+    begin(bg(7).copy());brand()
+    tag(126,258,'新夥伴','#8A3A55')
+    txt((119,392),'這位是緋音。',84,night,10,stroke=1)
+    for i,s in enumerate(['寵物回報工作，','她陪你聊天、看天氣、記行程。']):
+        txt((124,520+62*i),s,42,'#6B4358',10)
+    txt((124,700),'嘴硬，心軟，還會跟你頂嘴。',36,'#8A6276',6)
+    circle(1390,600,400,'#FFC3D3')
+    akane('meet',1390+260*(1-ease(t/.8)),1030,850,t)
+    if .5<t<3.8:says(1390,130,'早安。我可沒有特地等你喔。',40,(t-.5)/.35,20)
+    if t>4:says(1390,130,'記得帶傘。…才不是擔心你。',40,(t-4)/.35,20)
+def voice(t):
+    begin(bg(3).copy());brand(True)
+    txt((119,300),'她真的會說話，',79,white,10,stroke=1)
+    txt((119,411),'中文、日文都行。',79,white,10,stroke=1)
+    txt((124,520),'聲音在你的 Mac 上產生，不用連網。',37,ice,6)
+    ja=ease((t-4.55)/.2)
+    rect(124,620,560,96,48,'#2B2F66');rect(132+276*ja,628,268,80,40,'#C0486B')
+    mid(266,666,'中文',36,white);mid(542,666,'日本語',36,white)
+    if t>5:txt((130,770),'日文語音，中文字幕',32,'#B9BCE8',6)
+    akane('voice',1390,1030,850,t,False)
+    if 1<t<4.4:says(1390,130,'你終於想起我了？我才沒有在等你。',38,(t-1)/.35,20)
+    if t>5:says(1390,130,'你終於想起我了？我才沒有在等你。',38,(t-5)/.35,20)
+    for i,(at,n) in enumerate([(1,length(0)),(5,length(1))]):
+        if at<t<at+n:
+            for k in range(7):
+                h=14+44*abs(sin(t*9+k*1.3))*sin(pi*(k+1)/8);rect(140+k*26,870-h/2,14,h,7,'#FF9DB6')
+    if 3.6<t<5.3:
+        k=ease((t-3.6)/.8);x=760+(560-760)*k;y=960+(690-960)*k
+        click(x,y,t-4.5);cursor(x,y,1.13)
+def visit(t):
+    begin(bg(5).copy());brand()
+    mid(960,190,'閒下來，她會去找寵物玩。',78,night,10,1)
+    h=760;w=h*2/3;stop=800+w*.33
+    circle(860,690,300,'#FFDCA6')
+    pet(1,800,945,288,t)
+    akane('visit',stop+h*.85*5.5/6*max(0,2.2-t),1000-h*.0365,h,t)
+    if 2.2<t<4.3:says(1130,420,'過來，你頭上沾到灰塵了…才不是想摸你。',36,(t-2.2)/.35,-90)
+    if 4.4<t<6:bubble(600,600,'再摸一下嘛！',36,q=(t-4.4)/.35,tail=110)
+    if t>6:says(1130,420,'…就、就一下。不准告訴別人。',36,(t-6)/.35,-90)
+    if t>3:
+        for i in range(3):
+            u=((t-3)*.6+i/3)%1;star(700-30*i+14*sin(t*3+i),760-150*u,17*(1-u),'#FF7FA0')
+def gown(t):
+    begin(bg(0).copy());brand(True)
+    txt((119,392),'今晚，換上星夜禮服。',84,white,10,stroke=1)
+    txt((124,512),'日常服與禮服，右鍵就能換裝。',40,ice,6)
+    for j,(x,y) in enumerate([(975,240),(1710,250),(1080,725),(1784,560),(620,690)]):star(x,y+10*sin(t*2+j),24+9*sin(4*t+j),ice if j%2 else yellow)
+    h=850;akane('gown',1380+h*.85*5.5/6*max(0,2.2-t),1030,h,t)
+    if t>2.3:says(1380,130,'你認真的樣子…還、還可以啦。',40,(t-2.3)/.35,20)
 def end(t):
     begin(bg(3).copy())
     mid(960,238,'M-01',176,white,-8)
     mid(960,410,'你的 AI 桌面夥伴',65,ice,10,1)
     for i,f in enumerate([4,2,1,0,3,5,6]):
-        x=213+i*249
+        x=160+i*222
         y=935+550*(1-pop((t-abs(i-3)*.1)/.6))
-        shadow(x,y,300,150)
-        pet(f,x,y,352+58*(f==0),t+.68*i,sh=False)
-    for i,(x,y) in enumerate([(480,351),(1441,180),(123,560),(1790,520)]):star(x,y,32+9*sin(5*t+i),[yellow,ice][i%2])
-SCENES=[(0,intro),(4,cast),(10,desk),(15,duo),(27,pulls),(36,morning),(42,care),(48,pals),(54,whim),(61,finds),(68,trip),(74,memory),(80,end)]
-LENGTH=84
+        shadow(x,y,270,150)
+        pet(f,x,y,316+50*(f==0),t+.68*i,sh=False)
+    for i,(x,y) in enumerate([(480,351),(1441,180),(123,560),(1500,470)]):star(x,y,32+9*sin(5*t+i),[yellow,ice][i%2])
+    akane('bye',1752+500*(1-ease((t-.5)/.6)),955,560,t)
+SCENES=[(0,intro),(4,cast),(10,desk),(15,duo),(27,pulls),(36,morning),(42,care),(48,pals),(54,whim),(61,finds),(68,trip),(74,memory),(80,meet),(88,voice),(98,visit),(106,gown),(112,end)]
+LENGTH=116
 def frame(n):
     t=n/30
     at,scene=[x for x in SCENES if x[0]<=t][-1]
@@ -392,7 +453,7 @@ def frame(n):
     return im
 if __name__=='__main__':
     if len(sys.argv)==2:
-        times=[2.3,8.4,12.4,17.5,21.6,24.4,28.8,31.6,34.2,39.8,45,49.6,53.1,56,59.5,60.6,63.4,66.2,71,73.5,76,78.2,83]
+        times=[2.3,8.4,12.4,17.5,21.6,24.4,28.8,31.6,34.2,39.8,45,49.6,53.1,56,59.5,60.6,63.4,66.2,71,73.5,76,78.2,82,86.5,90.5,95.5,99,103,105.5,107,110.5,115]
         sheet=Image.new('RGB',(1920,360*((len(times)+2)//3)))
         for i,t in enumerate(times):
             a=frame(round(t*30))
