@@ -209,17 +209,17 @@ extension Controller {
             if !pet.isVisible {c.pet.orderOut(nil);c.runtime.manuallyHidden=runtime.manuallyHidden}
             c.tasks.pending = tasks.pending.filter{$0.source == "Claude Code"}
             tasks.pending.removeAll{$0.source == "Claude Code"}
-            menu.item(withTitle:L("Claude 夥伴"))?.submenu = c.menu
+            menu.find(L("Claude 夥伴"))?.submenu = c.menu
         } else if !on,let c = partner {
             endMeeting(uptime());tasks.active.merge(c.tasks.active){a,_ in a}
             tasks.pending += c.tasks.pending
             c.badge.orderOut(nil);c.pet.orderOut(nil);c.panel.orderOut(nil);c.bubble.orderOut(nil);c.chip.orderOut(nil)
-            menu.item(withTitle:L("Claude 夥伴"))?.submenu = nil
+            menu.find(L("Claude 夥伴"))?.submenu = nil
             if let monitor = c.monitor {NSEvent.removeMonitor(monitor)}
             partner = nil
         }
-        menu.item(withTitle:L("Claude 夥伴"))?.isHidden = !on
-        menu.item(withTitle:L("雙寵物模式"))?.state = on ? .on:.off
+        menu.find(L("Claude 夥伴"))?.isHidden = !on
+        menu.find(L("雙寵物模式"))?.state = on ? .on:.off
     }
     func drop(){
         let m=motion

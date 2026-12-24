@@ -38,8 +38,10 @@ struct Board:View {
     @State private var chosen:Friend?
     @State private var fresh=""
     @State private var doomed:String?
-    let sections=["總覽","夥伴","工作","通知","設定","工作週報","養成","寵物小屋","記憶"]
-    let glyph=["square.grid.2x2.fill","pawprint.fill","laptopcomputer","bell.fill","slider.horizontal.3","chart.bar.fill","medal.fill","house.fill","brain.head.profile"]
+    let sections=["總覽","夥伴","工作","通知","設定","工作週報","養成","寵物小屋","記憶","緋音"]
+    let glyph=["square.grid.2x2.fill","pawprint.fill","laptopcomputer","bell.fill","slider.horizontal.3","chart.bar.fill","medal.fill","house.fill","brain.head.profile","heart.fill"]
+    // Akane sits next to the pets; page numbers stay as they are.
+    let order=[0,1,9,2,3,4,5,6,7,8]
     func refresh(){revision+=1}
     var body:some View {
         HStack(spacing:0){
@@ -49,18 +51,18 @@ struct Board:View {
                         .frame(width:39,height:30).background(.white.opacity(0.14),in:RoundedRectangle(cornerRadius:12))
                     Text("M-01").font(.system(size:23,weight:.heavy,design:.rounded))
                 }.padding(.horizontal,12).padding(.bottom,28)
-                ForEach(0..<sections.count,id:\.self){i in
+                ForEach(order,id:\.self){i in
                     Button{page=i;notice=""} label:{
                         HStack(spacing:13){
                             Image(systemName:glyph[i]).frame(width:21)
                             Text(L(sections[i])).lineLimit(1).minimumScaleFactor(0.8).fontWeight(.semibold)
                             Spacer()
-                        }.padding(.horizontal,14).frame(height:40).contentShape(Rectangle())
+                        }.padding(.horizontal,14).frame(height:37).contentShape(Rectangle())
                     }.buttonStyle(.plain).background(page==i ? Color.white.opacity(0.16):Color.clear,in:RoundedRectangle(cornerRadius:11))
                     .foregroundStyle(page==i ? .white:.white.opacity(0.72))
                 }
                 Spacer()
-                Label(L("桌面夥伴  4.0"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
+                Label(L("桌面夥伴  4.1"),systemImage:"sparkles").font(.system(size:12,weight:.medium)).foregroundColor(.white.opacity(0.75)).padding(.leading,10)
             }.padding(.top,55).padding(.bottom,25).padding(.horizontal,16).frame(width:174).background(navy).foregroundStyle(.white)
             TimelineView(.periodic(from:.now,by:1)){context in
                 let _=revision
@@ -84,6 +86,7 @@ struct Board:View {
                     else if page==6 {if journalPage {diary}else{growthPage}}
                     else if page==7 {cottage}
                     else if page==8 {memories}
+                    else if page==9 {akanePage}
                     else {options}
                     Spacer(minLength:0)
                 }.padding(.horizontal,28).padding(.top,37).padding(.bottom,17)
@@ -228,7 +231,7 @@ struct Board:View {
                     ForEach(["爬上視窗","跳上 Dock","下一個螢幕","探頭"],id:\.self){title in
                         Button(L(title)){c.adventure(title)}.disabled(!c.jobs.isEmpty || c.runtime.quiet)
                     }
-                    if let item=c.menu.item(withTitle:L("桌面互動與提醒"))?.submenu?.item(withTag:2){
+                    if let item=c.menu.find(L("桌面互動與提醒"))?.submenu?.item(withTag:2){
                         Toggle(L("游標追逐"),isOn:Binding(get:{c.motion.chase},set:{_ in c.extra(item);refresh()})).toggleStyle(.switch).controlSize(.small)
                     }
                 }
@@ -241,7 +244,7 @@ struct Board:View {
                         Button(L(game.rawValue)){c.playTogether(game);refresh()}
                     }
                 }.frame(width:182).disabled(c.partner==nil || prefs.bool(forKey:"noSocial") || !c.pets.allSatisfy{$0.freeToPlay})
-                HStack{Button(L("一起玩")){c.meetNow()}.disabled(c.partner==nil || prefs.bool(forKey:"noSocial"));Button(L("測試工作動畫")){if let item=c.menu.item(withTitle:L("測試工作動畫")){c.extra(item)}}}
+                HStack{Button(L("一起玩")){c.meetNow()}.disabled(c.partner==nil || prefs.bool(forKey:"noSocial"));Button(L("測試工作動畫")){if let item=c.menu.find(L("測試工作動畫")){c.extra(item)}}}
                 Text(L("工作、提醒與勿擾期間暫停玩耍。單擊開助理，雙擊切換工作視窗。提醒顯示時，點一下直接前往。")).font(.caption).foregroundStyle(muted)
             }.padding(3)
         }
@@ -289,9 +292,8 @@ struct Board:View {
         }.padding(15).background(.white,in:RoundedRectangle(cornerRadius:14))
     }
     func menuToggle(_ name:String)->some View {
-        Toggle(L(name),isOn:Binding(get:{c.menu.item(withTitle:L(name))?.state == .on},set:{_ in
-            let i=c.menu.indexOfItem(withTitle:L(name))
-            if i>=0 {c.menu.performActionForItem(at:i)}
+        Toggle(L(name),isOn:Binding(get:{c.menu.find(L(name))?.state == .on},set:{_ in
+            if let item=c.menu.find(L(name)),let home=item.menu {home.performActionForItem(at:home.index(of:item))}
             refresh()
         })).toggleStyle(.switch).controlSize(.small)
     }
@@ -338,7 +340,7 @@ struct Board:View {
             })).toggleStyle(.switch).controlSize(.small).disabled(preview)
             HStack {
                 Button(L("天氣城市…")){
-                    if let item=c.menu.item(withTitle:L("桌面互動與提醒"))?.submenu?.item(withTag:7){c.extra(item)}
+                    if let item=c.menu.find(L("桌面互動與提醒"))?.submenu?.item(withTag:7){c.extra(item)}
                 }
                 Button(L("選擇行事曆…")){c.chooseCalendar()}
                 Text(L("簡報標題會在桌面顯示")).font(.caption).foregroundStyle(muted)
@@ -369,21 +371,45 @@ struct Board:View {
             }
         }
     }
-    var akaneOptions:some View {
-        VStack(alignment:.leading,spacing:11){
-            HStack {
-                Text(L("緋音 · 聊天、天氣與行事曆")).font(.headline)
-                Spacer()
-                Toggle(L("在桌面顯示"),isOn:Binding(get:{Akane.on},set:{on in if on != Akane.on {c.toggleAkane()};refresh()})).toggleStyle(.switch).controlSize(.small)
-            }
-            Text(L("點她可以聊天，摸頭、連續戳她會有反應，拖曳可移動，右鍵有更多選項。她在的時候，寵物只回報工作。")).font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
-            Picker(L("主動說話"),selection:Binding(get:{prefs.object(forKey:"akaneTalk") as? Int ?? 1},set:{v in
-                prefs.set(v,forKey:"akaneTalk");c.akane.nextTalk=uptime()+Akane.pauses[v];refresh()
-            })){Text(L("約 1 分鐘")).tag(0);Text(L("約 2 分鐘")).tag(1);Text(L("約 5 分鐘")).tag(2);Text(L("只回應我")).tag(3)}.pickerStyle(.segmented)
-            Picker(L("大小"),selection:Binding(get:{prefs.object(forKey:"akaneSize") as? Int ?? 1},set:{v in
-                prefs.set(v,forKey:"akaneSize");c.akane.resize();refresh()
-            })){Text(L("小")).tag(0);Text(L("中")).tag(1);Text(L("大")).tag(2)}.pickerStyle(.segmented)
-            prefToggle("用 Mac 內建語音說話","akaneVoice")
+    var akanePage:some View {
+        ScrollView {
+            HStack(alignment:.top,spacing:20){
+                VStack(spacing:9){
+                    if let image=Stance.image("stand") {Image(nsImage:image).resizable().scaledToFit().frame(width:170,height:255).opacity(Akane.on ? 1:0.4)}
+                    Toggle(L("在桌面顯示"),isOn:Binding(get:{Akane.on},set:{on in if on != Akane.on {c.toggleAkane()};refresh()})).toggleStyle(.switch).controlSize(.small)
+                    Group {
+                        Button(L("跟緋音聊天")){c.akane.openChat()}
+                        Button(L("今天的安排")){c.akane.sayDay(uptime())}
+                        Button(L("去找寵物")){c.akane.seek()}
+                    }.disabled(!Akane.on)
+                }.frame(width:180)
+                VStack(alignment:.leading,spacing:12){
+                    Text(L("聊天、天氣與行事曆")).font(.headline)
+                    Text(L("點她可以聊天，摸頭、連續戳她會有反應，拖曳可移動，右鍵有更多選項。她在的時候，寵物只回報工作。")).font(.caption).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
+                    akanePicker("服裝",Stance.outfits,Stance.outfit){c.akane.wear($0)}
+                    akanePicker("主動說話",["約 1 分鐘","約 2 分鐘","約 5 分鐘","只回應我"],prefs.object(forKey:"akaneTalk") as? Int ?? 1){prefs.set($0,forKey:"akaneTalk");c.akane.nextTalk=uptime()+Akane.pauses[$0]}
+                    akanePicker("大小",["小","中","大"],prefs.object(forKey:"akaneSize") as? Int ?? 1){prefs.set($0,forKey:"akaneSize");c.akane.resize()}
+                    prefToggle("在桌面走動","akaneStay",true)
+                    prefToggle("空閒時去找寵物互動","akaneAlone",true)
+                    prefToggle("用語音說話","akaneVoice")
+                    if prefs.bool(forKey:"akaneVoice") {
+                        if Language.index != 2 {akanePicker("說話的語言",[Language.name,"日本語"],prefs.bool(forKey:"akaneJapanese") ? 1:0){prefs.set($0==1,forKey:"akaneJapanese");c.akane.hush()}}
+                        Text(L(Speech.ready ? "使用緋音自己的聲音，在這台 Mac 上產生。":"尚未安裝緋音的聲音，先用 Mac 內建語音。")).font(.caption).foregroundStyle(muted)
+                    }
+                    Divider()
+                    Text(L("聊天方式")+"： "+(Claude.on ? "Claude":L(c.localChatter ? "本機模型已就緒":"使用本機台詞"))).font(.caption).foregroundStyle(muted)
+                    HStack {
+                        Button(L("天氣城市…")){if let item=c.menu.find(L("桌面互動與提醒"))?.submenu?.item(withTag:7){c.extra(item)}}
+                        Button(L("選擇行事曆…")){c.chooseCalendar()}
+                    }
+                }.frame(maxWidth:.infinity,alignment:.leading)
+            }.padding(18).background(.white,in:RoundedRectangle(cornerRadius:18))
+        }
+    }
+    func akanePicker(_ title:String,_ names:[String],_ value:Int,_ set:@escaping(Int)->Void)->some View {
+        VStack(alignment:.leading,spacing:4){
+            Text(L(title)).font(.system(size:13,weight:.medium))
+            Picker("",selection:Binding(get:{value},set:{set($0);refresh()})){ForEach(names.indices,id:\.self){Text(L(names[$0])).tag($0)}}.pickerStyle(.segmented).labelsHidden()
         }
     }
     var options:some View {
@@ -392,8 +418,6 @@ struct Board:View {
                 Picker(L("語言"),selection:Binding(get:{Language.index},set:{c.language($0);refresh()})){
                     ForEach(Language.names.indices,id: \.self){i in Text(Language.names[i]).tag(i)}
                 }.pickerStyle(.segmented)
-                akaneOptions
-                Divider()
                 HStack {
                     Text(L("桌面與電池")).font(.headline)
                     Spacer()

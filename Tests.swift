@@ -571,6 +571,15 @@ extension Controller {
         a.ask("哈囉");precondition(Remark.replies.contains{L($0.text)==a.words.stringValue})
         a.pokes=[];for i in 0..<4 {a.touched(0.5,t+20+Double(i)*0.2)};precondition(Remark.pokes.contains{L($0.text)==a.words.stringValue})
         a.touched(0.9,t+40);precondition(Remark.pats.contains{L($0.text)==a.words.stringValue})
+        // In Japanese she reads our own lines from the table and Claude's from the half after the bar; the bubble stays Chinese.
+        prefs.set(true,forKey:"akaneJapanese");prefs.set(true,forKey:"akaneVoice")
+        for r in Remark.all {precondition(Akane.aloud(L(r.text),nil)==(Language.table[r.text]![2],2))}
+        let two=Remark.read(Language.output("[shy] 会议很长｜[shy] 会議、長かったわね。"))
+        precondition(two.stance == .shy && two.text=="會議很長" && two.spoken=="会議、長かったわね。" && Remark.read("好｜好").spoken==nil)
+        precondition(Akane.aloud("沒有翻譯的句子",nil)==("沒有翻譯的句子",Language.index) && Akane.both.contains("日文"))
+        precondition(Language.kana(Language.inJapanese{a.weather()}) && Language.index==0 && a.weather().contains("外套"))
+        prefs.set(false,forKey:"akaneJapanese");precondition(Akane.aloud("好","はい")==("好",0) && Akane.both.isEmpty)
+        prefs.set(false,forKey:"akaneVoice")
         // Clicks land on her, not on the empty part of the picture.
         a.take(.stand,t);let f=a.panel.frame
         precondition(a.solid(CGPoint(x:f.midX,y:f.midY)) && !a.solid(CGPoint(x:f.minX+3,y:f.maxY-3)))
@@ -583,6 +592,57 @@ extension Controller {
                 try! NSBitmapImageRep(cgImage:cg).representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:String(format:"akane-%02d.png",i)))
             }
         }
+        // Walking: steps change, she faces the way she goes, arrives, and talking or dragging stops her.
+        for i in 1...Akane.steps {precondition(Stance.image("walk-\(i)") != nil,"missing akane-walk-\(i)")}
+        precondition(Remark.read("[walk] 走").stance == .stand)
+        a.move(CGPoint(x:area.midX,y:area.minY));let from=a.panel.frame.minX;var steps=Set<String>(),clock=t+50
+        a.stroll(clock,to:from-400);precondition(a.stance == .walk && a.goal != nil)
+        for _ in 0..<30 {clock+=0.04;a.draw(clock,.zero);steps.insert(a.shown)}
+        precondition(a.panel.frame.minX<from && a.body.xScale==1 && steps.count==Akane.steps)
+        for _ in 0..<400 where a.goal != nil {clock+=0.04;a.draw(clock,.zero)}
+        precondition(a.goal==nil && a.stance == .stand && abs(a.panel.frame.minX-(from-400))<2)
+        a.stroll(clock,to:from);a.draw(clock+0.04,.zero);precondition(a.body.xScale == -1)
+        a.say("停",.crossed,clock+1);a.draw(clock+1.1,.zero);precondition(a.goal==nil && a.body.xScale==1)
+        a.stroll(clock+2,to:from+100000);precondition(a.goal!<=area.maxX);a.halt();precondition(a.goal==nil)
+        // Every gesture has a painting in every outfit, and changing clothes keeps the choice.
+        for n in Stance.outfits.indices {
+            a.wear(n)
+            for s in Stance.allCases {
+                a.take(s,clock);a.draw(clock+0.05,.zero);precondition(a.stance==s.worn && !a.shown.isEmpty)
+                for f in [s.worn.rest,s.worn.talk,s.worn.blink] {precondition(Stance.image(f) != nil,"missing \(n) "+f)}
+            }
+            for i in 1...Akane.steps {precondition(Stance.image("walk-\(i)") != nil)}
+            precondition(Stance.image("crossed-peek") != nil && Stance.outfit==n)
+        }
+        precondition(Stance.pet.worn == .shy);a.wear(0);precondition(Stance.pet.worn == .pet)
+        // Visits: she walks over, both speak in turn, the pet reacts, and work ends it at once.
+        for k in Visit.allCases {for l in k.scripts {precondition(l.count==3 && l.allSatisfy{Language.table[$0] != nil},l[0])}}
+        for (i,k) in Visit.allCases.enumerated() {
+            for p in pets {p.mode = .stay;p.until=0;p.showingAlert=false;p.runtime.socialLine=nil;p.play.action=nil;p.place(CGPoint(x:area.minX+(p.secondary ? 900:i%2==0 ? 300:900),y:area.minY))}
+            a.move(CGPoint(x:area.minX+(i%2==0 ? 700:300),y:area.minY));other.runtime.manuallyHidden=true;other.pet.orderOut(nil)
+            clock+=100;precondition(a.visit(clock,k) && a.stance == .walk)
+            for _ in 0..<200 where a.goal != nil {clock+=0.04;a.draw(clock,.zero);a.tick(clock)}
+            a.tick(clock);precondition(a.outing?.met != nil && a.stance==k.stance && a.bubble.isVisible)
+            precondition(abs(a.panel.frame.midX-pet.frame.midX)<a.panel.frame.width*0.6)
+            a.draw(clock,.zero);if k.stance.sided {precondition((a.body.xScale<0)==(a.panel.frame.midX<pet.frame.midX))}
+            a.tick(clock+3.6);precondition(a.outing!.script[1]==runtime.socialLine && (k != .treat || play.action == .feed))
+            a.tick(clock+7.4);precondition(a.stance==k.after)
+            if k == .quarrel {
+                tasks.receive("Codex",".start",clock+8,id:"visit");a.tick(clock+8);precondition(a.outing==nil)
+                tasks.active=[:];tasks.pending=[];precondition(a.free(self));runtime.muted=true;precondition(!a.visit(clock+9));runtime.muted=false
+            }else {a.tick(clock+11.2);precondition(a.outing==nil && !a.stance.sided)}
+            play.action=nil;heartUntil=0;cheer=0;runtime.socialLine=nil;clock+=12
+        }
+        other.runtime.manuallyHidden=false;other.pet.orderFrontRegardless()
+        prefs.set(true,forKey:"akaneVoice")
+        for i in [0,1,4] {
+            language(i)
+            let v=NSHostingView(rootView:Board(c:self,page:9));v.frame=NSRect(x:0,y:0,width:856,height:594)
+            v.layoutSubtreeIfNeeded();v.displayIfNeeded()
+            let image=v.bitmapImageRepForCachingDisplay(in:v.bounds)!;v.cacheDisplay(in:v.bounds,to:image)
+            try! image.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"AkanePage\(i).png"))
+        }
+        language(0);prefs.set(false,forKey:"akaneVoice")
         a.show(false);precondition(!Akane.on && !a.panel.isVisible)
         life.weather="";life.degrees=nil;tasks.active=[:];tasks.pending=[];until=0;showingAlert=false
         print("PASS Akane's pictures, turn-taking with the pets, private forecast and calendar, chat, touch and quiet")
@@ -906,7 +966,7 @@ extension Controller {
         for c in pets {
             precondition(c.pet.frame.size == NSSize(width:125,height:125))
             for width:CGFloat in [180,250,125] {
-                c.action(c.menu.item(withTitle:L("調整大小"))!)
+                c.action(c.menu.find(L("調整大小"))!)
                 precondition(c.pet.frame.size == NSSize(width:width,height:width) && c.bot.frame.size == c.pet.frame.size)
             }
         }
@@ -1021,9 +1081,10 @@ extension Controller {
         }
         for i in Language.names.indices {
             language(i)
-            precondition(menu.item(withTitle:L("桌面互動與提醒"))?.submenu?.item(withTag:2)?.command=="游標追逐")
-            precondition(menu.item(withTitle:L("跳上 Dock"))?.command=="跳上 Dock")
-            precondition(partner?.menu.item(withTitle:L("調整大小"))?.command=="調整大小")
+            precondition(menu.find(L("桌面互動與提醒"))?.submenu?.item(withTag:2)?.command=="游標追逐")
+            precondition(menu.items.count<=16 && partner!.menu.items.count<=12 && menu.find(L("結束 M-01")) != nil && menu.find(L("碎念音效"))?.menu !== menu)
+            precondition(menu.find(L("跳上 Dock"))?.command=="跳上 Dock")
+            precondition(partner?.menu.find(L("調整大小"))?.command=="調整大小")
             precondition(L("設定")==["設定","Settings","設定","设定","설정"][i])
             precondition(Friend.allCases.flatMap{$0.chatter}.allSatisfy{Language.table[$0] != nil})
         }

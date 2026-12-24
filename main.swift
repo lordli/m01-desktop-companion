@@ -176,7 +176,7 @@ class Controller:NSObject,NSApplicationDelegate {
     func enableCalendar(_ on:Bool){
         calendarOn = on
         prefs.set(on,forKey:"calendarOn")
-        menu.item(withTitle:L(calendarTitle))?.state = on ? .on : .off
+        menu.find(L(calendarTitle))?.state = on ? .on : .off
         pollAt = 0
     }
     let chooseTitle = "選擇提醒行事曆…"
@@ -304,8 +304,8 @@ class Controller:NSObject,NSApplicationDelegate {
         words.font = .systemFont(ofSize:13,weight:.medium)
         card.addSubview(words)
         bubble.contentView = card
-        menu.item(withTitle:L("偶爾碎念"))?.state = murmurs ? .on : .off
-        menu.item(withTitle:L("碎念音效"))?.state = audible ? .on : .off
+        menu.find(L("偶爾碎念"))?.state = murmurs ? .on : .off
+        menu.find(L("碎念音效"))?.state = audible ? .on : .off
     }
     func murmur(_ t:Double,manual:Bool = false){
         if runtime.quiet || !pet.isVisible || mode == .sleep || bot.grab != nil {
@@ -442,10 +442,37 @@ class Controller:NSObject,NSApplicationDelegate {
             menu.addItem(withTitle:title,action:#selector(action(_:)),keyEquivalent:"").target = self
         }
         menu.translate()
-        menu.item(withTitle:L(calendarTitle))?.state = calendarOn ? .on : .off
-        if selection.isEmpty {calendarOn = false; menu.item(withTitle:L(calendarTitle))?.state = .off}
+        menu.find(L(calendarTitle))?.state = calendarOn ? .on : .off
+        if selection.isEmpty {calendarOn = false; menu.find(L(calendarTitle))?.state = .off}
         setupVoice()
         setup()
+        if secondary {tidyMenu();menu.translate()}
+    }
+    // Items are created flat by each feature, then sorted here so the menu stays short.
+    func tidyMenu(){
+        var left=menu.items.filter{!$0.isSeparatorItem}
+        menu.removeAllItems()
+        func add(_ names:[String],to home:NSMenu){
+            for name in names {
+                if name=="-" {if home.items.last?.isSeparatorItem==false {home.addItem(.separator())};continue}
+                if let i=left.firstIndex(where:{$0.command==name || (name=="勿擾" && $0===quietItem)}) {home.addItem(left.remove(at:i))}
+            }
+        }
+        func group(_ title:String,_ names:[String]){
+            let sub=NSMenu()
+            add(names,to:sub)
+            if !sub.items.isEmpty {menu.addItem(withTitle:title,action:nil,keyEquivalent:"").submenu=sub}
+        }
+        add(["控制中心","開啟助理","召回全部  ⌃⌥⌘M","勿擾","-","摸摸頭","動作與道具"],to:menu)
+        group("移動",["漫遊","跟隨","停留","睡覺","回小屋／出門","-","爬上視窗","跳上 Dock","下一個螢幕","探頭","-","召回"])
+        group("夥伴",["切換角色","雙寵物模式","Claude 夥伴","-","一起玩","雙寵互動","邀請夥伴探班"])
+        group("今天",["晨間簡報","今日摘要","-",calendarTitle,chooseTitle])
+        group("聲音與提醒",["碎念一下","偶爾碎念","碎念音效","-","任務完成通知","桌面互動與提醒","-","測試任務通知","測試工作動畫"])
+        add(["緋音","調整大小"],to:menu)
+        // Anything new that nobody sorted still shows up.
+        for item in left where !["隱藏／顯示","結束 M-01"].contains(item.command) {menu.addItem(item)}
+        left.removeAll{$0.menu != nil}
+        add(["-","隱藏／顯示","結束 M-01"],to:menu)
     }
     func recallPets(){
         let point=NSEvent.mouseLocation
@@ -485,6 +512,7 @@ class Controller:NSObject,NSApplicationDelegate {
             recallEnabled=m01RegisterRecall { controller.recallPets() }
             if recallEnabled {menu.insertItem(withTitle:"召回全部  ⌃⌥⌘M",action:#selector(action(_:)),keyEquivalent:"",at:1).target=self}
         }
+        tidyMenu()
         menu.translate()
         updateQuiet(Date())
         if CommandLine.arguments.contains("--preview"){
@@ -739,13 +767,13 @@ class Controller:NSObject,NSApplicationDelegate {
         case "偶爾碎念":
             murmurs.toggle();partner?.murmurs = murmurs
             prefs.set(!murmurs,forKey:"quiet")
-            menu.item(withTitle:L(title))?.state = murmurs ? .on : .off
+            menu.find(L(title))?.state = murmurs ? .on : .off
             if !murmurs && runtime.meetSide != 0 {endMeeting(uptime())}
             if !murmurs && !showingAlert {until = 0; hum?.stop()}
         case "碎念音效":
             audible.toggle();partner?.audible = audible
             prefs.set(!audible,forKey:"silent")
-            menu.item(withTitle:L(title))?.state = audible ? .on : .off
+            menu.find(L(title))?.state = audible ? .on : .off
             if !audible {hum?.stop()}
         case "碎念一下":murmur(ProcessInfo.processInfo.systemUptime,manual:true)
         case "開啟助理":show()
