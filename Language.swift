@@ -22,7 +22,25 @@ enum Language {
     }()
     static func output(_ text:String)->String {
         guard index==0 || index==3 else{return text}
-        return text.applyingTransform(StringTransform("Hans-Hant"),reverse:index==3) ?? text
+        // Akane's lines may carry what she says aloud in Japanese after a bar; its characters must stay as they are.
+        return text.split(separator:"｜",omittingEmptySubsequences:false).map{part in
+            kana(part) ? String(part):String(part).applyingTransform(StringTransform("Hans-Hant"),reverse:index==3) ?? String(part)
+        }.joined(separator:"｜")
+    }
+    static func kana<S:StringProtocol>(_ text:S)->Bool {text.unicodeScalars.contains{(0x3041...0x30FA).contains($0.value)}}
+    // The Japanese for text already on screen, if every line of it is one of ours.
+    static func japanese(_ text:String)->String? {
+        if index==2 {return text}
+        if let row=table.values.first(where:{$0[index]==text}) {return row[2]}
+        let lines=text.components(separatedBy:"\n")
+        guard lines.count>1 else{return nil}
+        let said=lines.map{line in table.values.first{$0[index]==line}?[2]}
+        return said.contains(where:{$0==nil}) ? nil:said.compactMap{$0}.joined(separator:"\n")
+    }
+    static func inJapanese(_ build:()->String)->String {
+        let shown=index;index=2
+        defer {index=shown}
+        return build()
     }
 }
 extension Language {

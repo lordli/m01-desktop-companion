@@ -14,7 +14,16 @@ M-01 是住在 Mac 桌面上的 3D 寵物。當 Codex 和 Claude Code 同時工�
 - **主動說話**。預設約 2 分鐘一次，可在「控制中心 → 緋音」改成 1 分鐘、5 分鐘或只回應你。寵物要回報工作或等待授權時她會先讓開，勿擾、行事曆安靜時段與離開電腦 5 分鐘以上不主動閒聊。
 - **換裝**。右鍵「換裝」可選日常服或星夜禮服。禮服沒有的姿勢會用最接近的代替。
 - **聊天**。開啟 Claude 後用 Haiku 5.5 回答，沒開則用本機模型或內建台詞。只傳你輸入的文字和最近五輪對話。天氣與行程在本機回答，不會傳出去，對話不存檔。
-- **語音**。使用 macOS 內建語音，預設關閉。
+- **語音**。預設關閉，在「控制中心 → 緋音」打開。可選中文或日文，選日文時泡泡仍顯示原本的語言。裝了下面的聲音就用緋音自己的聲線，否則用 macOS 內建語音。
+
+  緋音的聲音在本機產生，不上傳文字。需要 Apple 晶片、約 3GB 空間，說話時約用 3GB 記憶體，安靜 90 秒後釋放。安裝：
+
+  ```bash
+  d="$HOME/Library/Application Support/M-01/voice"
+  /opt/homebrew/bin/python3 -m venv "$d/env"
+  "$d/env/bin/python" -m pip install 'mlx-audio[tts]==0.6.13'
+  "$d/env/bin/python" -c 'from huggingface_hub import snapshot_download; import sys; snapshot_download("mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-4bit",local_dir=sys.argv[1])' "$d/Qwen3-TTS-VoiceDesign-4bit"
+  ```
 - **寵物選單**。右鍵選單改為分類：動作與道具、移動、夥伴、今天、聲音與提醒。下文提到的項目請到對應分類裡找。
 
 ## 3.10 小驚喜

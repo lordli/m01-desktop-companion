@@ -730,7 +730,10 @@ GitHub PR 通知|GitHub PR notices|GitHub PR 通知|GitHub PR 알림
 小|Small|小|작게
 中|Medium|中|보통
 大|Large|大|크게
-用 Mac 內建語音說話|Speak with the Mac's built-in voice|Mac の内蔵音声で話す|Mac 내장 음성으로 말하기
+用日文說話|Speak in Japanese|日本語で話す|일본어로 말하기
+說話的語言|Spoken language|話す言語|말하는 언어
+使用緋音自己的聲音，在這台 Mac 上產生。|Uses Akane's own voice, made on this Mac.|緋音専用の声を使います。この Mac で生成します。|이 Mac에서 만든 아카네 전용 목소리를 사용합니다.
+尚未安裝緋音的聲音，先用 Mac 內建語音。|Akane's voice is not installed yet, so the Mac's built-in voice is used.|緋音の声は未インストールのため、Mac の内蔵音声を使います。|아카네의 목소리가 아직 설치되지 않아 Mac 내장 음성을 사용합니다.
 跟緋音聊天|Chat with Akane|緋音と話す|아카네와 대화
 今天的安排|Today's plans|今日の予定|오늘 일정
 放大／縮小|Change size|大きさを変更|크기 변경

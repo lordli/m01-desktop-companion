@@ -379,7 +379,7 @@ struct Board:View {
                     Toggle(L("在桌面顯示"),isOn:Binding(get:{Akane.on},set:{on in if on != Akane.on {c.toggleAkane()};refresh()})).toggleStyle(.switch).controlSize(.small)
                     Group {
                         Button(L("跟緋音聊天")){c.akane.openChat()}
-                        Button(L("今天的安排")){c.akane.say(c.akane.day(),.watch,uptime())}
+                        Button(L("今天的安排")){c.akane.sayDay(uptime())}
                         Button(L("去找寵物")){c.akane.seek()}
                     }.disabled(!Akane.on)
                 }.frame(width:180)
@@ -391,7 +391,11 @@ struct Board:View {
                     akanePicker("大小",["小","中","大"],prefs.object(forKey:"akaneSize") as? Int ?? 1){prefs.set($0,forKey:"akaneSize");c.akane.resize()}
                     prefToggle("在桌面走動","akaneStay",true)
                     prefToggle("空閒時去找寵物互動","akaneAlone",true)
-                    prefToggle("用 Mac 內建語音說話","akaneVoice")
+                    prefToggle("用語音說話","akaneVoice")
+                    if prefs.bool(forKey:"akaneVoice") {
+                        if Language.index != 2 {akanePicker("說話的語言",[Language.name,"日本語"],prefs.bool(forKey:"akaneJapanese") ? 1:0){prefs.set($0==1,forKey:"akaneJapanese");c.akane.hush()}}
+                        Text(L(Speech.ready ? "使用緋音自己的聲音，在這台 Mac 上產生。":"尚未安裝緋音的聲音，先用 Mac 內建語音。")).font(.caption).foregroundStyle(muted)
+                    }
                     Divider()
                     Text(L("聊天方式")+"： "+(Claude.on ? "Claude":L(c.localChatter ? "本機模型已就緒":"使用本機台詞"))).font(.caption).foregroundStyle(muted)
                     HStack {

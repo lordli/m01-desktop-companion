@@ -37,10 +37,15 @@ enum Stance:String,CaseIterable {
     static func image(_ name:String)->NSImage? {Bundle.main.image(forResource:(outfit==1 ? "akane-gown-":"akane-")+name)}
 }
 struct Remark {
-    let stance:Stance,text:String
-    init(_ s:Stance,_ t:String){stance=s;text=t}
+    let stance:Stance,text:String,spoken:String?
+    init(_ s:Stance,_ t:String,_ said:String?=nil){stance=s;text=t;spoken=said}
     // Models put the gesture in front: "[shy] ...".
     static func read(_ line:String)->Remark {
+        let halves=line.components(separatedBy:"｜")
+        if halves.count>1 {
+            let r=read(halves[0]),said=halves[1].replacingOccurrences(of:#"\[[a-z]+\]"#,with:"",options:.regularExpression).trimmingCharacters(in:.whitespacesAndNewlines)
+            return Remark(r.stance,r.text,Language.kana(said) ? said:nil)
+        }
         let s=line.trimmingCharacters(in:.whitespacesAndNewlines)
         guard s.hasPrefix("["),let end=s.firstIndex(of:"]") else{return Remark(.stand,s)}
         let tag=s[s.index(after:s.startIndex)..<end].lowercased()
@@ -119,6 +124,7 @@ final class Akane:NSObject,SKSceneDelegate,NSTextFieldDelegate {
     let view=AkaneView(frame:NSRect(x:0,y:0,width:220,height:330)),scene=SKScene(size:CGSize(width:220,height:330))
     let body=SKSpriteNode(),ghost=SKSpriteNode()
     lazy var speech=AVSpeechSynthesizer()
+    let own=Speech()
     private(set) var stance=Stance.stand
     private(set) var shown=""
     private var textures=[String:SKTexture](),mask=[UInt8](),crown:CGFloat=0.95
@@ -213,9 +219,10 @@ final class Akane:NSObject,SKSceneDelegate,NSTextFieldDelegate {
     }
     func menu()->NSMenu {
         let m=NSMenu()
-        for (title,tag) in [("跟緋音聊天",0),("今天的安排",1),("走一走",5),("去找寵物",6),("放大／縮小",2),("用語音說話",3),("緋音的設定…",7),("讓緋音休息",4)] {
+        for (title,tag) in [("跟緋音聊天",0),("今天的安排",1),("走一走",5),("去找寵物",6),("放大／縮小",2),("用語音說話",3),("用日文說話",8),("緋音的設定…",7),("讓緋音休息",4)] {
             let i=m.addItem(withTitle:L(title),action:#selector(pick(_:)),keyEquivalent:"");i.target=self;i.tag=tag
             if tag==3 {i.state=prefs.bool(forKey:"akaneVoice") ? .on:.off}
+            if tag==8 {i.state=Akane.japanese ? .on:.off;i.isHidden=Language.index==2}
         }
         let closet=NSMenu();m.addItem(withTitle:L("換裝"),action:nil,keyEquivalent:"").submenu=closet
         for (n,name) in Stance.outfits.enumerated() {
@@ -227,12 +234,13 @@ final class Akane:NSObject,SKSceneDelegate,NSTextFieldDelegate {
     @objc func pick(_ item:NSMenuItem){
         switch item.tag {
         case 0:openChat()
-        case 1:say(day(),.watch,uptime())
+        case 1:sayDay(uptime())
         case 2:prefs.set(((prefs.object(forKey:"akaneSize") as? Int ?? 1)+1)%3,forKey:"akaneSize");resize();dropped()
         case 6:seek()
         case 7:c.openDashboard();c.runtime.dashboard?.show(c,page:9)
         case 5:halt();bubble.orderOut(nil);until=0;stroll(uptime())
         case 3:prefs.set(!prefs.bool(forKey:"akaneVoice"),forKey:"akaneVoice");hush()
+        case 8:prefs.set(!prefs.bool(forKey:"akaneJapanese"),forKey:"akaneJapanese");hush()
         default:c.toggleAkane()
         }
     }
@@ -368,7 +376,9 @@ final class Akane:NSObject,SKSceneDelegate,NSTextFieldDelegate {
             if p.pet.frame.minY>p.area.minY+60 {return}
             heading = -o.side;o.met=t;panel.orderFrontRegardless();say(L(o.script[0]),o.kind.stance,t);return
         }
-        let dt=t-met
+        // Nobody talks over her: the clock waits while she is still speaking.
+        if own.busy && o.step != 1 {o.met=max(met,t-(o.step==0 ? 3.2:10.5))}
+        let dt=t-o.met!
         if o.step==0 && dt>3.4 {
             o.step=1;p.say(o.script[1]);p.cheer=t+0.8
             switch o.kind {
@@ -390,8 +400,16 @@ final class Akane:NSObject,SKSceneDelegate,NSTextFieldDelegate {
         guard let best,best.quality.rawValue>(usual?.quality.rawValue ?? 0) else{return usual}
         return best
     }
-    func hush(){if speech.isSpeaking {speech.stopSpeaking(at:.immediate)}}
-    func say(_ text:String,_ s:Stance,_ t:Double,keep:Bool=false){
+    func hush(){own.stop();if speech.isSpeaking {speech.stopSpeaking(at:.immediate)}}
+    static var japanese:Bool {prefs.bool(forKey:"akaneJapanese") || Language.index==2}
+    // What she says aloud and in which language. Text we have no Japanese for is read as it is shown.
+    static func aloud(_ text:String,_ spoken:String?)->(String,Int) {
+        guard japanese,let said=spoken ?? Language.japanese(text) else{return (text,Language.index)}
+        return (said,2)
+    }
+    func sayDay(_ t:Double){say(day(),.watch,t,spoken:Akane.japanese ? Language.inJapanese{day()}:nil)}
+    func sayWeather(_ s:Stance,_ t:Double){say(weather(),s,t,spoken:Akane.japanese ? Language.inJapanese{weather()}:nil)}
+    func say(_ text:String,_ s:Stance,_ t:Double,keep:Bool=false,spoken:String?=nil){
         take(s,t)
         words.preferredMaxLayoutWidth=250;words.stringValue=text
         let size=words.sizeThatFits(NSSize(width:250,height:600))
@@ -403,14 +421,30 @@ final class Akane:NSObject,SKSceneDelegate,NSTextFieldDelegate {
         mouth=t+min(9,max(0.8,spell));until=t+(keep ? 60:min(22,3.2+spell*1.25))
         nextAct=until+Double.random(in:9...20);rest(until)
         hush()
-        if prefs.bool(forKey:"akaneVoice") && !preview {
-            let line=AVSpeechUtterance(string:text)
-            line.voice=Akane.voice(["zh-TW","en-US","ja-JP","zh-CN","ko-KR"][Language.index])
-            line.pitchMultiplier=1.12;line.volume=0.8
-            speech.speak(line)
+        guard prefs.bool(forKey:"akaneVoice"),!preview,text.contains(where:{$0.isLetter}) else{return}
+        let (line,language)=Akane.aloud(text,spoken)
+        guard Speech.ready else{plain(line,language);return}
+        // Her lips and the bubble follow the sound, which starts a moment later.
+        let read=until
+        mouth=t;until=max(until,t+9)
+        own.say(line,language){[weak self] length in
+            guard let self else{return}
+            let now=uptime()
+            guard let length else{
+                self.until=max(read,now+1);if now<t+10 {self.mouth=max(now,read-2);self.plain(line,language)};return
+            }
+            self.mouth=now+length;self.until=max(read,now+length+1.2)
+            self.nextAct=self.until+Double.random(in:9...20);self.rest(self.until)
+            if self.panel.isVisible {self.bubble.alphaValue=1;self.bubble.orderFrontRegardless()}
         }
     }
-    func say(_ r:Remark,_ t:Double){say(L(r.text),r.stance,t)}
+    private func plain(_ text:String,_ language:Int){
+        let line=AVSpeechUtterance(string:text)
+        line.voice=Akane.voice(["zh-TW","en-US","ja-JP","zh-CN","ko-KR"][language])
+        line.pitchMultiplier=1.12;line.volume=0.8
+        speech.speak(line)
+    }
+    func say(_ r:Remark,_ t:Double){say(L(r.text),r.stance,t,spoken:r.spoken)}
     private func rest(_ t:Double){nextTalk=t+Akane.pauses[min(3,max(0,prefs.object(forKey:"akaneTalk") as? Int ?? 1))]*Double.random(in:0.8...1.25)}
     // Never the same line twice in a row, nor soon after.
     func choose(_ lines:[Remark])->Remark {
@@ -437,7 +471,8 @@ final class Akane:NSObject,SKSceneDelegate,NSTextFieldDelegate {
         if c.deadline==nil,let line=c.morning(t) ?? c.life.check(t,c.bot.friend,c.jobs.count) {
             c.journal.append("生活提醒","提醒")
             let sky=line==c.life.weather
-            say(sky ? weather():L(line),sky ? (c.life.wet ? .umbrella:.wave):line.contains("\n") ? .watch:Remark.rest.first{$0.text==line}?.stance ?? .stand,t);return
+            if sky {sayWeather(c.life.wet ? .umbrella:.wave,t);return}
+            say(L(line),line.contains("\n") ? .watch:Remark.rest.first{$0.text==line}?.stance ?? .stand,t);return
         }
         // Nobody is listening: wait for them to come back.
         if !preview && m01IdleSeconds()>300 {nextTalk=max(nextTalk,t+20);return}
@@ -471,22 +506,25 @@ final class Akane:NSObject,SKSceneDelegate,NSTextFieldDelegate {
         if !pool.isEmpty && Bool.random() {return pool.removeFirst()}
         var lines=Remark.small+[Remark.hour(hour)]
         if !c.jobs.isEmpty {lines=Remark.busy+Remark.small.prefix(4)}
-        else if !c.life.freshWeather.isEmpty,Int.random(in:0..<8)==0 {return Remark(c.life.wet ? .umbrella:.stand,weather())}
+        else if !c.life.freshWeather.isEmpty,Int.random(in:0..<8)==0 {return Remark(c.life.wet ? .umbrella:.stand,weather(),Akane.japanese ? Language.inJapanese{weather()}:nil)}
         return choose(lines)
     }
 
     // MARK: Claude
     static let persona="你是緋音，26 歲的成年女性，住在使用者的電腦桌面。個性傲嬌、優雅、有點冒失：嘴上不饒人、會吐槽和回嘴，其實很關心對方。不辱罵、不貶低、不說露骨的話；對方難過或求助時，收起傲嬌，認真溫柔地回應。"
     static let gestures="每句最前面用方括號標一個動作，只能從這些選："+Stance.spoken.map{"["+$0.rawValue+"]"}.joined(separator:" ")+"。"
+    // Asked for along with the line itself, so speaking Japanese needs no second request.
+    static var both:String {japanese && Language.index != 2 && prefs.bool(forKey:"akaneVoice") ? "每則後面接「｜」和同一段話的自然日文口語，日文不加動作標記。":""}
     func refill(_ hour:Int){
         let scene=["深夜","早晨","午後","晚上"][hour/6]+"，"+(c.jobs.isEmpty ? "對方在休息":"對方正在忙工作")+"。"
-        if poolKey != scene+Language.name {pool=[]}
+        let key=scene+Language.name+Akane.both
+        if poolKey != key {pool=[]}
         guard pool.isEmpty,!filling,Claude.ready else{return}
         filling=true
-        Claude.generate(Akane.persona+"用"+Language.name+"寫八句不同的碎念，每句一行，最多二十五個字，英文最多十四個單字。"+Akane.gestures+Claude.rules,scene){[weak self] text in
+        Claude.generate(Akane.persona+"用"+Language.name+"寫八句不同的碎念，每句一行，最多二十五個字，英文最多十四個單字。"+Akane.gestures+Claude.rules+Akane.both,scene){[weak self] text in
             guard let self else{return}
-            self.filling=false;self.poolKey=scene+Language.name
-            self.pool=text.split(whereSeparator:{$0.isNewline}).map{Remark.read(String($0))}.compactMap{r in Claude.clean(r.text).first.map{Remark(r.stance,$0)}}.filter{Claude.fits($0.text)}
+            self.filling=false;self.poolKey=key
+            self.pool=text.split(whereSeparator:{$0.isNewline}).map{Remark.read(String($0))}.compactMap{r in Claude.clean(r.text).first.map{Remark(r.stance,$0,r.spoken)}}.filter{Claude.fits($0.text)}
         }
     }
     func openChat(){
@@ -506,8 +544,8 @@ final class Akane:NSObject,SKSceneDelegate,NSTextFieldDelegate {
     func ask(_ q:String){
         let t=uptime(),low=q.lowercased(),has={(keys:[String]) in keys.contains{low.contains($0)}}
         // The calendar and the forecast are answered here, so they are never sent anywhere.
-        if has(["天氣","天气","weather","天気","날씨"]) {say(weather(),c.life.wet ? .umbrella:.stand,t);return}
-        if has(["行程","行事曆","日历","calendar","schedule","予定","일정"]) {say(day(),.watch,t);return}
+        if has(["天氣","天气","weather","天気","날씨"]) {sayWeather(c.life.wet ? .umbrella:.stand,t);return}
+        if has(["行程","行事曆","日历","calendar","schedule","予定","일정"]) {sayDay(t);return}
         guard Claude.ready || c.localChatter else{say(choose(Remark.replies),t);return}
         guard !thinking else{return}
         thinking=true
@@ -518,12 +556,12 @@ final class Akane:NSObject,SKSceneDelegate,NSTextFieldDelegate {
             guard !text.isEmpty else{self.say(self.choose(Remark.replies),uptime());return}
             let r=Remark.read(text)
             self.history=Array((self.history+[(q,r.text)]).suffix(5))
-            if !self.c.runtime.quiet {self.say(String(r.text.prefix(260)),r.stance,uptime())}
+            if !self.c.runtime.quiet {self.say(String(r.text.prefix(260)),r.stance,uptime(),spoken:r.spoken.map{String($0.prefix(260))})}
         }
         let past=history.map{"對方："+$0.0+"\n緋音："+$0.1}.joined(separator:"\n")
         let input=(past.isEmpty ? "":past+"\n")+"對方："+String(q.prefix(600))
         let system=Akane.persona+"使用"+Language.name+"，用一到三句話回答。只能聊天，看不到螢幕、行事曆，也不能操作電腦。"+Akane.gestures+"只標一個動作，不寫名字。"
-        if Claude.ready {Claude.generate(system,input,timeout:45,done)} else {LocalAI.generate(system,input,done)}
+        if Claude.ready {Claude.generate(system+Akane.both,input,timeout:45,done)} else {LocalAI.generate(system,input,done)}
     }
     func touched(_ height:CGFloat,_ t:Double){
         guard !c.runtime.quiet else{openChat();return}

@@ -24,9 +24,9 @@ touch "$tmp/empty"
 echo "{ 'version': 0, 'roots': [{ 'type': 'file', 'name': '/Library/Developer/CommandLineTools/usr/include/swift/module.modulemap', 'external-contents': '$tmp/empty' }] }" > "$tmp/overlay.yaml"
 compiler=(swiftc -vfsoverlay "$tmp/overlay.yaml" -Xcc -ivfsoverlay -Xcc "$tmp/overlay.yaml" -module-cache-path /private/tmp/m01-modules -target arm64-apple-macosx14.0)
 "${compiler[@]}" -import-objc-header Recap.h Relay.swift Topics.swift -o "$d/MacOS/m01-event"
-"${compiler[@]}" -import-objc-header Notify.h Character.swift Language.swift Growth.swift Cottage.swift LocalAI.swift Claude.swift Memory.swift World.swift GitHub.swift Whimsy.swift Akane.swift WorkLog.swift Morning.swift Topics.swift Play.swift Companion.swift Dashboard.swift Tests.swift main.swift Friends.swift Tasks.swift Life.swift Desktop.swift -o "$d/MacOS/M-01"
+"${compiler[@]}" -import-objc-header Notify.h Character.swift Language.swift Growth.swift Cottage.swift LocalAI.swift Claude.swift Memory.swift World.swift GitHub.swift Whimsy.swift Akane.swift Speech.swift WorkLog.swift Morning.swift Topics.swift Play.swift Companion.swift Dashboard.swift Tests.swift main.swift Friends.swift Tasks.swift Life.swift Desktop.swift -o "$d/MacOS/M-01"
 for f in M-01 橘子 棉花 墨墨 阿栗 糰子 芽芽; do cp "$f.png" "$d/Resources/"; done
 cp Akane/akane-*.heic "$d/Resources/"
-cp Languages.txt local_ai.py "$d/Resources/"
+cp Languages.txt local_ai.py akane_voice.py "$d/Resources/"
 python3 voice.py
 codesign --force --sign - M-01.app

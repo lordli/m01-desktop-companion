@@ -571,6 +571,15 @@ extension Controller {
         a.ask("哈囉");precondition(Remark.replies.contains{L($0.text)==a.words.stringValue})
         a.pokes=[];for i in 0..<4 {a.touched(0.5,t+20+Double(i)*0.2)};precondition(Remark.pokes.contains{L($0.text)==a.words.stringValue})
         a.touched(0.9,t+40);precondition(Remark.pats.contains{L($0.text)==a.words.stringValue})
+        // In Japanese she reads our own lines from the table and Claude's from the half after the bar; the bubble stays Chinese.
+        prefs.set(true,forKey:"akaneJapanese");prefs.set(true,forKey:"akaneVoice")
+        for r in Remark.all {precondition(Akane.aloud(L(r.text),nil)==(Language.table[r.text]![2],2))}
+        let two=Remark.read(Language.output("[shy] 会议很长｜[shy] 会議、長かったわね。"))
+        precondition(two.stance == .shy && two.text=="會議很長" && two.spoken=="会議、長かったわね。" && Remark.read("好｜好").spoken==nil)
+        precondition(Akane.aloud("沒有翻譯的句子",nil)==("沒有翻譯的句子",Language.index) && Akane.both.contains("日文"))
+        precondition(Language.kana(Language.inJapanese{a.weather()}) && Language.index==0 && a.weather().contains("外套"))
+        prefs.set(false,forKey:"akaneJapanese");precondition(Akane.aloud("好","はい")==("好",0) && Akane.both.isEmpty)
+        prefs.set(false,forKey:"akaneVoice")
         // Clicks land on her, not on the empty part of the picture.
         a.take(.stand,t);let f=a.panel.frame
         precondition(a.solid(CGPoint(x:f.midX,y:f.midY)) && !a.solid(CGPoint(x:f.minX+3,y:f.maxY-3)))
@@ -625,6 +634,7 @@ extension Controller {
             play.action=nil;heartUntil=0;cheer=0;runtime.socialLine=nil;clock+=12
         }
         other.runtime.manuallyHidden=false;other.pet.orderFrontRegardless()
+        prefs.set(true,forKey:"akaneVoice")
         for i in [0,1,4] {
             language(i)
             let v=NSHostingView(rootView:Board(c:self,page:9));v.frame=NSRect(x:0,y:0,width:856,height:594)
@@ -632,7 +642,7 @@ extension Controller {
             let image=v.bitmapImageRepForCachingDisplay(in:v.bounds)!;v.cacheDisplay(in:v.bounds,to:image)
             try! image.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"AkanePage\(i).png"))
         }
-        language(0)
+        language(0);prefs.set(false,forKey:"akaneVoice")
         a.show(false);precondition(!Akane.on && !a.panel.isVisible)
         life.weather="";life.degrees=nil;tasks.active=[:];tasks.pending=[];until=0;showingAlert=false
         print("PASS Akane's pictures, turn-taking with the pets, private forecast and calendar, chat, touch and quiet")
