@@ -55,6 +55,12 @@ extension NSMenuItem {
     var command:String {(representedObject as? String) ?? title}
 }
 extension NSMenu {
+    // Looks inside groups too, except the partner's own menu, which repeats the same titles.
+    func find(_ title:String)->NSMenuItem? {
+        if let hit=items.first(where:{$0.title==title}) {return hit}
+        for item in items where item.command != "Claude 夥伴" {if let hit=item.submenu?.find(title) {return hit}}
+        return nil
+    }
     func translate(){
         for item in items where !item.title.isEmpty {
             if item.representedObject==nil {item.representedObject=item.title}

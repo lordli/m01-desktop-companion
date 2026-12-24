@@ -1,7 +1,7 @@
 語言|Language|言語|언어
 控制中心|Control Center|コントロールセンター|제어 센터
 桌面夥伴|Desktop companion|デスクトップの仲間|데스크톱 친구
-桌面夥伴  4.0|Companion 4.0|デスクペット 4.0|친구 4.0
+桌面夥伴  4.1|Companion 4.1|デスクペット 4.1|친구 4.1
 總覽|Overview|概要|개요
 夥伴|Pets|仲間|친구
 工作|Tasks|タスク|작업
@@ -720,7 +720,7 @@ GitHub PR 通知|GitHub PR notices|GitHub PR 通知|GitHub PR 알림
 泡到臉紅紅的，下次一起來。|I soaked till my cheeks went pink. Come along next time.|ほっぺが赤くなるまで入ったよ。次は一緒にね。|볼이 빨개질 때까지 있었어. 다음엔 같이 가자.
 爬到山頂，看見你的桌面在發光。|From the top I could see your desktop glowing.|頂上から、きみのデスクトップが光って見えたよ。|꼭대기에서 네 바탕화면이 빛나는 걸 봤어.
 緋音|Akane|緋音|아카네
-緋音 · 聊天、天氣與行事曆|Akane · chat, weather and calendar|緋音 · おしゃべり、天気、予定|아카네 · 대화, 날씨, 일정
+聊天、天氣與行事曆|Chat, weather and calendar|おしゃべり・天気・予定|대화, 날씨, 일정
 在桌面顯示|Show on desktop|デスクトップに表示|바탕화면에 표시
 點她可以聊天，摸頭、連續戳她會有反應，拖曳可移動，右鍵有更多選項。她在的時候，寵物只回報工作。|Click her to chat. She reacts to head pats and repeated pokes. Drag to move, right-click for more. While she is here, the pets only report work.|クリックで会話、頭をなでたり何度もつつくと反応します。ドラッグで移動、右クリックでメニュー。緋音がいる間、ペットは作業の報告だけをします。|클릭하면 대화하고, 머리를 쓰다듬거나 여러 번 찌르면 반응합니다. 드래그로 이동, 오른쪽 클릭으로 메뉴를 엽니다. 아카네가 있는 동안 펫은 작업만 알립니다.
 主動說話|Speaks up|話しかける頻度|먼저 말 걸기
@@ -784,3 +784,43 @@ GitHub PR 通知|GitHub PR notices|GitHub PR 通知|GitHub PR 알림
 今天沒有接下來的行程。難得清閒，別浪費了。|Nothing else today. A rare free stretch; don't waste it.|今日はもう予定なし。せっかくの自由時間、無駄にしないで。|오늘 남은 일정은 없어. 모처럼 한가하니 낭비하지 마.
 聽好了，今天還有這些：|Listen up. Still to come today:|よく聞いて。今日はあとこれだけ：|잘 들어. 오늘 남은 일정이야:
 大小|Size|大きさ|크기
+走一走|Take a walk|少し歩く|산책하기
+在桌面走動|Walk around the desktop|デスクトップを歩き回る|바탕화면 돌아다니기
+去找寵物|Visit a pet|ペットに会いに行く|펫 만나러 가기
+牠現在沒空，別去吵牠。|It's busy right now. Leave it alone.|今は忙しいみたい。邪魔しないの。|지금 바쁘니까 방해하지 마.
+過來，你頭上沾到灰塵了…才不是想摸你。|Come here, there's dust on your head… I'm not trying to pat you.|おいで、頭にほこりが…なでたいわけじゃないから。|이리 와, 머리에 먼지가… 쓰다듬고 싶은 거 아니야.
+再摸一下嘛！|One more pat!|もう一回なでて！|한 번 더 쓰다듬어 줘!
+…就、就一下。不准告訴別人。|…J-just once. Tell no one.|…い、一回だけよ。誰にも言わないで。|…따, 딱 한 번이야. 아무한테도 말하지 마.
+工作辛苦了。這是例行檢查。|Good work today. This is a routine inspection.|お疲れさま。これは定期点検よ。|수고했어. 이건 정기 점검이야.
+今天的檢查好溫柔喔。|Today's inspection is so gentle.|今日の点検、優しいね。|오늘 점검은 참 다정하네.
+少囉嗦，安靜被摸。|Hush. Hold still and be patted.|うるさい、おとなしくなでられなさい。|시끄러워, 얌전히 있어.
+多買了一塊餅乾，你處理掉。|I bought one cookie too many. Get rid of it.|クッキーを一枚多く買ったの。片付けて。|쿠키를 하나 더 샀어. 네가 처리해.
+是特地留給我的吧？|You saved it for me, didn't you?|わざわざ取っておいてくれたの？|일부러 남겨 둔 거지?
+才、才沒有！快吃。|I d-did not! Eat.|ち、違うわよ！早く食べて。|아, 아니거든! 얼른 먹어.
+坐好。說謝謝才有。|Sit. You get it when you say thank you.|お座り。お礼を言ったらあげる。|앉아. 고맙다고 하면 줄게.
+謝謝緋音！|Thank you, Akane!|ありがとう、緋音！|고마워, 아카네!
+…嗯。慢慢吃，別噎到。|…Mm. Eat slowly. Don't choke.|…うん。ゆっくりね、喉に詰まらせないで。|…응. 천천히 먹어, 목 막히지 말고.
+過來陪我喝一杯。就五分鐘。|Come have a cup with me. Five minutes.|一杯付き合いなさい。五分だけよ。|이리 와서 한잔해. 5분만.
+那我要加糖！|Then I want sugar in mine!|じゃあ、お砂糖入れて！|그럼 난 설탕 넣을래!
+真拿你沒辦法。|What am I going to do with you.|しょうがないわね。|정말 못 말려.
+這裡的位子還不錯嘛。|This is not a bad spot.|ここ、なかなかいい席じゃない。|여기 자리 괜찮네.
+因為有我在呀。|That's because I'm here.|ぼくがいるからね。|내가 있으니까.
+哼，臉皮真厚。|Hmph. How shameless.|ふん、図々しいわね。|흥, 뻔뻔하긴.
+你剛剛是不是踩到我的裙子？|Did you just step on my skirt?|今、私のスカート踏んだでしょ？|방금 내 치마 밟았지?
+我的腳很短，踩不到啦！|My legs are too short for that!|足が短いから届かないよ！|내 다리는 짧아서 못 밟아!
+…好像也是。算你走運。|…Fair point. You got lucky.|…それもそうね。運がよかったわね。|…그러네. 운 좋은 줄 알아.
+你在笑什麼？|What are you laughing at?|何を笑ってるの？|뭘 웃어?
+你走路的樣子好有氣勢！|You walk with such presence!|歩く姿、すごく堂々としてる！|걷는 모습이 정말 당당해!
+那、那當然。|W-well, of course.|と、当然でしょ。|다, 당연하지.
+換裝|Change outfit|着替え|옷 갈아입기
+服裝|Outfit|衣装|의상
+日常服|Everyday|普段着|평상복
+星夜禮服|Starlit gown|星夜のドレス|별밤 드레스
+…怎麼樣？不好看就直說。|…Well? If it doesn't suit me, just say so.|…どう？似合わないならはっきり言って。|…어때? 안 어울리면 솔직히 말해.
+還是這套自在。|This one is more comfortable.|やっぱりこっちが落ち着くわ。|역시 이 옷이 편해.
+空閒時去找寵物互動|Visit and play with pets when idle|暇なときペットと遊ぶ|쉴 때 펫과 놀기
+聊天方式|Chat engine|会話エンジン|대화 엔진
+緋音的設定…|Akane settings…|緋音の設定…|아카네 설정…
+移動|Move|移動|이동
+今天|Today|今日|오늘
+聲音與提醒|Sounds & reminders|音とお知らせ|소리와 알림
