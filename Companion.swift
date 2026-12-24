@@ -259,6 +259,9 @@ extension Controller {
                 if full {c.pet.orderOut(nil)} else if !c.runtime.manuallyHidden {c.pet.orderFrontRegardless()}
             }
         }
+        akane.view.preferredFramesPerSecond=battery || prefs.bool(forKey:"eco") ? 15:30
+        let away=full || runtime.manuallyHidden
+        if Akane.on && akane.panel.isVisible==away {if away {akane.panel.orderOut(nil);akane.box.orderOut(nil)} else {akane.panel.orderFrontRegardless()}}
     }
     func frameRate(_ t:Double)->Int {
         if !pet.isVisible {return 1}

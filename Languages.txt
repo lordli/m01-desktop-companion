@@ -1,7 +1,7 @@
 語言|Language|言語|언어
 控制中心|Control Center|コントロールセンター|제어 센터
 桌面夥伴|Desktop companion|デスクトップの仲間|데스크톱 친구
-桌面夥伴  3.10|Companion 3.10|デスクペット 3.10|친구 3.10
+桌面夥伴  4.0|Companion 4.0|デスクペット 4.0|친구 4.0
 總覽|Overview|概要|개요
 夥伴|Pets|仲間|친구
 工作|Tasks|タスク|작업
@@ -469,7 +469,7 @@ Hevy 暫無可讀訓練。|No Hevy workouts to show yet.|Hevyに表示できる�
 撒嬌|Cuddly|甘えたい|애교 중
 心情 %@ · 體力 %@ · 陪伴 %@|Joy %@ · Energy %@ · Company %@|気分 %@ · 体力 %@ · ふれあい %@|기분 %@ · 체력 %@ · 교감 %@
 使用 Claude 聊天、碎念與問答（Haiku 5.5）|Use Claude for chats, murmurs and questions (Haiku 5.5)|会話・つぶやき・質問にClaudeを使う（Haiku 5.5）|대화, 혼잣말, 질문에 Claude 사용(Haiku 5.5)
-透過這台 Mac 已登入的 Claude Code，會使用你的帳號額度。聊天與碎念只傳角色、時段、心情和是否忙碌，問答會傳你輸入的文字。任務回覆與摘要留在本機。|Uses Claude Code signed in on this Mac and counts toward your account usage. Chats and murmurs send only character, time of day, mood and whether you’re busy. Questions send what you type. Task replies and summaries stay local.|このMacでログイン済みのClaude Codeを使い、アカウントの利用枠を消費します。会話とつぶやきはキャラ・時間帯・気分・忙しさのみ、質問は入力した文章を送信。作業の返信と要約は端末内に残ります。|이 Mac에 로그인된 Claude Code를 사용하며 계정 사용량에 포함됩니다. 대화와 혼잣말은 캐릭터, 시간대, 기분, 바쁨 여부만, 질문은 입력한 글을 전송합니다. 작업 답변과 요약은 로컬에 남습니다.
+透過這台 Mac 已登入的 Claude Code，會使用你的帳號額度。聊天與碎念只傳角色、時段、心情和是否忙碌，問答會傳你輸入的文字，跟緋音聊天會多傳最近五輪對話。任務回覆與摘要留在本機。|Uses Claude Code signed in on this Mac and counts toward your account usage. Chats and murmurs send only character, time of day, mood and whether you’re busy. Questions send what you type; chats with Akane also send the last five exchanges. Task replies and summaries stay local.|このMacでログイン済みのClaude Codeを使い、アカウントの利用枠を消費します。会話とつぶやきはキャラ・時間帯・気分・忙しさのみ、質問は入力した文章を送信。作業の返信と要約は端末内に残ります。 緋音との会話では直近5往復も送信します。|이 Mac에 로그인된 Claude Code를 사용하며 계정 사용량에 포함됩니다. 대화와 혼잣말은 캐릭터, 시간대, 기분, 바쁨 여부만, 질문은 입력한 글을 전송합니다. 작업 답변과 요약은 로컬에 남습니다. 아카네와의 대화는 최근 다섯 번의 대화도 전송합니다.
 測試連線|Test connection|接続テスト|연결 테스트
 找不到 Claude Code|Claude Code not found|Claude Codeが見つかりません|Claude Code를 찾을 수 없음
 未啟用|Off|オフ|꺼짐
@@ -719,3 +719,68 @@ GitHub PR 通知|GitHub PR notices|GitHub PR 通知|GitHub PR 알림
 這裡跳一下，要好久才落地。|One jump here takes ages to land.|ここで跳ぶと、なかなか着地しないよ。|여기서 뛰면 한참 뒤에야 내려와.
 泡到臉紅紅的，下次一起來。|I soaked till my cheeks went pink. Come along next time.|ほっぺが赤くなるまで入ったよ。次は一緒にね。|볼이 빨개질 때까지 있었어. 다음엔 같이 가자.
 爬到山頂，看見你的桌面在發光。|From the top I could see your desktop glowing.|頂上から、きみのデスクトップが光って見えたよ。|꼭대기에서 네 바탕화면이 빛나는 걸 봤어.
+緋音|Akane|緋音|아카네
+緋音 · 聊天、天氣與行事曆|Akane · chat, weather and calendar|緋音 · おしゃべり、天気、予定|아카네 · 대화, 날씨, 일정
+在桌面顯示|Show on desktop|デスクトップに表示|바탕화면에 표시
+點她可以聊天，摸頭、連續戳她會有反應，拖曳可移動，右鍵有更多選項。她在的時候，寵物只回報工作。|Click her to chat. She reacts to head pats and repeated pokes. Drag to move, right-click for more. While she is here, the pets only report work.|クリックで会話、頭をなでたり何度もつつくと反応します。ドラッグで移動、右クリックでメニュー。緋音がいる間、ペットは作業の報告だけをします。|클릭하면 대화하고, 머리를 쓰다듬거나 여러 번 찌르면 반응합니다. 드래그로 이동, 오른쪽 클릭으로 메뉴를 엽니다. 아카네가 있는 동안 펫은 작업만 알립니다.
+主動說話|Speaks up|話しかける頻度|먼저 말 걸기
+約 1 分鐘|About 1 min|約1分|약 1분
+約 2 分鐘|About 2 min|約2分|약 2분
+只回應我|Only when asked|返事だけ|대답만
+小|Small|小|작게
+中|Medium|中|보통
+大|Large|大|크게
+用 Mac 內建語音說話|Speak with the Mac's built-in voice|Mac の内蔵音声で話す|Mac 내장 음성으로 말하기
+跟緋音聊天|Chat with Akane|緋音と話す|아카네와 대화
+今天的安排|Today's plans|今日の予定|오늘 일정
+放大／縮小|Change size|大きさを変更|크기 변경
+用語音說話|Speak aloud|声で話す|소리 내어 말하기
+讓緋音休息|Let Akane rest|緋音を休ませる|아카네 쉬게 하기
+跟緋音說…|Say something to Akane…|緋音に話しかける…|아카네에게 말하기…
+哼，你總算來了。|Hmph. You finally showed up.|ふん、やっと来たのね。|흥, 이제야 왔네.
+哼，我只是剛好在這裡，才不是在陪你。|I just happen to be here. I'm not keeping you company.|たまたまここにいるだけ。付き合ってるわけじゃないから。|그냥 여기 있는 것뿐이야. 같이 있어 주는 거 아니거든.
+看什麼看？…頭髮有亂掉嗎？|What are you staring at? …Is my hair messy?|何見てるの？…髪、乱れてる？|뭘 봐? …머리 헝클어졌어?
+茶泡好了。多泡了一杯而已，別想太多。|Tea's ready. I made one too many, that's all.|お茶が入ったわ。一杯多く淹れただけよ。|차 다 됐어. 한 잔 더 우린 것뿐이야.
+背挺直！你的坐姿我看不下去了。|Sit up straight! I can't watch that posture any longer.|背筋を伸ばして！その姿勢、見てられないわ。|허리 펴! 그 자세 더는 못 봐주겠어.
+你認真的樣子…還、還可以啦。|When you focus, you look… n-not bad.|真剣な顔…ま、まあ悪くないわね。|집중하는 모습… 나, 나쁘진 않네.
+嗯…坐太久了，你也起來動一動。|Mm… too much sitting. You get up and move too.|んー…座りすぎね。あなたも少し動いて。|음… 너무 오래 앉았어. 너도 좀 움직여.
+有話就說，我又沒說不聽。|If you have something to say, say it. I never said I wouldn't listen.|言いたいことがあるなら言って。聞かないとは言ってないでしょ。|할 말 있으면 해. 안 듣겠다고 한 적 없어.
+你已經多久沒喝水了？我可是有在算。|How long since you drank water? I've been counting.|最後に水を飲んだのはいつ？ちゃんと数えてるんだから。|물 마신 지 얼마나 됐어? 다 세고 있거든.
+別一直看我，做你的事。|Stop looking at me and get on with it.|こっちばかり見ないで、自分のことをしなさい。|나만 보지 말고 네 할 일 해.
+沒有我，你的桌面該有多無聊啊。|Imagine how dull your desktop would be without me.|私がいなかったら、さぞ退屈なデスクトップでしょうね。|내가 없으면 바탕화면이 얼마나 심심하겠어.
+…你今天，還好嗎？只是問問。|…Are you doing okay today? Just asking.|…今日、大丈夫？聞いただけよ。|…오늘 괜찮아? 그냥 물어본 거야.
+安靜一點也不錯。有你在的那種。|Quiet is nice. The kind with you in it.|静かなのも悪くないわ。あなたがいるならね。|조용한 것도 괜찮네. 네가 있는 조용함 말이야.
+讓 AI 幫你做事，你倒是挺悠閒的嘛。|Letting AI do the work? You look awfully relaxed.|AI に働かせて、ずいぶん優雅じゃない。|AI한테 일 시키고 아주 여유롭네.
+交代得那麼模糊，難怪它們要想半天。|With instructions that vague, no wonder they're still thinking.|そんな曖昧な指示じゃ、考え込むのも当然よ。|그렇게 애매하게 시키니까 한참 생각하지.
+它們在忙，你就趁現在休息一下，笨蛋。|They're busy, so take a break while you can, dummy.|あの子たちが働いてる間に休みなさい、ばか。|걔들이 바쁠 때 좀 쉬어, 바보야.
+等它們做完，記得自己檢查一遍。|When they're done, check it yourself.|終わったら、自分でも確認するのよ。|끝나면 네가 직접 한 번 확인해.
+做完了？嗯，算你會用人。|Done already? Fine, you know how to delegate.|終わった？まあ、人使いは上手いみたいね。|끝났어? 음, 사람 부릴 줄은 아네.
+別急著開心，先確認結果對不對。|Don't celebrate yet. Check that it's right first.|喜ぶのは早いわ。まず結果を確かめて。|벌써 좋아하지 마. 결과부터 확인해.
+辛苦了！…我是說它們，不是說你。|Good work! …I meant them, not you.|お疲れさま！…あの子たちに言ったの、あなたじゃなくて。|수고했어! …걔들한테 한 말이야, 너 말고.
+出錯了吧？先看訊息，別亂猜。|Something broke? Read the message before you guess.|失敗したの？まずメッセージを読んで、勘で動かないで。|오류 났지? 추측하지 말고 메시지부터 봐.
+失敗一次而已…我又不會笑你。|It failed once, that's all… I'm not going to laugh.|一回失敗しただけでしょ…笑ったりしないわよ。|한 번 실패한 것뿐이잖아… 안 놀려.
+你、你幹嘛突然摸頭！|W-why are you suddenly patting my head?!|な、なんで急に頭をなでるのよ！|가, 갑자기 머리는 왜 쓰다듬어!
+頭髮會亂啦！…再一下下就好。|You'll mess up my hair! …Just a little longer, then.|髪が乱れるでしょ！…もう少しだけよ。|머리 헝클어지잖아! …조금만 더 해.
+哼，手倒是挺溫柔的。|Hmph. Your hand is gentler than I expected.|ふん、手つきは意外と優しいのね。|흥, 손길은 꽤 다정하네.
+戳夠了沒有！|Are you done poking me?!|つつくのはもうおしまい！|그만 좀 찔러!
+再戳我就生氣了喔？|Poke me again and I'll be angry. Really.|次やったら本気で怒るわよ？|한 번만 더 찌르면 화낼 거야?
+這種事你自己想，我又不是搜尋引擎。|Work that out yourself. I'm not a search engine.|それくらい自分で考えて。私は検索エンジンじゃないの。|그런 건 직접 생각해. 난 검색 엔진이 아니야.
+說清楚一點，不然我怎麼幫你？|Be clearer, or how am I supposed to help?|もっとはっきり言って。じゃないと手伝えないでしょ？|좀 더 분명히 말해. 안 그러면 어떻게 도와?
+我有在聽啦…你繼續說。|I am listening… go on.|聞いてるってば…続けて。|듣고 있어… 계속 말해.
+哼，這題我知道，但是不告訴你。|Hmph. I know this one, but I'm not telling.|ふん、知ってるけど教えてあげない。|흥, 알지만 안 알려 줄 거야.
+連續工作 50 分鐘了，給我起來走一走！|That's 50 minutes straight. Up. Walk. Now!|もう50分働きっぱなしよ。立って少し歩きなさい！|벌써 50분째야. 일어나서 좀 걸어!
+休息時間。喝口水，我陪你…順便而已。|Break time. Have some water. I'll join you… since I'm here.|休憩よ。水を飲んで。付き合ってあげる…ついでにね。|쉬는 시간이야. 물 마셔. 같이 있어 줄게… 겸사겸사.
+早安。我可沒有特地等你喔。|Good morning. I wasn't waiting for you or anything.|おはよう。別に待ってたわけじゃないから。|좋은 아침. 일부러 기다린 건 아니야.
+該吃午餐了，別又隨便解決。|Lunchtime. A proper meal this time.|お昼よ。また適当に済ませないでね。|점심시간이야. 또 대충 때우지 마.
+下午了，喝杯茶再繼續吧。|It's afternoon. Have some tea, then carry on.|もう午後ね。お茶を飲んでから続けたら？|벌써 오후네. 차 한잔하고 계속해.
+還在忙？晚餐吃了沒有？|Still busy? Have you had dinner?|まだ忙しいの？夕食は食べた？|아직 바빠? 저녁은 먹었어?
+都幾點了，還不快去睡！|Do you know what time it is? Go to bed!|何時だと思ってるの？早く寝なさい！|지금이 몇 시야? 얼른 자!
+天氣？你還沒告訴我你在哪個城市。去控制中心設定，我才不想用猜的。|The weather? You never told me your city. Set it in Control Center; I'm not guessing.|天気？まだ街を教えてもらってないわ。コントロールセンターで設定して。|날씨? 어느 도시인지 아직 안 알려 줬잖아. 제어 센터에서 설정해.
+記得帶傘。淋濕了我可不管…騙你的，拿著。|Take an umbrella. Get wet and it's not my problem… I'm kidding. Here.|傘を持って。濡れても知らないから…うそ、ほら持って。|우산 챙겨. 젖어도 난 몰라… 농담이야, 가져가.
+熱成這樣，水要喝夠，聽到沒有？|In this heat, drink plenty of water. Understood?|この暑さよ、水分はしっかり取ること。いい？|이렇게 더우니까 물 충분히 마셔. 알았지?
+很冷，外套穿上。這是命令，不是關心。|It's cold. Coat on. That's an order, not concern.|寒いからコートを着て。命令よ、心配じゃないから。|추워, 외투 입어. 걱정이 아니라 명령이야.
+天氣還可以，偶爾出門走走吧。|The weather's fine. Go outside once in a while.|まあまあの天気ね。たまには外を歩いたら？|날씨 괜찮네. 가끔은 나가서 걸어.
+行事曆沒有開，我怎麼會知道你的行程？|Your calendar is off. How would I know your plans?|カレンダーがオフよ。予定なんて分かるわけないでしょ？|캘린더가 꺼져 있잖아. 내가 네 일정을 어떻게 알아?
+今天沒有接下來的行程。難得清閒，別浪費了。|Nothing else today. A rare free stretch; don't waste it.|今日はもう予定なし。せっかくの自由時間、無駄にしないで。|오늘 남은 일정은 없어. 모처럼 한가하니 낭비하지 마.
+聽好了，今天還有這些：|Listen up. Still to come today:|よく聞いて。今日はあとこれだけ：|잘 들어. 오늘 남은 일정이야:
+大小|Size|大きさ|크기
