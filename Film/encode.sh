@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 tmp="$1"
 python3 Film/film.py "$tmp"
-total=2520 step=420 jobs=()
+total=3480 step=580 jobs=()
 : > "$tmp/list"
 for ((n=0;n<total;n+=step)); do
     python3 Film/film.py "$tmp" "$n" $((n+step)) & jobs+=($!)

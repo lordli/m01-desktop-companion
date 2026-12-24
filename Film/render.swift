@@ -1,4 +1,5 @@
 import SwiftUI
+import AVFoundation
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)
 let controller = Controller(), c = controller, b = c.bot, play = c.play
@@ -31,6 +32,40 @@ let shell = Bundle(path:"M-01.app")!
 for f in Friend.allCases {NSImage(contentsOf:shell.url(forResource:f.name,withExtension:"png")!)!.setName(f.name)}
 func save(_ img:CGImage,_ name:String){
     try! NSBitmapImageRep(cgImage:img).representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:folder+"/"+name+".png"))
+}
+if CommandLine.arguments[3] == "akane" {
+    let a = c.akane
+    precondition(Stance.image("stand") != nil,"Akane's paintings must sit beside this program")
+    prefs.set(2,forKey:"akaneSize")
+    a.resize()
+    Akane.on = true
+    func spoken(_ i:Int)->Double {try! AVAudioPlayer(contentsOf:URL(fileURLWithPath:folder+"/../voice\(i).wav")).duration}
+    var now = 1000.0
+    // Cues are (second, action); the app's own drawing does the rest.
+    func scene(_ name:String,_ seconds:Int,_ cues:[(Double,(Double)->Void)]){
+        var left = cues
+        for i in 0..<seconds*30 {
+            autoreleasepool {
+                while let cue = left.first,cue.0 <= Double(i)/30+0.001 {cue.1(now);left.removeFirst()}
+                a.draw(now,CGPoint(x:a.panel.frame.midX,y:0))
+                save(a.view.texture(from:a.scene)!.cgImage(),"akane-\(name)-\(i)")
+                now += 1/30.0
+            }
+        }
+    }
+    // Her lips move for 0.15 seconds a character, so a line can be given any length.
+    func say(_ s:Stance,_ seconds:Double)->(Double)->Void {{a.say(String(repeating:"。",count:Int(seconds/0.15)),s,$0)}}
+    let stroll:(Double)->Void = {t in
+        a.take(.stand,t);a.move(CGPoint(x:c.area.maxX,y:c.area.minY));a.stroll(t,to:c.area.minX)
+    }
+    scene("meet",8,[(0.5,say(.wave,2.2)),(4,say(.umbrella,3))])
+    scene("voice",10,[(0,{a.take(.stand,$0)}),(1,say(.crossed,spoken(0))),(5,say(.shy,spoken(1)))])
+    scene("visit",8,[(0,stroll),(2.2,say(.pet,2)),(6,say(.pet,1.6))])
+    a.wear(1)
+    scene("gown",6,[(0,stroll),(2.2,say(.shy,2.6))])
+    a.wear(0)
+    scene("bye",4,[(0,{a.take(.stand,$0)}),(1,say(.wave,1.2))])
+    exit(0)
 }
 func face(_ side:Double){
     c.runtime.meetSide = CGFloat(side)
