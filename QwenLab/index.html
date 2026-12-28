@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Qwen 實驗室</title><link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14191a);--ink:light-dark(#182223,#eef2f1);--soft:light-dark(#566566,#a5b3b3);--line:light-dark(#c9d3d2,#3a4646);--field:light-dark(#f4f7f6,#1e2627);--go:light-dark(#a83852,#e58a9c);--on:light-dark(#fff,#2a0d14);--stage:#0f4a50;--wave:#f6b48f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang TC",sans-serif;overflow-x:clip}
+header,main{padding-inline:max(4vw,16px)}
+header{background:var(--stage);color:#f3f8f7;padding-block:20px 16px}
+.top{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+h1{font-size:28px;line-height:1.1;margin:0}h2{font-size:19px;margin:0 0 8px}
+#state{margin-left:auto}
+canvas{display:block;width:100%;height:clamp(130px,24vh,220px);margin-block:12px 6px}
+dl{display:flex;flex-wrap:wrap;gap:4px 36px;margin:0}dl div{display:flex;gap:8px;align-items:baseline}
+dt{color:#b9d3d3}dd{margin:0;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+main{padding-block:24px 48px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px 40px;max-width:1240px}
+section{display:grid;gap:14px;align-content:start}
+label,.label{display:grid;gap:4px;font-weight:600}label small{font-weight:400;color:var(--soft)}
+textarea,select,input{font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:9px 11px;width:100%;min-height:44px}
+textarea{resize:vertical}input[type=range]{padding:0;accent-color:var(--go)}
+button,a.b{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:6px;padding:8px 14px;min-height:44px;cursor:pointer;text-decoration:none}
+button:hover,a.b:hover{border-color:currentColor}button:disabled{opacity:.45;cursor:default}
+.go{background:var(--go);border-color:var(--go);color:var(--on);font-weight:700;padding-inline:28px}
+header button{border-color:#5f8a8d}
+:focus-visible{outline:3px solid var(--wave);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row>label{flex:1 1 130px}
+.note{min-height:1.55em;margin:0;color:var(--go);font-weight:600}
+ol{list-style:none;margin:0;padding:0}li{border-top:1px solid var(--line);padding-block:12px;display:grid;gap:8px}
+li p{margin:0;overflow-wrap:anywhere}li small{color:var(--soft)}
+main[hidden]{display:none}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin:18px 0 -16px}header nav button{border:0;border-radius:6px 6px 0 0;padding-inline:18px;font-weight:600}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+#talk{display:grid;gap:14px;max-height:56vh;overflow-y:auto}#talk>div{display:grid;gap:4px;justify-items:start}
+#talk p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}#talk .me p{background:var(--stage);color:#f3f8f7;border-radius:6px;padding:8px 12px}#talk small{color:var(--soft)}
+summary{cursor:pointer;color:var(--soft)}details p{color:var(--soft);padding-top:4px}
+.check{grid-template-columns:auto 1fr;align-items:center;column-gap:10px}.check input{width:22px;min-height:22px;height:22px;accent-color:var(--go);grid-row:span 2}.check small{grid-column:2}
+.empty{color:var(--soft);margin:0}
+pre{margin:0;padding:12px;background:var(--field);border:1px solid var(--line);border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,monospace}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header>
+<div class="top"><h1>Qwen 實驗室</h1><span>兩個模型都在這台 Mac 執行，不上傳</span><span id="state" role="status">連線中…</span><button id="quit">結束並釋放記憶體</button></div>
+<canvas id="wave" aria-hidden="true"></canvas>
+<dl><div><dt>開口等待</dt><dd id="first">–</dd></div><div><dt>全部完成</dt><dd id="total">–</dd></div><div><dt>聲音長度</dt><dd id="length">–</dd></div><div><dt>比即時快</dt><dd id="speed">–</dd></div></dl>
+<nav role="tablist"><button role="tab" id="tabVoice" aria-controls="voicePage" aria-selected="true">語音 Qwen3-TTS 1.7B</button><button role="tab" id="tabChat" aria-controls="chatPage" aria-selected="false">聊天 Qwen3 0.6B</button></nav>
+</header>
+<main id="chatPage" role="tabpanel" aria-labelledby="tabChat" hidden>
+<section>
+<div id="talk" aria-live="polite"><p class="empty" id="quiet">在下面輸入一句話開始。第一次要先載入模型，約一兩秒。</p></div>
+<label for="ask">你說<textarea id="ask" rows="3" maxlength="8000"></textarea></label>
+<div class="row"><button id="send" class="go">送出</button><button id="halt" disabled>停止</button><button id="fresh">清除對話</button><small>⌘ Return 也可以送出</small></div>
+<p id="chatNote" class="note" role="alert"></p>
+</section>
+<section>
+<label for="system">角色設定<textarea id="system" rows="4" maxlength="4000">你是親切的助理，使用繁體中文，用一到三句話回答。</textarea></label>
+<label for="chatHeat"><span>變化程度 <output id="chatHeatNow"></output></span><input id="chatHeat" type="range" min="0" max="1.5" step="0.1" value="0.7"></label>
+<label for="most"><span>回答長度上限（token）</span><input id="most" type="number" min="1" max="4096" step="1" value="1024"></label>
+<label class="check" for="think"><input id="think" type="checkbox">先思考再回答<small>比較慢，但推理題通常較好</small></label>
+<label class="check" for="aloud"><input id="aloud" type="checkbox">回答完自動唸出來<small>用語音分頁目前的聲音</small></label>
+<h2>從程式呼叫</h2><pre id="chatCurl"></pre><div class="row"><button id="chatCopy">複製指令</button></div>
+</section>
+</main>
+<main id="voicePage" role="tabpanel" aria-labelledby="tabVoice">
+<section>
+<label for="text">要說的話<textarea id="text" rows="5" maxlength="1000">你總算來了。我可沒有特地等你喔，只是剛好在這裡而已。</textarea></label>
+<div class="row"><button id="go" class="go">說出來</button><button id="stop" disabled>停止</button><small>⌘ Return 也可以送出</small></div>
+<p id="note" class="note" role="alert"></p>
+<div class="row"><label for="language">語言<select id="language"></select></label>
+<label for="preset">聲音範本<select id="preset"></select></label></div>
+<label for="voice">聲音描述<textarea id="voice" rows="4" maxlength="600"></textarea></label>
+<div class="row"><label for="seed"><span>種子碼</span><input id="seed" type="number" min="0" max="2147483647" step="1"></label>
+<button id="dice">換一個種子碼</button>
+<label for="heat"><span>變化程度 <output id="heatNow"></output></span><input id="heat" type="range" min="0.1" max="1.5" step="0.1" value="0.9"></label></div>
+<small>描述、種子碼和文字都相同，聲音就會相同。變化程度越高，語氣起伏越大，也越容易出錯。</small>
+</section>
+<section>
+<h2>這次的錄音</h2><p class="empty" id="empty">產生過的聲音會留在這裡，可以重聽、比較和下載。關閉頁面就會清除。</p><ol id="takes"></ol>
+<h2>從程式呼叫</h2><pre id="curl"></pre><div class="row"><button id="copy">複製指令</button></div>
+</section>
+</main>
+<script>{
+const $=id=>document.getElementById(id),KEY='voicelab',names={Chinese:'中文',English:'英文',Japanese:'日文',Korean:'韓文',German:'德文',French:'法文',Russian:'俄文',Portuguese:'葡萄牙文',Spanish:'西班牙文',Italian:'義大利文'}
+const presets={akane:['緋音',null],calm:['沉穩男聲','45歲男性，聲音低沉溫暖，語速偏慢，咬字清楚，像深夜電台主持人。'],news:['新聞主播','35歲女性，標準播報腔，語速穩定，咬字精準，語氣專業中性。'],granny:['說故事的奶奶','70歲女性，聲音略帶沙啞，慈祥緩慢，語氣像在床邊講故事。'],lively:['活潑店員','25歲成年女性，語調明亮上揚，節奏輕快，熱情有精神。'],own:['自訂',null]}
+let lab=null,history=[],talking=null,akane={},ctx,now=null,abort=null,nodes=[],online=false,busy=false,takes=[],count=0
+for(const [k,[n]] of Object.entries(presets))$('preset').add(new Option(n,k))
+const want=()=>({text:$('text').value.trim(),language:$('language').value,voice:$('voice').value.trim(),seed:Number($('seed').value),temperature:Number($('heat').value)})
+function sync(){
+ $('heatNow').value=$('heat').value
+ $('curl').textContent=`curl -s ${location.origin}/speak -H 'Content-Type: application/json' -o voice.wav --data '${JSON.stringify({...want(),format:'wav'}).replaceAll("'","'\\''")}'`
+ if($('language').options.length)localStorage.setItem(KEY,JSON.stringify({...want(),preset:$('preset').value}))
+ talkSync();$('go').disabled=!online||!$('text').value.trim()||!$('voice').value.trim();$('stop').disabled=!busy&&!nodes.length
+}
+function preset(){
+ const k=$('preset').value,a=akane[$('language').value]||akane.English
+ if(k==='akane'){$('voice').value=a.voice;$('seed').value=a.seed}else if(presets[k][1])$('voice').value=presets[k][1]
+ sync()
+}
+async function poll(){
+ try{
+  const s=await(await fetch('/state')).json()
+  if(!$('language').options.length){
+   akane=s.akane;for(const l of s.languages)$('language').add(new Option(names[l]||l,l))
+   let old={};try{old=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+   $('heat').value=old.temperature??.9;if(s.languages.includes(old.language))$('language').value=old.language
+   if(old.text)$('text').value=old.text
+   $('preset').value=old.preset in presets?old.preset:'akane'
+   if(old.voice){$('voice').value=old.voice;$('seed').value=old.seed??7}else{$('seed').value=7;preset()}
+  }
+  lab=s;online=s.ready;$('state').textContent=busy?'產生中':s.ready?'可以使用':'正在載入模型…'
+ }catch{online=false;lab=null;$('state').textContent='已結束，請重新打開 Qwen Lab'}
+ sync();setTimeout(poll,online?4000:1000)
+}
+function silence(){for(const n of nodes){n.onended=null;n.stop()}nodes=[]}
+function play(pcm,at){
+ const b=ctx.createBuffer(1,pcm.length,24000),f=b.getChannelData(0);for(let i=0;i<pcm.length;i++)f[i]=pcm[i]/32768
+ const n=ctx.createBufferSource();n.buffer=b;n.connect(ctx.destination);n.start(at);nodes.push(n)
+ n.onended=()=>{nodes=nodes.filter(x=>x!==n);if(!nodes.length)sync()}
+ return at+b.duration
+}
+async function speaker(){ctx??=new AudioContext({sampleRate:24000});if(ctx.state!=='running')await ctx.resume()}
+const sec=(n,d=1)=>n.toFixed(d)+' 秒'
+function figures(t){
+ $('first').textContent=t.first==null?'…':sec(t.first,2);$('total').textContent=t.total==null?'…':sec(t.total)
+ $('length').textContent=sec(t.size/24000);$('speed').textContent=t.total?(t.size/24000/t.total).toFixed(1)+' 倍':'…'
+}
+async function speak(){
+ if($('go').disabled)return
+ if(!$('seed').checkValidity()||$('seed').value===''){$('note').textContent='種子碼要是 0 到 2147483647 的整數。';return}
+ abort?.abort();silence();const mine=abort=new AbortController(),job=want(),t=now={job,parts:[],size:0,first:null,total:null,from:0,marks:[]}
+ busy=true;$('note').textContent='';$('state').textContent='產生中';figures(t);sync()
+ let at=0,rest=new Uint8Array(0)
+ try{
+  await speaker();const began=performance.now()
+  const r=await fetch('/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job),signal:mine.signal})
+  if(!r.ok)throw new Error((await r.json()).error)
+  const limit=Number(r.headers.get('X-Limit'))
+  for(const reader=r.body.getReader();;){
+   const {done,value}=await reader.read();if(done)break
+   // Samples are two bytes; the network may split one.
+   const all=new Uint8Array(rest.length+value.length);all.set(rest);all.set(value,rest.length)
+   const even=all.length&~1;rest=all.slice(even);if(!even)continue
+   const pcm=new Int16Array(all.buffer.slice(0,even))
+   // Some takes open with silence; the wait ends when there is something to hear.
+   if(t.first==null){t.came??=(performance.now()-began)/1000;const i=pcm.findIndex(x=>Math.abs(x)>650);if(i>=0)t.first=t.came+(t.size+i)/24000}
+   const start=Math.max(at,ctx.currentTime+.06);if(!t.size)t.from=start
+   t.marks.push([start,t.size]);at=play(pcm,start);t.parts.push(pcm);t.size+=pcm.length;figures(t)
+  }
+  if(!t.size)throw new Error('這次沒有產生出聲音，請換一個種子碼。')
+  t.total=(performance.now()-began)/1000;figures(t)
+  if(t.size/24000>=limit-.5)$('note').textContent='聲音拖得太長，已自動截斷。換一個種子碼通常就會正常。'
+  keep(t)
+ }catch(e){if(e.name!=='AbortError')$('note').textContent=e instanceof TypeError?'連線中斷，這次沒有完成。':e.message}
+ if(abort===mine){busy=false;abort=null;$('state').textContent=online?'可以使用':$('state').textContent}
+ sync()
+}
+function whole(t){if(t.parts.length>1){const a=new Int16Array(t.size);let i=0;for(const p of t.parts){a.set(p,i);i+=p.length}t.parts=[a]}return t.parts[0]}
+function wav(t){
+ const pcm=whole(t),h=new DataView(new ArrayBuffer(44)),s=(o,x)=>[...x].forEach((c,i)=>h.setUint8(o+i,c.charCodeAt(0))),n=pcm.length*2
+ s(0,'RIFF');h.setUint32(4,36+n,true);s(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,24000,true);h.setUint32(28,48000,true);h.setUint16(32,2,true);h.setUint16(34,16,true);s(36,'data');h.setUint32(40,n,true)
+ return new Blob([h,pcm],{type:'audio/wav'})
+}
+async function replay(t){abort?.abort();silence();await speaker();now=t;t.from=ctx.currentTime+.05;t.marks=[[t.from,0]];play(whole(t),t.from);figures(t);sync()}
+function keep(t){
+ $('empty').hidden=true;const li=document.createElement('li'),p=document.createElement('p'),m=document.createElement('small'),row=document.createElement('div'),n=++count
+ p.textContent=t.job.text.length>70?t.job.text.slice(0,70)+'…':t.job.text
+ m.textContent=`${n}. ${names[t.job.language]}，種子碼 ${t.job.seed}，變化 ${t.job.temperature}，${sec(t.size/24000)}。${t.job.voice.slice(0,34)}${t.job.voice.length>34?'…':''}`
+ row.className='row';const b=(x,f)=>{const e=document.createElement('button');e.textContent=x;e.onclick=f;row.append(e)}
+ b('重聽',()=>replay(t));b('套用設定',()=>{$('text').value=t.job.text;$('language').value=t.job.language;$('voice').value=t.job.voice;$('seed').value=t.job.seed;$('heat').value=t.job.temperature;$('preset').value='own';sync()})
+ b('下載 WAV',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(wav(t));a.download=`voice-${n}-${t.job.language}-${t.job.seed}.wav`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)})
+ li.append(m,p,row);$('takes').prepend(li);if($('takes').children.length>20)$('takes').lastChild.remove()
+}
+// The chat keeps its own words and settings; only finished answers go back to the model, without the thinking.
+const asked=q=>({messages:[...($('system').value.trim()?[{role:'system',content:$('system').value.trim()}]:[]),...history,{role:'user',content:q}],temperature:Number($('chatHeat').value),think:$('think').checked,max_tokens:Number($('most').value)})
+const chatKeys=['system','chatHeat','most']
+function talkSync(){
+ $('chatHeatNow').value=$('chatHeat').value
+ $('chatCurl').textContent=`curl -s ${location.origin}/chat -H 'Content-Type: application/json' --data '${JSON.stringify({...asked($('ask').value.trim()||'你好'),messages:asked($('ask').value.trim()||'你好').messages.filter((m,i,a)=>m.role==='system'||i===a.length-1),format:'json'}).replaceAll("'","'\\''")}'`
+ localStorage.setItem(KEY+'chat',JSON.stringify({...Object.fromEntries(chatKeys.map(k=>[k,$(k).value])),think:$('think').checked,aloud:$('aloud').checked}))
+ $('send').disabled=!lab?.chat||!!talking||!$('ask').value.trim();$('halt').disabled=!talking
+ if(lab&&!lab.chat)$('chatNote').textContent='這台 Mac 還沒安裝 Qwen3 0.6B，安裝方式在 README。'
+}
+function split(s){
+ if(!s.startsWith('<think>'))return['',s]
+ const i=s.indexOf('</think>');return i<0?[s.slice(7).trim(),'']:[s.slice(7,i).trim(),s.slice(i+8).trim()]
+}
+function el(tag,text,parent){const e=document.createElement(tag);if(text!=null)e.textContent=text;parent?.append(e);return e}
+async function readOut(text){
+ $('text').value=text.slice(0,1000);sync();await speak()
+}
+async function send(){
+ if($('send').disabled)return
+ if(!$('most').checkValidity()||$('most').value===''){$('chatNote').textContent='回答長度上限要是 1 到 4096 的整數。';return}
+ const q=$('ask').value.trim(),body=asked(q),mine=talking=new AbortController(),began=performance.now();let raw='',first=null,done=null
+ if($('aloud').checked)speaker()
+ $('quiet').hidden=true;$('chatNote').textContent='';$('ask').value='';talkSync()
+ const me=el('div',null,$('talk'));me.className='me';el('p',q,me)
+ const box=el('div',null,$('talk')),more=el('details',null,box),sum=el('summary','思考過程',more),thought=el('p','',more),p=el('p','…',box),info=el('small','',box);more.hidden=true
+ const down=()=>{$('talk').scrollTop=$('talk').scrollHeight};down()
+ const show=()=>{const [t,a]=split(raw);more.hidden=!t;thought.textContent=t;p.textContent=a||(t?'思考中…':'…');down()}
+ try{
+  const r=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:mine.signal})
+  if(!r.ok)throw new Error((await r.json()).error)
+  const reader=r.body.pipeThrough(new TextDecoderStream()).getReader();let rest=''
+  for(;;){
+   const {done:end,value}=await reader.read();if(end)break
+   const rows=(rest+value).split('\n');rest=rows.pop()
+   for(const x of rows){const row=JSON.parse(x);if(row.error)throw new Error(row.error);if(row.done)done=row.done;else{first??=(performance.now()-began)/1000;raw+=row.text}}
+   show()
+  }
+  const [,a]=split(raw),answer=a.trim()
+  info.textContent=`開始回答 ${sec(first??0,2)}，全部 ${sec((performance.now()-began)/1000,2)}，${done.tokens} token，每秒 ${done.tokens_per_second} token`
+  if(done.cut)$('chatNote').textContent='到達長度上限，回答被截斷了。可以把上限調高。'
+  if(answer){
+   if($('talk').contains(box))history=[...history,{role:'user',content:q},{role:'assistant',content:answer}].slice(-20)
+   el('button','唸出來',box).onclick=()=>readOut(answer);down()
+   if($('aloud').checked&&!mine.signal.aborted)readOut(answer)
+  }else p.textContent='（沒有回答）'
+ }catch(e){
+  if(e.name==='AbortError')info.textContent='已停止';else $('chatNote').textContent=e instanceof TypeError?'連線中斷，這次沒有完成。':e.message
+  if(!raw)p.textContent='（沒有回答）'
+  if(!$('ask').value)$('ask').value=q
+ }
+ if(talking===mine)talking=null
+ talkSync()
+}
+function page(chat){
+ $('chatPage').hidden=!chat;$('voicePage').hidden=chat;$('tabChat').setAttribute('aria-selected',chat);$('tabVoice').setAttribute('aria-selected',!chat);localStorage.setItem(KEY+'page',chat?'chat':'voice')
+}
+function draw(){
+ requestAnimationFrame(draw)
+ const c=$('wave'),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio
+ if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+ const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h)
+ const n=Math.floor(w/5),t=now,bars=t?.size?t.bars?.size===t.size&&t.bars.n===n?t.bars:(t.bars=measure(t,n)):null
+ let head=1
+ if(t?.size&&nodes.length){const m=t.marks.findLast(m=>m[0]<=ctx.currentTime);head=m?(m[1]+(ctx.currentTime-m[0])*24000)/Math.max(t.size,24000*4):0}
+ for(let i=0;i<n;i++){const y=bars?Math.max(2,bars[i]*h):2;g.fillStyle=bars&&i/n<=head?'#f6b48f':'#4f7f83';g.fillRect(i*5,(h-y)/2,3,y)}
+}
+function measure(t,n){
+ // A short take keeps a four-second scale, so words do not start out stretched.
+ const a=Object.assign(new Float32Array(n),{size:t.size,n}),scale=Math.max(t.size,24000*4);let i=0
+ for(const p of t.parts)for(let j=0;j<p.length;j+=8,i+=8){const k=Math.min(n-1,Math.floor(i/scale*n)),v=Math.abs(p[j])/32768;if(v>a[k])a[k]=v}
+ return a
+}
+$('go').onclick=speak
+$('send').onclick=send;$('halt').onclick=()=>talking?.abort()
+$('fresh').onclick=()=>{talking?.abort();history=[];for(const e of [...$('talk').children])if(e.id!=='quiet')e.remove();$('quiet').hidden=false;$('chatNote').textContent='';talkSync()}
+$('tabVoice').onclick=()=>page(false);$('tabChat').onclick=()=>page(true);if(localStorage.getItem(KEY+'page')==='chat')page(true)
+{let old={};try{old=JSON.parse(localStorage.getItem(KEY+'chat'))||{}}catch{}
+for(const k of chatKeys)if(typeof old[k]==='string')$(k).value=old[k];$('think').checked=!!old.think;$('aloud').checked=!!old.aloud}
+for(const i of ['ask',...chatKeys,'think','aloud'])$(i).oninput=talkSync
+$('stop').onclick=()=>{abort?.abort();silence();sync()}
+$('dice').onclick=()=>{$('seed').value=Math.floor(Math.random()*100000);sync()}
+$('preset').onchange=preset;$('language').onchange=()=>$('preset').value==='akane'?preset():sync()
+$('voice').oninput=()=>{$('preset').value='own';sync()}
+for(const i of ['text','seed','heat'])$(i).oninput=sync
+for(const [b,t] of [['copy','curl'],['chatCopy','chatCurl']])$(b).onclick=async()=>{await navigator.clipboard.writeText($(t).textContent);$(b).textContent='已複製';setTimeout(()=>$(b).textContent='複製指令',1500)}
+$('quit').onclick=()=>{abort?.abort();silence();talking?.abort();fetch('/quit',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{})}
+addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('chatPage').hidden?speak():send()}})
+sync();poll();draw()
+}</script></body></html>
