@@ -24,16 +24,6 @@ enum Stance:String,CaseIterable {
     }
     static let outfits=["日常服","星夜禮服"]
     static var outfit:Int {min(outfits.count-1,max(0,prefs.integer(forKey:"akaneOutfit")))}
-    // The gown has fewer paintings. The nearest pose stands in, so she never changes clothes mid-gesture.
-    var worn:Stance {
-        guard Stance.outfit==1 else{return self}
-        switch self {
-        case .stand,.crossed,.shy,.tea,.walk:return self
-        case .scold,.watch,.treat:return .crossed
-        case .stomp,.pet:return .shy
-        default:return .stand
-        }
-    }
     static func image(_ name:String)->NSImage? {Bundle.main.image(forResource:(outfit==1 ? "akane-gown-":"akane-")+name)}
 }
 struct Remark {
@@ -252,8 +242,7 @@ final class Akane:NSObject,SKSceneDelegate,NSTextFieldDelegate {
         let made=SKTexture(image:image);textures[name]=made
         return made
     }
-    func take(_ wanted:Stance,_ t:Double){
-        let s=wanted.worn
+    func take(_ s:Stance,_ t:Double){
         guard s != stance || shown.isEmpty else{return}
         if s != .walk {goal=nil}
         ghost.texture=body.texture;ghost.xScale=body.xScale;ghost.position=body.position;ghost.alpha=shown.isEmpty ? 0:1
@@ -355,7 +344,7 @@ final class Akane:NSObject,SKSceneDelegate,NSTextFieldDelegate {
     private func spot(_ p:Controller,_ side:CGFloat,_ kind:Visit)->CGFloat {
         let w=panel.frame.width,pet=p.pet.frame.width
         // Close enough for her hand to rest on its head, or for the cookie to reach its mouth.
-        let gap=kind.stance.worn == .pet ? w*0.33:kind.stance.worn == .treat ? w*0.28+pet*0.38:w*0.30+pet*0.30
+        let gap=kind.stance == .pet ? w*0.33:kind.stance == .treat ? w*0.28+pet*0.38:w*0.30+pet*0.30
         return p.pet.frame.midX+side*gap-w/2
     }
     func leavePet(){

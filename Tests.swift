@@ -578,7 +578,17 @@ extension Controller {
         precondition(two.stance == .shy && two.text=="會議很長" && two.spoken=="会議、長かったわね。" && Remark.read("好｜好").spoken==nil)
         precondition(Akane.aloud("沒有翻譯的句子",nil)==("沒有翻譯的句子",Language.index) && Akane.both.contains("日文"))
         precondition(Language.kana(Language.inJapanese{a.weather()}) && Language.index==0 && a.weather().contains("外套"))
+        // Meeting reminders and the morning brief are put together from pieces; every one of them must be Japanese when read.
+        life.weather="臺北 12°C，近 3 小時降雨機率最高 70%";life.weatherSaid="臺北 12°C、3時間以内の降水確率は最大70%"
+        let job10=tasks.receive("Codex",".start",uptime(),id:"meet");_ = job10
+        for build in [{(self.reminder("Weekly Sync",600) ?? "")+self.meetingAdvice(self.jobs)},{Controller.brief(weather:self.life.freshWeather,agenda:["9:00  Weekly Sync"],todos:nil,compact:true)},{self.life.summary}] {
+            let shown=Language.both(build),(read,language)=Akane.aloud(shown,nil)
+            precondition(language==2 && Language.index==0 && Language.kana(read) && !Language.kana(shown),read)
+            precondition(!["還","項","無","鐘","機","則"].contains(where:read.contains),read)
+        }
+        tasks.active=[:];tasks.pending=[];life.weather="臺北 12°C";life.weatherSaid=""
         prefs.set(false,forKey:"akaneJapanese");precondition(Akane.aloud("好","はい")==("好",0) && Akane.both.isEmpty)
+        Language.heard=[:];_ = Language.both{self.life.summary};precondition(Language.heard.isEmpty)
         prefs.set(false,forKey:"akaneVoice")
         // Clicks land on her, not on the empty part of the picture.
         a.take(.stand,t);let f=a.panel.frame
@@ -608,13 +618,13 @@ extension Controller {
         for n in Stance.outfits.indices {
             a.wear(n)
             for s in Stance.allCases {
-                a.take(s,clock);a.draw(clock+0.05,.zero);precondition(a.stance==s.worn && !a.shown.isEmpty)
-                for f in [s.worn.rest,s.worn.talk,s.worn.blink] {precondition(Stance.image(f) != nil,"missing \(n) "+f)}
+                a.take(s,clock);a.draw(clock+0.05,.zero);precondition(a.stance==s && !a.shown.isEmpty)
+                for f in [s.rest,s.talk,s.blink] {precondition(Stance.image(f) != nil,"missing \(n) "+f)}
             }
             for i in 1...Akane.steps {precondition(Stance.image("walk-\(i)") != nil)}
-            precondition(Stance.image("crossed-peek") != nil && Stance.outfit==n)
+            precondition(Stance.image("crossed-peek") != nil && Stance.image("wave-2") != nil && Stance.outfit==n)
         }
-        precondition(Stance.pet.worn == .shy);a.wear(0);precondition(Stance.pet.worn == .pet)
+        a.wear(0)
         // Visits: she walks over, both speak in turn, the pet reacts, and work ends it at once.
         for k in Visit.allCases {for l in k.scripts {precondition(l.count==3 && l.allSatisfy{Language.table[$0] != nil},l[0])}}
         for (i,k) in Visit.allCases.enumerated() {

@@ -31,11 +31,22 @@ enum Language {
     // The Japanese for text already on screen, if every line of it is one of ours.
     static func japanese(_ text:String)->String? {
         if index==2 {return text}
+        if let said=heard[text] {return said}
         if let row=table.values.first(where:{$0[index]==text}) {return row[2]}
         let lines=text.components(separatedBy:"\n")
         guard lines.count>1 else{return nil}
         let said=lines.map{line in table.values.first{$0[index]==line}?[2]}
         return said.contains(where:{$0==nil}) ? nil:said.compactMap{$0}.joined(separator:"\n")
+    }
+    // For lines put together from names, times and counts: builds the one shown and remembers its Japanese.
+    static var heard=[String:String]()
+    static func both(_ build:()->String)->String {
+        let text=build()
+        if Akane.japanese && index != 2 {
+            if heard.count>40 {heard=[:]}
+            heard[text]=inJapanese(build)
+        }
+        return text
     }
     static func inJapanese(_ build:()->String)->String {
         let shown=index;index=2
