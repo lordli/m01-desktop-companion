@@ -257,12 +257,12 @@ class Controller:NSObject,NSApplicationDelegate {
         for event in events.events(matching:query).sorted(by:{$0.startDate < $1.startDate}) {
             guard !event.isAllDay,event.status != .canceled,
                   event.attendees?.contains(where:{$0.isCurrentUser && $0.participantStatus == .declined}) != true,
-                  let line = reminder(event.title ?? "",event.startDate.timeIntervalSince(now)) else {continue}
+                  reminder(event.title ?? "",event.startDate.timeIntervalSince(now)) != nil else {continue}
             let id = (event.eventIdentifier ?? event.calendarItemIdentifier)+String(event.startDate.timeIntervalSince1970)
             if reminded[id] == nil {
                 reminded[id] = event.startDate
                 pollAt = t+9
-                return line+meetingAdvice(jobs)
+                return Language.both{(reminder(event.title ?? "",event.startDate.timeIntervalSince(now)) ?? "")+meetingAdvice(jobs)}
             }
         }
         return nil

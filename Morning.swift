@@ -11,7 +11,7 @@ extension Controller {
             ($0.isAllDay || $0.startDate>=now) && $0.status != .canceled &&
             $0.attendees?.contains(where:{$0.isCurrentUser && $0.participantStatus == .declined}) != true
         }.sorted{$0.startDate<$1.startDate}.map{
-            ($0.isAllDay ? L("全天"):$0.startDate.formatted(date:.omitted,time:.shortened))+"  "+($0.title ?? L("行程"))
+            ($0.isAllDay ? L("全天"):$0.startDate.formatted(Date.FormatStyle(date:.omitted,time:.shortened,locale:Language.index==2 ? Locale(identifier:"ja_JP"):.autoupdatingCurrent)))+"  "+($0.title ?? L("行程"))
         }
     }
     func enableTodos(_ enabled:Bool){
@@ -84,7 +84,10 @@ extension Controller {
         if let ready=life.prepared,ready.day==today,t-ready.time<60 {
             life.prepared=nil
             prefs.set(today,forKey:"briefDay")
-            return Controller.brief(weather:life.freshWeather,agenda:agenda(Date()),todos:prefs.bool(forKey:"morningTodos") ? ready.todos:nil,compact:true)
+            let todos=prefs.bool(forKey:"morningTodos") ? ready.todos:nil,late=L("逾期 · ")
+            return Language.both{
+                Controller.brief(weather:life.freshWeather,agenda:agenda(Date()),todos:todos?.map{$0.hasPrefix(late) ? L("逾期 · ")+$0.dropFirst(late.count):$0},compact:true)
+            }
         }
         life.nextBrief=t+60
         todayTodos{[weak self] todos in

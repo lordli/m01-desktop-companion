@@ -12,7 +12,7 @@ final class Life {
     var next = 0.0, active = 0.0, last = 0.0, online = 0.0
     var low = false, checkingMail = false, unread = 0
     var mailAt = 0.0
-    var hevy = "", lastWorkout = "", weather = ""
+    var hevy = "", lastWorkout = "", weather = "", weatherSaid = ""
     var day:String {String(Int(Calendar.current.startOfDay(for:Date()).timeIntervalSince1970))}
     func record(_ name:String){
         if prefs.string(forKey:"day") != day {
@@ -30,7 +30,8 @@ final class Life {
     }
     var nextBrief=uptime()+15
     var prepared:(day:String,time:Double,todos:[String]?)?
-    var freshWeather:String {Date().timeIntervalSince(weatherAt)<5400 ? weather:""}
+    // Akane may read it in Japanese under a bubble in another language.
+    var freshWeather:String {Date().timeIntervalSince(weatherAt)>=5400 ? "":Language.index==2 && !weather.isEmpty && !weatherSaid.isEmpty ? weatherSaid:weather}
     var weatherAt=Date.distantPast
     var degrees:Double?,wet=false
     func contextLines(hour:Int,jobs:[Job],replies:Int)->[String] {
@@ -82,11 +83,11 @@ final class Life {
                     let pct = n*100/maxCap
                     let wasLow = low
                     low = pct<=20 && (d["Power Source State"] as? String) == "Battery Power"
-                    if low && !wasLow && !prefs.bool(forKey:"noBattery"){messages.append(localized("Mac 剩下 %@%% 電量，找個插座吧。",String(pct)))}
+                    if low && !wasLow && !prefs.bool(forKey:"noBattery"){messages.append(Language.both{localized("Mac 剩下 %@%% 電量，找個插座吧。",String(pct))})}
                 }
             }
             if Calendar.current.component(.hour,from:Date())>=18 && prefs.string(forKey:"summaryDate") != day && !prefs.bool(forKey:"noSummary") {
-                messages.append(summary);prefs.set(day,forKey:"summaryDate")
+                messages.append(Language.both{summary});prefs.set(day,forKey:"summaryDate")
             }
             if t>mailAt && prefs.bool(forKey:"flaggedMail") && !checkingMail &&
                 !NSRunningApplication.runningApplications(withBundleIdentifier:"com.apple.mail").isEmpty {
@@ -109,7 +110,7 @@ final class Life {
                         if failed {
                             self.messages.append("無法讀取郵件數量，請檢查自動化權限。")
                             self.checkingMail = true
-                        }else if count>self.unread {self.messages.append(localized("郵件有 %@ 封未讀的旗標信件。",String(count)))}
+                        }else if count>self.unread {self.messages.append(Language.both{localized("郵件有 %@ 封未讀的旗標信件。",String(count))})}
                         self.unread = count
                     }
                 }
@@ -143,7 +144,9 @@ final class Life {
                     guard prefs.string(forKey:"city")==city else{return}
                     guard let deg = (data["current"] as? [String:Any])?["temperature_2m"] as? Double else{self.weatherFailed("暫時讀不到天氣。");return}
                     let rain = ((data["hourly"] as? [String:Any])?["precipitation_probability"] as? [Int])?.max()
-                    let msg = (result["name"] as? String ?? city)+" \(Int(deg.rounded()))°C"+(rain.map{localized("，近 3 小時降雨機率最高 %@%%",String($0))} ?? "")
+                    let report = {(result["name"] as? String ?? city)+" \(Int(deg.rounded()))°C"+(rain.map{localized("，近 3 小時降雨機率最高 %@%%",String($0))} ?? "")}
+                    let msg = report()
+                    self.weatherSaid = Language.inJapanese(report)
                     if self.weather.isEmpty || (rain ?? 0)>=60 {self.messages.append(msg)}
                     self.weather = msg
                     self.degrees=deg
@@ -164,7 +167,7 @@ final class Life {
                 iso.formatOptions = [.withInternetDateTime,.withFractionalSeconds]
                 let date = iso.date(from:raw) ?? ISO8601DateFormatter().date(from:raw)
                 let days = date.map{Calendar.current.dateComponents([.day],from:Calendar.current.startOfDay(for:$0),to:Date()).day ?? 0}
-                let msg = days.map{$0 == 0 ? "今天已記錄訓練，做得好！":localized("上次訓練是 %@ 天前，看看下一次計畫吧。",String($0))} ?? "Hevy 暫無可讀訓練。"
+                let msg = days.map{$0 == 0 ? "今天已記錄訓練，做得好！":Language.both{[n=$0] in localized("上次訓練是 %@ 天前，看看下一次計畫吧。",String(n))}} ?? "Hevy 暫無可讀訓練。"
                 if msg != self.lastWorkout {self.messages.append(msg)}
                 self.lastWorkout = msg
             }
